@@ -367,10 +367,10 @@ test("v9.26.3 Chrome E2E: iç odak çerçevesi sıfır, bölümler sabit, iPad d
     assert.notEqual(tabTarget.boxShadow, "none", "Bağımsız kontrol klavye odağında renk ışıması görünmeli");
   }
 
-  await js("document.querySelector('.gm-top-tabs button[data-mode=\"studio\"]').click()");
+  await js("dispatchEvent(new CustomEvent('gm:show-page',{detail:{view:'studio'}}))");
   await checkCompositeFocus("#studio", ".studio-room-start form.gbox.prompt-shell textarea.gta", true);
 
-  await js("document.querySelector('.gm-top-tabs button[data-mode=\"sohbet\"]').click()");
+  await js("dispatchEvent(new CustomEvent('gm:show-page',{detail:{view:'chat',full:true}}))");
   await checkCompositeFocus("#chat", ".cp:not([hidden]) .cp-box textarea", true);
 
   await js("location.hash = '#kreator'");
@@ -472,9 +472,9 @@ test("v9.26.3 Chrome E2E: iç odak çerçevesi sıfır, bölümler sabit, iPad d
     await cdp("Emulation.setDeviceMetricsOverride", { width: vp.width, height: vp.height, mobile: vp.mobile, deviceScaleFactor: vp.dpr });
     for (const r of routes) {
       if (r === "chat") {
-        await js("document.querySelector('.gm-top-tabs button[data-mode=\"sohbet\"]')?.click()");
+        await js("dispatchEvent(new CustomEvent('gm:show-page',{detail:{view:'chat',full:true}}))");
       } else {
-        await js(`if (document.querySelector('.app')?.dataset?.screen === 'chat') { document.querySelector('.gm-top-tabs button[data-mode="studio"]')?.click(); }`);
+        await js(`if (document.querySelector('.app')?.dataset?.screen === 'chat') { dispatchEvent(new CustomEvent('gm:show-page',{detail:{view:'studio'}})); }`);
         await js(`location.hash = '#' + ${JSON.stringify(r)}`);
       }
       await until(`document.querySelector('.app')?.dataset?.screen === ${JSON.stringify(r)}`, `${vp.name} #${r}`);
@@ -514,7 +514,7 @@ test("v9.26.3 Chrome E2E: iç odak çerçevesi sıfır, bölümler sabit, iPad d
       }
       assert.equal(metrics.vinTransform, "none", `${vp.name} #${r}: .view-in transform`);
     }
-    await js("if (document.querySelector('.app')?.dataset?.screen === 'chat') { document.querySelector('.gm-top-tabs button[data-mode=\"studio\"]')?.click(); }");
+    await js("if (document.querySelector('.app')?.dataset?.screen === 'chat') { dispatchEvent(new CustomEvent('gm:show-page',{detail:{view:'studio'}})); }");
   }
 
   assert.deepEqual(pageErrors, [], "Tarayıcıda çalışma hatası olmamalı");

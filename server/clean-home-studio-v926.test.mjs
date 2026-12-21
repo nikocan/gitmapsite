@@ -362,7 +362,7 @@ test("v9.26.0 Chrome E2E: sade Giriş, Stüdyo, Sohbet, tertemiz prompt, non-ita
   await wait(120);
 
   // 2) Stüdyo Başlangıcı (#studio @ 1440x900 dark & light)
-  await js("document.querySelector('.gm-top-tabs button[data-mode=\"studio\"]').click()");
+  await js("dispatchEvent(new CustomEvent('gm:show-page',{detail:{view:'studio'}}))");
   await until("document.querySelector('.studio-room-start textarea.gta')");
 
   const checkStudio = async (label, mobile = false) => {
@@ -422,7 +422,7 @@ test("v9.26.0 Chrome E2E: sade Giriş, Stüdyo, Sohbet, tertemiz prompt, non-ita
   await wait(120);
 
   // 3) Sohbet (#chat @ 1440x900)
-  await js("document.querySelector('.gm-top-tabs button[data-mode=\"sohbet\"]').click()");
+  await js("dispatchEvent(new CustomEvent('gm:show-page',{detail:{view:'chat',full:true}}))");
   await until("document.querySelector('.cp:not([hidden]) .cp-hello h1')");
   const chatDesktop = await js(`(() => {
     const h1 = document.querySelector('.cp .cp-hello h1');
@@ -470,7 +470,7 @@ test("v9.26.0 Chrome E2E: sade Giriş, Stüdyo, Sohbet, tertemiz prompt, non-ita
     await wait(60);
     await checkHome(`Home mobile ${w}x${h}`, true);
 
-    await js("document.querySelector('.gm-top-tabs button[data-mode=\"studio\"]').click()");
+    await js("dispatchEvent(new CustomEvent('gm:show-page',{detail:{view:'studio'}}))");
     await until("document.querySelector('.studio-room-start textarea.gta')");
     await js("Promise.all([...document.querySelectorAll('.view-in')].flatMap(el => (el.getAnimations?.() || []).map(a => a.finished)))");
     await wait(120);

@@ -1,0 +1,151 @@
+/* Gitmapp v9.63.0 — Oti Yan Asistanı (OtiDock). Sade, cam yüzey; Gitmapp'in koyu erik/gül arka planıyla uyumlu. */
+:root{
+  --od-bg:rgba(24,16,26,.78);
+  --od-surface:rgba(255,255,255,.055);
+  --od-surface-2:rgba(255,255,255,.09);
+  --od-line:rgba(255,255,255,.08);
+  --od-text:#f6eef4;
+  --od-muted:#c6b6c2;
+  --od-accent:#ff4f8b;
+  --od-accent-2:#b04bff;
+  --od-ok:#38d39f;--od-run:#ffb547;--od-err:#ff6b6b;--od-idle:#8d7f8a;
+  --od-radius:22px;
+  --od-ease:cubic-bezier(.22,1,.36,1);
+}
+html[data-theme="light"]{
+  --od-bg:rgba(255,250,252,.86);--od-surface:rgba(30,10,30,.04);--od-surface-2:rgba(30,10,30,.07);
+  --od-line:rgba(30,10,30,.08);--od-text:#241621;--od-muted:#6d5a68;
+}
+
+/* --- Küre (kapalı hâl) --- */
+.od-fab{position:fixed;z-index:70;right:18px;bottom:calc(18px + var(--safe-b,0px));width:56px;height:56px;border-radius:50%;
+  border:0;padding:0;background:transparent;cursor:pointer;display:grid;place-items:center;
+  transition:transform .35s var(--od-ease),filter .3s;filter:drop-shadow(0 10px 24px rgba(176,75,255,.35))}
+.od-fab.is-left{right:auto;left:18px}
+.od-fab:hover{transform:scale(1.06)}
+.od-fab:active{transform:scale(.96)}
+.od-fab:focus-visible{outline:0;box-shadow:0 0 22px rgba(255,79,139,.6);border-radius:50%}
+.od-fab-badge{position:absolute;top:2px;right:2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;
+  background:var(--od-run);color:#2a1600;font:700 11px/18px system-ui,sans-serif}
+
+/* --- Oti küresi --- */
+.od-orb{position:relative;display:inline-block;border-radius:50%;flex-shrink:0;overflow:hidden;
+  background:radial-gradient(circle at 32% 28%,#ffd6e7 0,#ff6fa5 28%,#b04bff 62%,#3b1a5c 100%);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.6),inset 0 -6px 12px rgba(40,0,60,.45)}
+.od-orb i{position:absolute;inset:-30%;border-radius:45%;background:conic-gradient(from 0deg,transparent,rgba(255,255,255,.35),transparent 40%);
+  animation:od-spin 9s linear infinite;mix-blend-mode:screen}
+.od-orb i+i{animation-duration:14s;animation-direction:reverse;opacity:.6}
+.od-orb.is-busy i{animation-duration:2.6s}
+.od-orb.is-live{box-shadow:0 0 14px rgba(56,211,159,.55),inset 0 1px 1px rgba(255,255,255,.6)}
+@keyframes od-spin{to{transform:rotate(360deg)}}
+
+/* --- Panel --- */
+.od-panel{position:fixed;z-index:71;display:flex;flex-direction:column;max-height:calc(var(--app-h,100vh) - 96px);height:min(640px,calc(var(--app-h,100vh) - 96px));
+  background:var(--od-bg);color:var(--od-text);border-radius:var(--od-radius);
+  -webkit-backdrop-filter:blur(28px) saturate(150%);backdrop-filter:blur(28px) saturate(150%);
+  box-shadow:0 30px 80px rgba(10,0,18,.55),0 0 0 1px var(--od-line);
+  transition:left .45s var(--od-ease),right .45s var(--od-ease),top .45s var(--od-ease),width .2s var(--od-ease);
+  animation:od-in .42s var(--od-ease) both;font:14px/1.5 system-ui,-apple-system,"SF Pro Text",sans-serif}
+@keyframes od-in{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+.od-panel.is-dragging{box-shadow:0 40px 90px rgba(10,0,18,.65),0 0 28px rgba(255,79,139,.25);cursor:grabbing;user-select:none}
+.od-panel.is-sheet{left:0;right:0;bottom:0;top:auto;width:auto;height:min(78vh,calc(var(--app-h,100vh) - 64px));
+  border-radius:24px 24px 0 0;padding-bottom:var(--safe-b,0px);animation-name:od-up}
+@keyframes od-up{from{transform:translateY(40%);opacity:0}to{transform:none;opacity:1}}
+
+.od-resize{position:absolute;top:18px;bottom:18px;width:10px;cursor:ew-resize;border-radius:5px}
+.od-panel.is-right .od-resize{left:-5px}
+.od-panel.is-left .od-resize{right:-5px}
+.od-resize:hover,.od-resize:focus-visible{background:linear-gradient(transparent,rgba(255,79,139,.4),transparent);outline:none}
+
+.od-head{display:flex;align-items:center;gap:10px;padding:12px 12px 10px 14px;cursor:grab;touch-action:none}
+.od-panel.is-sheet .od-head{cursor:default}
+.od-title{flex:1;min-width:0;display:flex;flex-direction:column}
+.od-title b{font-weight:650;letter-spacing:-.01em}
+.od-title small{color:var(--od-muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.od-ib{width:36px;height:36px;border-radius:12px;border:0;background:transparent;color:var(--od-muted);display:grid;place-items:center;cursor:pointer;transition:background .2s,color .2s}
+.od-ib:hover{background:var(--od-surface-2);color:var(--od-text)}
+.od-ib:focus-visible,.od-btn:focus-visible,.od-send:focus-visible,.od-work-row:focus-visible,.od-sugg button:focus-visible{outline:0;background:rgba(255,79,139,.2);box-shadow:0 0 12px rgba(255,79,139,.35)}
+.od-ib[aria-pressed="true"]{color:var(--od-text)}
+.od-call.is-live{color:var(--od-ok)}
+
+/* --- Çalışmalar --- */
+.od-work{display:flex;flex-direction:column;gap:2px;margin:0 10px 6px;padding:6px;border-radius:16px;background:var(--od-surface)}
+.od-work-row{display:flex;align-items:center;gap:8px;min-height:36px;padding:6px 8px;border:0;border-radius:11px;background:transparent;color:var(--od-text);cursor:pointer;text-align:left;font:inherit;font-size:13px;transition:background .2s}
+.od-work-row:hover{background:var(--od-surface-2)}
+.od-work-row.is-on{background:linear-gradient(90deg,rgba(255,79,139,.16),rgba(176,75,255,.08))}
+.od-work-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.od-work-branch{display:inline-flex;align-items:center;gap:3px;color:var(--od-muted);font-size:11.5px;max-width:42%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.od-work-meta{color:var(--od-muted);font-size:11.5px;flex-shrink:0}
+.od-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;background:var(--od-idle)}
+.od-dot.is-ok{background:var(--od-ok)}
+.od-dot.is-err{background:var(--od-err)}
+.od-dot.is-wait{background:var(--od-run)}
+.od-dot.is-run{background:var(--od-run);box-shadow:0 0 0 0 rgba(255,181,71,.6);animation:od-pulse 1.6s infinite}
+@keyframes od-pulse{70%{box-shadow:0 0 0 7px rgba(255,181,71,0)}100%{box-shadow:0 0 0 0 rgba(255,181,71,0)}}
+
+/* --- Mesajlar --- */
+.od-list{flex:1;overflow-y:auto;padding:8px 14px 10px;display:flex;flex-direction:column;gap:8px;scroll-behavior:smooth;overscroll-behavior:contain}
+.od-empty p{color:var(--od-muted);margin:12px 2px}
+.od-sugg{display:flex;flex-wrap:wrap;gap:6px}
+.od-sugg button{border:0;border-radius:999px;padding:8px 12px;min-height:36px;background:var(--od-surface-2);color:var(--od-text);font:inherit;font-size:13px;cursor:pointer;transition:background .2s,transform .2s}
+.od-sugg button:hover{background:rgba(255,79,139,.18);transform:translateY(-1px)}
+.od-msg{max-width:88%;padding:9px 13px;border-radius:18px;white-space:pre-wrap;word-wrap:break-word;animation:od-msg .3s var(--od-ease) both}
+@keyframes od-msg{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.od-msg.is-user{align-self:flex-end;background:linear-gradient(135deg,var(--od-accent),var(--od-accent-2));color:#fff;border-bottom-right-radius:6px}
+.od-msg.is-assistant{align-self:flex-start;background:var(--od-surface-2);border-bottom-left-radius:6px}
+.od-msg.is-err{color:#ffd0d0}
+.od-msg.is-typing{display:flex;gap:4px;padding:12px 14px}
+.od-msg.is-typing i{width:6px;height:6px;border-radius:50%;background:var(--od-muted);animation:od-typing 1.2s infinite}
+.od-msg.is-typing i:nth-child(2){animation-delay:.15s}.od-msg.is-typing i:nth-child(3){animation-delay:.3s}
+@keyframes od-typing{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+.od-note{display:flex;align-items:center;gap:8px;align-self:center;font-size:12.5px;color:var(--od-muted);padding:4px 10px;border-radius:999px;background:var(--od-surface)}
+
+/* --- Konu ayrımı kararı --- */
+.od-route{margin:0 10px 8px;padding:12px;border-radius:16px;background:linear-gradient(135deg,rgba(255,79,139,.12),rgba(176,75,255,.10));animation:od-msg .35s var(--od-ease) both}
+.od-route p{margin:0 0 10px;font-size:13px}
+.od-route-acts{display:flex;flex-wrap:wrap;gap:6px}
+.od-btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:0;border-radius:12px;background:var(--od-surface-2);color:var(--od-text);font:inherit;font-size:13px;font-weight:550;cursor:pointer;transition:background .2s,transform .2s}
+.od-btn:hover{transform:translateY(-1px);background:rgba(255,255,255,.14)}
+.od-btn.is-primary{background:linear-gradient(135deg,var(--od-accent),var(--od-accent-2));color:#fff}
+.od-btn.is-ghost{background:transparent;color:var(--od-muted)}
+
+/* --- Yazma alanı --- */
+.od-composer{display:flex;align-items:flex-end;gap:8px;margin:0 10px 10px;padding:6px 6px 6px 14px;border-radius:18px;background:var(--od-surface-2);transition:box-shadow .2s}
+.od-composer:focus-within{background:rgba(255,79,139,.10);box-shadow:0 0 18px rgba(255,79,139,.22)}
+.od-composer textarea{-webkit-appearance:none;appearance:none;box-shadow:none!important;border-radius:0;flex:1;min-height:24px;max-height:160px;padding:7px 0;border:0!important;outline:0;resize:none;background:transparent!important;color:var(--od-text);font:inherit;line-height:1.45}
+.od-composer textarea::placeholder{color:var(--od-muted)}
+.od-send{width:36px;height:36px;border-radius:12px;border:0;display:grid;place-items:center;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--od-accent),var(--od-accent-2));transition:opacity .2s,transform .2s}
+.od-send:disabled{opacity:.35;cursor:default}
+.od-send:not(:disabled):hover{transform:scale(1.05)}
+
+@media (prefers-reduced-motion:reduce){
+  .od-panel,.od-fab,.od-msg,.od-route,.od-orb i,.od-dot.is-run,.od-msg.is-typing i{animation:none!important;transition:none!important}
+}
+@media print{.od-panel,.od-fab{display:none!important}}
+
+/* --- Oti penceresinde canlı sesli görüşme --- */
+.od-voice{display:flex;align-items:center;gap:6px;margin:0 10px 8px;padding:8px 8px 8px 12px;border-radius:16px;
+  background:linear-gradient(135deg,rgba(56,211,159,.14),rgba(176,75,255,.12));animation:od-msg .35s var(--od-ease) both}
+.od-voice-wave{display:inline-flex;align-items:center;gap:3px;height:22px;--lv:.1}
+.od-voice-wave i{width:3px;border-radius:2px;background:var(--od-ok);height:calc(6px + 16px * var(--lv));transition:height .12s linear;animation:od-wave 1.1s ease-in-out infinite}
+.od-voice-wave i:nth-child(2){animation-delay:.12s}.od-voice-wave i:nth-child(3){animation-delay:.24s}.od-voice-wave i:nth-child(4){animation-delay:.36s}.od-voice-wave i:nth-child(5){animation-delay:.48s}
+.od-voice.is-paused .od-voice-wave i,.od-voice.is-offline .od-voice-wave i{animation:none;opacity:.4}
+@keyframes od-wave{50%{transform:scaleY(.55)}}
+.od-voice-copy{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.od-voice-copy b{font-size:13px;font-weight:600}
+.od-voice-copy small{font-size:11.5px;color:var(--od-muted);font-variant-numeric:tabular-nums}
+.od-ib.is-off{color:var(--od-err)}
+.od-end{background:rgba(255,107,107,.16);color:#ffb3b3}
+.od-end:hover{background:rgba(255,107,107,.3);color:#fff}
+
+/* --- Üst çubuktaki Oti küresi: süren çalışma sayısı --- */
+.gm-dot-trigger{position:relative}
+.gm-oti-run-badge{position:absolute;top:-2px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--od-run);color:#2a1600;font:700 10px/16px system-ui,sans-serif;pointer-events:none}
+
+/* --- Sol menü: aynı adlı yinelenen çalışmalar --- */
+.thread-row-wrap{position:relative}
+.thread-dupe-toggle{flex-shrink:0;min-width:36px;height:24px;margin:auto 4px;padding:0 7px;border:0;border-radius:999px;background:rgba(255,255,255,.08);color:inherit;opacity:.8;font:600 11.5px/24px system-ui,sans-serif;cursor:pointer;transition:background .2s,opacity .2s}
+.thread-dupe-toggle:hover,.thread-dupe-toggle[aria-expanded="true"]{background:rgba(255,79,139,.2);opacity:1}
+.thread-dupe-toggle:focus-visible{outline:0;background:rgba(255,79,139,.28);box-shadow:0 0 12px rgba(255,79,139,.35)}
+.thread-dupe{padding-left:14px;opacity:.86;animation:od-msg .25s var(--od-ease) both}
+@media (prefers-reduced-motion:reduce){.od-voice,.od-voice-wave i,.thread-dupe{animation:none!important}}

@@ -13,6 +13,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const {saved:flowSources,saveSource,removeSource}=useFlowSources(scope,toast);
  const [flowGuide,setFlowGuide]=useState(false);
  const analysisKey=(projectScope,chatId)=>JSON.stringify([projectScope,chatId||null]);
+ const stepSig=t=>String(t||"").toLocaleLowerCase("tr").replace(/[^a-z0-9çğıöşü]+/g," ").trim().slice(0,80);
  const editKey=analysisKey(scope,st.chatId);
  const sceneKey=studioSceneKey(account,st);
  const [savedSurface]=useState(()=>{
@@ -481,6 +482,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  function pipelineScopeKey(s,t){const r=t?.repo||s?.gitContext?.repo||s?.githubRepo||"";if(r)return "repo:"+r;if(s?.appId)return "app:"+s.appId;return ""}
  function saveTodo(next,key=editKey){
   setTodo(next);
+  if(next?.items?.some(x=>x.state==="done")){const dk="stepsDone:"+(pipelineScopeKey(stRef.current,next)||studioScope(account,stRef.current));const prev=LS.get(dk,[])||[];const add=next.items.filter(x=>x.state==="done").map(x=>stepSig(x.title)).filter(x=>x&&!prev.includes(x));if(add.length)LS.set(dk,[...add,...prev].slice(0,80))}
   const strip=obj=>{if(!obj)return null;const {readyDesktopPkg:_,...rest}=obj;return rest};
   if(next){if(!LS.set("studioTodo:"+key,strip(next))){LS.del("studioTodo:"+key);toast("İş adımları yalnız bu oturumda tutulacak.")}}else LS.del("studioTodo:"+key);
   if(auth.user&&API_ON){
@@ -1383,7 +1385,12 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const repo=stRef.current.gitContext?.repo||stRef.current.githubRepo||"";
   return runActivity("agent",retrying?"":text,(signal,onDelta,onPhase)=>apiStream("/api/ai/todos",{prompt:text,has_html:!!st.html,purpose:todo?.purpose||"auto",repo:repo||undefined,deliveryTarget:todo?.deliveryTarget||undefined,...aiBody(text),images:im.send},onDelta,signal,onPhase),result=>{
    if(result.kind&&prefsRef.current.autoKind!==false&&!stRef.current.html&&["app","site","game"].includes(result.kind)&&result.kind!==prefsRef.current.kind){setPrefs(p=>({...p,kind:result.kind}));prefsRef.current={...prefsRef.current,kind:result.kind}}
-   saveTodo({prompt:text,im,per:result.per,repo,branch:stRef.current.gitContext?.name||"main",purpose:result.purpose||todo?.purpose||"full_delivery",awaiting:true,running:false,items:result.todos.map(t=>({...t,state:"wait"}))});
+   const doneKey="stepsDone:"+(pipelineScopeKey(stRef.current,null)||studioScope(account,stRef.current));
+   const prevDone=new Set([...(todo?.items||[]).filter(x=>x.state==="done").map(x=>stepSig(x.title)),...(LS.get(doneKey,[])||[])]);
+   let carried=0;
+   const nextItems=result.todos.map(t=>{if(prevDone.has(stepSig(t.title))){carried++;return {...t,state:"done",resultNote:"Bu projede daha önce tamamlandı · tekrar edilmeyecek"}}return {...t,state:"wait"}});
+   if(carried)toast(carried+" adım bu projede zaten tamamlanmıştı · yeniden çalıştırılmayacak");
+   saveTodo({prompt:text,im,per:result.per,repo,branch:stRef.current.gitContext?.name||"main",purpose:result.purpose||todo?.purpose||"full_delivery",awaiting:true,running:false,items:nextItems});
   },{imgs:im.thumbs,images:im.send?.length||0,retry:()=>agent(text,im,true),finalEvent:"agent"});
  }
  useEffect(()=>{if(todo?.auto&&todo.awaiting&&!todo.running&&!busy)runTodos()},[todo,busy]);
@@ -1425,6 +1432,11 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    if(stopRef.current)break;
    if(isSingle&&i!==onlyIndex)continue;
    if(!canRun(items[i]))continue;
+   // v9.61 — Aynı adım iki kez çalışmasın: bu plan adımı sohbette zaten başarıyla bittiyse işaretle ve geç
+   const priorStep=stRef.current.msgs.findLast(m=>m.log?.agentStep&&m.log.agentStep.id===t.id&&m.log.agentStep.index===i);
+   if(priorStep&&!priorStep.log.running&&!priorStep.log.pending&&!priorStep.log.error&&!priorStep.log.stopped&&!priorStep.log.rejected&&(priorStep.log.commit?.sha||priorStep.log.resumed||priorStep.log.out)){
+    items[i].state="done";items[i].wasRunning=false;items[i].resultNote="Önceki çalışmada tamamlanmıştı · tekrar çalıştırılmadı";checkpoint(true);continue;
+   }
    const stepT0=Date.now();
    items[i].state="run";items[i].resultNote="";checkpoint(true);
    const conn=items[i].connector||null;
@@ -2384,8 +2396,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    ||(todo?.running&&["running","list","Adımlar sırayla uygulanıyor…"])
    ||(pendingWork&&["waiting","refresh","Bağlantı kesildi · bulut işi kayıtlı"])
    ||(!busy&&plan?.review?.question&&["plan","chat","Plan için yanıtın bekleniyor"])
-   ||(!busy&&(plan&&!approvedRunning||todo?.awaiting)&&["plan","check","Onay bekleniyor"])
-   ||(!busy&&interruptedTodo&&["waiting","list","Kalan adımlar var"]);
+   ||(!busy&&(plan&&!approvedRunning||todo?.awaiting)&&["plan","check","Onay bekleniyor"]);
   if(!status)return null;
   const showDecision=!busy&&(!!plan||todo?.awaiting||interruptedTodo);
   const todoItems=todo?.items?.filter(x=>!x.skipped&&x.state!=="skip")||[];
@@ -2597,11 +2608,14 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    ...(()=>{const fin=prev?.key===scope&&prev?.status==="running"&&!run,bad=lw?.log&&studioFailed(lw.log);return {status:run?"running":awaitingTool?"waiting":lw?.log?.stopped?"idle":bad?"error":fin?"done":prev?.status==="done"?"done":"idle",unread:fin?document.hidden:!!(prev?.unread&&document.hidden),note:fin&&bad?"Tamamlanamadı":""}})(),job:run?(lw?.log?.job||jobRef.current||null):null,lastJob:lw?.log?.job||jobRef.current||prev?.lastJob||null,jobs:[...new Set([lw?.log?.job,jobRef.current,...(Array.isArray(prev?.jobs)?prev.jobs:[])].filter(Boolean))].slice(0,12),awaitingTool:awaitingTool||null});
  },[scope,st.projectId,st.projectName,st.title,st.msgs.length,busy,!!todo?.running,st.appId,!!st.html,st.gitContext?.name,awaitingTool]);
  // v5.80 — oturum dalı: her üretimden sonra dala otomatik commit; otomatik PR aç/güncelle ve birleştirme
- function workBranchName(text){
+ function workBranchName(text,seed){
   const base=String(text||"").toLowerCase()
    .replace(/ğ/g,"g").replace(/ü/g,"u").replace(/ş/g,"s").replace(/ı/g,"i").replace(/ö/g,"o").replace(/ç/g,"c")
    .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,36);
-  return "oti/"+(base||"calisma")+"-"+Math.random().toString(36).slice(2,6);
+  // v9.61 — Dal adı oturuma bağlı ve kararlıdır: aynı çalışma her seferinde yeni dal açmaz (in5i → 04j9 tekrarını önler)
+  const seedText=String(seed||"");let h=2166136261;for(let k=0;k<seedText.length;k++){h^=seedText.charCodeAt(k);h=Math.imul(h,16777619)}
+  const tail=seedText?(h>>>0).toString(36).slice(-4):Math.random().toString(36).slice(2,6);
+  return "oti/"+(base||"calisma")+"-"+tail;
  }
  const [brInfo,setBrInfo]=useState(null),[brVer,setBrVer]=useState(0),[brBusy,setBrBusy]=useState(""),[newBrOpen,setNewBrOpen]=useState(false),[newBrName,setNewBrName]=useState("");
  brInfoRef.current=brInfo;
@@ -2640,13 +2654,22 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   autoBranchRef.current=bKey;
   const useGh=!!(st.githubRepo&&auth.user.github);
   const src=useGh?"github":"gitmapp",repo=useGh?st.githubRepo:null;
-  const name=workBranchName(st.title||st.msgs.find(m=>m.role==="user"&&m.content)?.content);
+  const remembered=sessList(account).find(x=>x.key===scope)?.git;
+  const reuse=remembered?.name&&remembered.name!=="main"&&remembered.source===src&&(remembered.repo||null)===(repo||null)?remembered.name:"";
+  const name=reuse||workBranchName(st.title||st.msgs.find(m=>m.role==="user"&&m.content)?.content,appId+":"+scope);
   const ticket=epoch.current;
   (async()=>{
    try{
-    const cur=await api("GET","/api/apps/"+appId+"/git/branch?source="+src+"&name=main&repo="+encodeURIComponent(repo||""));
-    if(!cur?.head||ticket!==epoch.current)return;
-    const created=await api("POST","/api/apps/"+appId+"/git/branches?source="+src,{name,base:"main",head:cur.head,repo});
+    const Q="?source="+src+"&repo="+encodeURIComponent(repo||"");
+    // Önce bu oturumun dalı var mı bak: varsa onunla devam et, yeni dal açma
+    const existing=await api("GET","/api/apps/"+appId+"/git/branch"+Q+"&name="+encodeURIComponent(name)).catch(()=>null);
+    if(ticket!==epoch.current)return;
+    let created=existing?.head?existing:null;
+    if(!created){
+     const cur=await api("GET","/api/apps/"+appId+"/git/branch"+Q+"&name=main");
+     if(!cur?.head||ticket!==epoch.current)return;
+     created=await api("POST","/api/apps/"+appId+"/git/branches?source="+src,{name,base:"main",head:cur.head,repo});
+    }
     if(!created?.head||ticket!==epoch.current)return;
     const newCtx={source:src,repo,name,head:created.head,base:"main"};
     setSt(s=>!s.gitContext&&s.appId===appId?{...s,gitContext:newCtx}:s);
@@ -2930,10 +2953,10 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
        <button type="button" class="lnk nw-new" onClick=${()=>{if(switchProject(blank)===false)return;setPrefs(p=>({...p,theme:"auto",sector:"auto"}))}}>Yeni proje başlat</button></div></div>`})()}`}${panelsInChat.filter(p=>p.after===0).map(flowMedia)}${st.msgs.map((m,i)=>html`${msgEl(m,i)}${panelsInChat.filter(p=>p.after===i+1).map(flowMedia)}`)}${queue.map((item,qi)=>queuedBubble(item,qi))}${qualityCard()}${planCard()}${todo&&html`<${TodoCard} todo=${todo} busy=${busy} pending=${!!pendingWork} activeRepo=${st.gitContext?.repo||st.githubRepo||""} activeBranch=${st.gitContext?.name||"main"} liveStageText=${latestWork?.log?.running?studioProgress(latestWork.log):""} onStart=${()=>runTodos()} onRunOne=${idx=>runTodos(idx)} onEdit=${(i,el)=>editItem("todo",i,el)} onUpdateTodo=${next=>saveTodo(next)} onStop=${()=>{stopRef.current=true;toast("Bu adım bitince duracak")}} onStopNow=${stopGen} onCancel=${()=>saveTodo(null)} onOpenRepoPipeline=${tab=>setPipelineModal({tab:tab||"repo",repo:st.gitContext?.repo||st.githubRepo||""})} onOpenConnectors=${tab=>setPipelineModal({tab:tab||"delivery",repo:st.gitContext?.repo||st.githubRepo||""})} onOpenDesktop=${()=>setPipelineModal({tab:"delivery",repo:st.gitContext?.repo||st.githubRepo||""})} onOpenPublish=${publish}/>`}
     ${itemEdit?.scope===scope&&(itemEdit.kind==="plan"?plan:todo)?.items[itemEdit.i]&&html`<${StudioPlanEdit} item=${(itemEdit.kind==="plan"?plan:todo).items[itemEdit.i]} isTodo=${itemEdit.kind==="todo"} close=${closeItem} onSave=${editCommit} onRemove=${()=>editCommit(null)}/>`}
     ${!editing&&focused&&(listening||sceneWorking)&&html`<div class="focus-controls"><span class="focus-status" role="status" data-state=${listening?"listening":"design"}><i class="work-pulse" aria-hidden="true"></i><${Icon} n=${listening?"mic":"palette"} s=${13}/>${listening?"Dinliyorum…":"Tasarım hazırlanıyor…"}</span></div>`}${picked&&html`<div class="picked"><${Icon} n="pointer" s=${14} c="var(--spectrum-accent)"/><span>Seçili: <b>${"<"+picked.tag+">"}</b> ${picked.text?"“"+picked.text.slice(0,50)+"”":""}</span><span style=${{flex:1}}></span><button type="button" class="btn g s note-add" onClick=${addNote} title="Yazdığını bu öğeye not olarak ekle; sonra başka öğeler seçip hepsini tek seferde gönder">Not ekle</button><button class="ib sm" aria-label="Seçimi kaldır" onClick=${()=>setPicked(null)}><${Icon} n="x" s=${13}/></button></div>`}${notes.length>0&&html`<div class="notes-bar" role="status"><${Icon} n="pin" s=${14}/><span class="nb-l"><b>${notes.length} not</b>${notes.map((p,i)=>html`<em key=${i} title=${p.note}>${i+1}. ${p.text?"“"+p.text.slice(0,16)+"”":"<"+p.tag+">"} · ${p.note.slice(0,28)}</em>`)}</span><button type="button" class="btn s" disabled=${busy} onClick=${sendNotes}>Hepsini gönder</button><button class="ib sm" aria-label="Notları temizle" onClick=${()=>setNotes([])}><${Icon} n="x" s=${13}/></button></div>`}${(()=>{const lw=latestWork,canRetry=lw&&!busy&&studioFailed(lw.log)&&(lw.log?.pending&&lw.log.job||lastRetry.current?.id===lw.id&&lastRetry.current.run||lw.retry&&(lw.retry.text||lw.retry.kind==="review"));
-     const resume=[...(rejected&&!busy?[{ic:"eye",l:"Reddedilen sürümü göster",p:"Uygulanmayan yeni sürüm: "+rejected.why,act:"forceApply",hot:1}]:[]),...(canRetry?[{ic:"refresh",l:lw.log?.pending?"İşi kontrol et":"Yarım kalanı sürdür",p:lw.log?.pending?"Aynı işin durumunu kontrol eder; yeni üretim başlatmaz":"Son istek yeniden gönderilir",act:"retry",hot:1}]:[]),...(plan?.text?.trim()&&!plan.review?.question&&!busy?[{ic:"check",l:"Planı onayla ve başla",p:"onayla",act:"send",hot:1}]:[]),...(todo?.awaiting?[{ic:"play",l:"Yapılacakları başlat",p:"başla",act:"send",hot:1}]:[]),...(todo&&!todo.running&&!todo.awaiting&&todo.items?.some(t=>t.state!=="done")?[{ic:"list",l:"Kalan "+todo.items.filter(t=>t.state!=="done").length+" adımı sürdür",p:"Kayıtlı yapılacaklar listesinden sürdür",act:"continue",hot:1}]:[])];
+     const resume=[...(rejected&&!busy?[{ic:"eye",l:"Reddedilen sürümü göster",p:"Uygulanmayan yeni sürüm: "+rejected.why,act:"forceApply",hot:1}]:[]),...(canRetry?[{ic:"refresh",l:lw.log?.pending?"İşi kontrol et":"Yarım kalanı sürdür",p:lw.log?.pending?"Aynı işin durumunu kontrol eder; yeni üretim başlatmaz":"Son istek yeniden gönderilir",act:"retry",hot:1}]:[]),...(plan?.text?.trim()&&!plan.review?.question&&!busy?[{ic:"check",l:"Planı onayla ve başla",p:"onayla",act:"send",hot:1}]:[]),...(todo?.awaiting?[{ic:"play",l:"Yapılacakları başlat",p:"başla",act:"send",hot:1}]:[])];
      const nx=pendingWork?[]:resume;
      const waitingApproval=!!(plan?.text?.trim()&&!plan.review?.question)||!!todo?.awaiting;
-     return nx.length>0&&(!input.trim()||waitingApproval)&&!busy&&!todo?.running&&html`<div class="nx-sugg" role="list" aria-label="Sıradaki adım önerileri" onWheel=${e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.currentTarget.scrollLeft+=e.deltaY}}}>${nx.map(x=>html`<button type="button" role="listitem" class=${"nx-chip"+(x.hot?" hot":"")} key=${x.l} title=${x.p} onClick=${()=>{if(x.act==="review"){review();return}if(x.act==="retry"){retryMsg(lw);return}if(x.act==="continue"){runTodos();return}if(x.act==="forceApply"){if(confirm("Bu sürümde sorun bulundu: "+rejected.why+".\nYine de uygulansın mı? (Geri al ile önceki sürüme dönebilirsin.)")){setVersions(v=>[...v.slice(-9),st.html]);setSt(s=>({...s,html:rejected.html}));setRejected(null)}return}if(x.act==="send"){genRef.current&&genRef.current(x.p);return}setInput(x.p);requestAnimationFrame(()=>{const t=document.querySelector("textarea.gta");t&&t.focus()})}}><${Icon} n=${x.ic||"sparkles"} s=${13}/><span>${x.l}</span>${x.src==="plan"&&html`<em>plan</em>`}</button>`)}</div>`})()}${escCard()}${!busy&&!todo?.running&&(pendTheme&&st.html||todo?.items.length>0)&&html`<div class="sugg">${pendTheme&&st.html&&html`<button type="button" class="chip gm theme-chip" disabled=${busy} onClick=${applyTheme}><${Swatches} t=${themeById(pendTheme)} s=${9}/> “${themeById(pendTheme).name}” tasarımını uygula</button>`}${todo?.items.length>0&&html`<button class="chip" onClick=${()=>setInput(todo.items.find(t=>t.state!=="done")?.title||todo.items.at(-1).title)}>Görevi ayrıntılandır</button>`}</div>`}
+     return nx.length>0&&(!input.trim()||waitingApproval)&&!busy&&!todo?.running&&html`<div class="nx-sugg" role="list" aria-label="Sıradaki adım önerileri" onWheel=${e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.currentTarget.scrollLeft+=e.deltaY}}}>${nx.map(x=>html`<button type="button" role="listitem" class=${"nx-chip"+(x.hot?" hot":"")} key=${x.l} title=${x.p} onClick=${()=>{if(x.act==="review"){review();return}if(x.act==="retry"){retryMsg(lw);return}if(x.act==="continue"){runTodos();return}if(x.act==="forceApply"){if(confirm("Bu sürümde sorun bulundu: "+rejected.why+".\nYine de uygulansın mı? (Geri al ile önceki sürüme dönebilirsin.)")){setVersions(v=>[...v.slice(-9),st.html]);setSt(s=>({...s,html:rejected.html}));setRejected(null)}return}if(x.act==="send"){genRef.current&&genRef.current(x.p);return}setInput(x.p);requestAnimationFrame(()=>{const t=document.querySelector("textarea.gta");t&&t.focus()})}}><${Icon} n=${x.ic||"sparkles"} s=${13}/><span>${x.l}</span>${x.src==="plan"&&html`<em>plan</em>`}</button>`)}</div>`})()}${escCard()}${!busy&&!todo?.running&&pendTheme&&st.html&&html`<div class="sugg">${pendTheme&&st.html&&html`<button type="button" class="chip gm theme-chip" disabled=${busy} onClick=${applyTheme}><${Swatches} t=${themeById(pendTheme)} s=${9}/> “${themeById(pendTheme).name}” tasarımını uygula</button>`}</div>`}
     </div>
     <${MagicPromptHost} mode=${magicMode} setMode=${setMagicMode} shape=${magicShape} setShape=${setMagicShape} fullscreen=${canvasFullscreen&&paneOpen} busy=${busy}>
     <div class=${"ws-in"+(editing?" design-composer":"")}>${chatAway&&!focused&&html`<button type="button" class="gm-scroll-down" aria-label="En alta in" title="En alta in" onClick=${scrollChatBottom}><${Icon} n="arrowDown" s=${16} w=${2}/></button>`}${(()=>{const capList=window.GitmappCaptureStore?.list?.()||[];if(!capList.length)return null;const capPrompt=window.GitmappCaptureStore.buildPrompt(capList,prefs.kind||"app");const normCap=capPrompt?capPrompt.replace(/\s+/g," ").trim():"";const normIn=input.replace(/\s+/g," ").trim();const normPlan=String(plan?.prompt||"").replace(/\s+/g," ").trim();const capAlreadyUsed=Boolean(normCap&&(normIn.includes(normCap)||normPlan.includes(normCap)||st.msgs.slice(-4).some(m=>m.role==="user"&&String(m.content||"").replace(/\s+/g," ").trim().includes(normCap))));return html`<div class="gm-studio-cap-pill" role="status">${plan||capAlreadyUsed?html`<span class="chip"><${Icon} n="check" s=${12}/> ${capList.length} kaynak eklendi</span>`:html`<button type="button" class="chip" onClick=${()=>{if(capPrompt){setInput(p=>{const cur=String(p||"");return cur.includes(capPrompt)?cur:(cur?cur+"\n\n":"")+capPrompt});requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}}><${Icon} n="sparkles" s=${12}/> ${capList.length} kaynağı ekle</button>`}<button type="button" class="chip" onClick=${()=>{dispatchEvent(new CustomEvent("gm:open-web-capture",{detail:{mode:"tray"}}))}}>Kaynaklar</button></div>`;})()}${!editing&&workspaceFlow()}${prompt()}</div>

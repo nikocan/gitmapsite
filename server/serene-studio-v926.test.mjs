@@ -246,7 +246,7 @@ test("v9.26.0 Headless Chrome E2E: Home, Studio Start, Sohbet, Aktif Stüdyo ve 
       await shot(`desktop-home-${theme}`);
 
       // Studio Start (#studio)
-      await js("document.querySelector('.gm-top-tabs button[data-mode=\"studio\"]')?.click() || (location.hash = '#studio')");
+      await js("dispatchEvent(new CustomEvent('gm:show-page',{detail:{view:'studio'}}))");
       await until("document.querySelector('.studio-room-start textarea.gta')");
       await setAppearance(theme);
       const studioStartInfo = await js(`(() => {
@@ -293,7 +293,7 @@ test("v9.26.0 Headless Chrome E2E: Home, Studio Start, Sohbet, Aktif Stüdyo ve 
       await shot(`desktop-studio-start-${theme}`);
 
       // Sohbet (#chat) - 100% spotless Antigravity start
-      await js("document.querySelector('.gm-top-tabs button[data-mode=\"sohbet\"]')?.click()");
+      await js("dispatchEvent(new CustomEvent('gm:show-page',{detail:{view:'chat',full:true}}))");
       await until("document.querySelector('.cp:not([hidden]) .cp-hello h1') && document.querySelector('.cp:not([hidden]) .cp-in .cp-box, .cp:not([hidden]) .cp-in .prompt-editor')");
       await setAppearance(theme);
       const chatInfo = await js(`(() => {
@@ -409,7 +409,7 @@ test("v9.26.0 Headless Chrome E2E: Home, Studio Start, Sohbet, Aktif Stüdyo ve 
 
     // Tablet (1180x820 Light) & Mobile (390x844 Light & Dark)
     await send("Emulation.setDeviceMetricsOverride", { width: 1180, height: 820, mobile: false, deviceScaleFactor: 1 });
-    await js("document.querySelector('.gm-top-tabs button[data-mode=\"studio\"]')?.click() || (location.hash = '#studio')");
+    await js("dispatchEvent(new CustomEvent('gm:show-page',{detail:{view:'studio'}}))");
     await wait(300);
     await setAppearance("light");
     assert.ok((await js("document.documentElement.scrollWidth - window.innerWidth")) <= 1, "Tablet 1180px taşma yok");
