@@ -1375,21 +1375,7 @@ async function repairScripts(rt, out) {
   activity(rt, "repair-note", "İlk taslak hazır. Kontrolde bulunan kod/etiket hatalarını düzelttikten sonra dosyayı tekrar kontrol edeceğim.", "completed", null, { phase: "verify" });
   try {
     const escalate = Boolean(rt.orchestrator?.plannerModel && shouldEscalateRepair({ errorCount: audit.errorCount, leaked: leak.leaked, unbalanced: !tags.balanced }));
-    const repairModel = escalate ? rt.orchestrator.plannerModel : rt.model;
-    const fixTokens = repairBudget(repairModel);
-    const r2 = escalate
-      ? {
-          ...rt,
-          observation: null,
-          model: rt.orchestrator.plannerModel,
-          base: rt.orchestrator.plannerBase || rt.base,
-          key: rt.orchestrator.plannerKey || rt.key,
-          upstream: rt.orchestrator.plannerUpstream || undefined,
-          reasoningEffort: rt.orchestrator.plannerEffort || rt.reasoningEffort,
-          maxTokens: fixTokens,
-          autoContinue: false,
-        }
-      : { ...rt, observation: null, maxTokens: fixTokens, autoContinue: false };
+    const { r2, fixTokens } = makeRepairRuntime(rt, escalate);
     const prep = prepareHtmlForModel(out.html, { model: r2.model, mode: "build" });
     const issueLines = [];
     for (const e of errs) issueLines.push(`- JS sözdizimi hatası: ${e.message} (yaklaşık ${e.line}. satır)\n  Çevresi:\n${e.snippet}`);
@@ -1423,6 +1409,13 @@ async function repairScripts(rt, out) {
   activity(rt, "script-repair", "Otomatik düzeltme sorunu çözemedi; taslak kontrol hatalarıyla bırakıldı.", "failed", "check", { phase: "verify", detail: "Onarım başarısız" });
   return verifiedArtifact({ ...out, ...(errs.length ? { scriptErrors: errs.map(e => e.message) } : {}) });
 }
+function makeRepairRuntime(rt, escalate) {
+  const fixTokens = repairBudget(escalate ? rt.orchestrator.plannerModel : rt.model);
+  const r2 = escalate
+    ? { ...rt, observation: null, model: rt.orchestrator.plannerModel, base: rt.orchestrator.plannerBase || rt.base, key: rt.orchestrator.plannerKey || rt.key, upstream: rt.orchestrator.plannerUpstream || undefined, reasoningEffort: rt.orchestrator.plannerEffort || rt.reasoningEffort, maxTokens: fixTokens, autoContinue: false }
+    : { ...rt, observation: null, maxTokens: fixTokens, autoContinue: false };
+  return { r2, fixTokens };
+}
 // Aşama 2 (v9.50.10): Gerçek headless Chromium CDP çalışma doğrulaması + 1 kez otomatik onarım (ek kredi düşmez).
 async function verifyAndRepairRuntime(rt, out, { kind = "app", prompt = "", settings = {} } = {}) {
   rt.signal?.throwIfAborted();
@@ -1441,21 +1434,7 @@ async function verifyAndRepairRuntime(rt, out, { kind = "app", prompt = "", sett
   activity(rt, "runtime-verify", `Tarayıcıda sorun bulundu: ${summary}`, "failed", "check", { phase: "verify", detail: `${report.issues.length} sorun` });
   try {
     const escalate = Boolean(rt.orchestrator?.plannerModel);
-    const repairModel = escalate ? rt.orchestrator.plannerModel : rt.model;
-    const fixTokens = repairBudget(repairModel);
-    const r2 = escalate
-      ? {
-          ...rt,
-          observation: null,
-          model: rt.orchestrator.plannerModel,
-          base: rt.orchestrator.plannerBase || rt.base,
-          key: rt.orchestrator.plannerKey || rt.key,
-          upstream: rt.orchestrator.plannerUpstream || undefined,
-          reasoningEffort: rt.orchestrator.plannerEffort || rt.reasoningEffort,
-          maxTokens: fixTokens,
-          autoContinue: false,
-        }
-      : { ...rt, observation: null, maxTokens: fixTokens, autoContinue: false };
+    const { r2, fixTokens } = makeRepairRuntime(rt, escalate);
     const prep = prepareHtmlForModel(out.html, { model: r2.model, mode: "build" });
     const ask = buildRuntimeRepairPrompt(report, { kind });
     activity(rt, "runtime-repair", "Bulunan tarayıcı çalışma zamanı hatası otomatik onarılıyor.", "running", "model", { phase: "verify", detail: escalate ? rt.orchestrator.plannerModel : "Otomatik çalışma zamanı onarımı" });

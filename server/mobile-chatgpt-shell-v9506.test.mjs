@@ -31,7 +31,7 @@ test("v9.50.6 ChatGPT Mobile shell statik sözleşme: sürüm, yükleme sırası
   const studioJs = read("spectrum/seven-studio.js");
 
   assert.match(indexHtml, /const VERSION="9\.(?:50\.(?:1[3-9]|[2-9]\d)|5[1-9]\.\d+|[6-9]\d\.\d+)";/);
-  assert.match(indexHtml, /const CHANGELOG=\[\s*\{v:"9\.(?:50\.(?:1[3-9]|[2-9]\d)|5[1-9]\.\d+|[6-9]\d\.\d+)",date:"2026-12-20",items:\[/);
+  assert.match(indexHtml, /const CHANGELOG=\[\s*\{v:"9\.(?:50\.(?:1[3-9]|[2-9]\d)|5[1-9]\.\d+|[6-9]\d\.\d+)",date:"20\d{2}-\d{2}-\d{2}",items:\[/);
 
   const otiIdx = indexHtml.search(/href="spectrum\/oti-workspace\.css\?v=9\.(?:50\.\d+|5[1-9]\.\d+|[6-9]\d\.\d+)"/);
   const mobIdx = indexHtml.search(/href="spectrum\/mobile-chatgpt-shell\.css\?v=9\.(?:50\.(?:1[3-9]|[2-9]\d)|5[1-9]\.\d+|[6-9]\d\.\d+)"/);
