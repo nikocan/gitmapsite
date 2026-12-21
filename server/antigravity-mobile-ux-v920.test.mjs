@@ -287,7 +287,7 @@ test("v9.20.0 Chrome Mobil E2E (390x844 & 360x780): temiz üst çubuk, sağ ikon
     const hero = document.querySelector('.home-reference-intro')?.getBoundingClientRect();
     return {
       overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
-      topTabsVis: vis('.work-bar .gm-top-tabs'),
+      topTabsVis: vis('.work-bar .gm-top-tabs:not(.gm-top-spacer)'),
       topFbVis: vis('.work-bar .ag-top-fb-btn'),
       topDotVis: vis('.work-bar #dot-controls'),
       topRightVis: vis('.work-bar .ag-right-trigger'),
@@ -328,7 +328,7 @@ test("v9.20.0 Chrome Mobil E2E (390x844 & 360x780): temiz üst çubuk, sağ ikon
     const hello = document.querySelector('.cp .cp-hello')?.getBoundingClientRect();
     return {
       overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
-      topTabsVis: vis('.work-bar .gm-top-tabs'),
+      topTabsVis: vis('.work-bar .gm-top-tabs:not(.gm-top-spacer)'),
       topRightVis: vis('.work-bar .ag-right-trigger'),
       rightOrbVis: vis('.gm-aurora-orb-wrap'),
       cpInBottom: cpIn ? Math.round(cpIn.bottom) : 0,

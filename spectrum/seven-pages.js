@@ -149,7 +149,7 @@ function HomePage(props){
  const memoBriefing=useMemo(()=>typeof HomeBriefingStrip!=="undefined"?html`<${HomeBriefingStrip} auth=${auth} go=${go}/>`:null,[auth.user?.id,go]);
  const [dotLive,setDotLive]=useState(()=>window.__gmDotLiveState||null);
  useEffect(()=>{const onLive=e=>setDotLive(e?.detail||null);addEventListener("gm:dot-live-state",onLive);return()=>removeEventListener("gm:dot-live-state",onLive)},[]);
- const showMiniVoiceDock=!!(window.__gmChrome?.LiveVoiceDock&&dotLive?.open&&dotLive?.minimized&&(dotLive.ready||dotLive.speechActive||["connecting","ready","listening","speaking"].includes(dotLive.status)));
+ const showMiniVoiceDock=!!(!window.GitmappOtiDock&&window.__gmChrome?.LiveVoiceDock&&dotLive?.open&&dotLive?.minimized&&(dotLive.ready||dotLive.speechActive||["connecting","ready","listening","speaking"].includes(dotLive.status)));
  return html`<div class="spectrum-home home-reference gm8-home">
   <section class="home-reference-hero" data-still=${String(still)} data-spectrum-owned aria-labelledby="home-reference-title">
    <div class="gm-home-light" aria-hidden="true"><i></i></div>
@@ -188,7 +188,7 @@ function HomePage(props){
    ${anchor&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${next=>modelPreference.set(next)} anchor=${anchor} close=${()=>setAnchor(null)} go=${go} workMode=${workMode} onWorkMode=${setWorkMode}/>`}
   </section>
   <div class="gm-home-gallery-sheet">
-   <${HomeGallerySlot} account=${auth.user?.id} open=${props.onOpenExample} toast=${props.toast} go=${go}/>
+   <${HomeGallerySlot} account=${auth.user?.id} open=${props.onOpenExample} toast=${props.toast} go=${go} onTpl=${props.onTpl} startTemplate=${props.startTemplate}/>
   </div>
   <details class="sv-more" open=${moreToolsOpen} onToggle=${e=>setMoreToolsOpen(e.currentTarget.open)}><summary>Kısayollar, özet ve son projeler</summary>
    ${moreToolsOpen&&html`${memoQuickDock}
@@ -203,7 +203,80 @@ function HomePage(props){
   </details>
  </div>`;
 }
-const HomeGallerySlot=React.memo(({account,open,toast,go})=>html`<${SevenGallery} account=${account} open=${open} toast=${toast} go=${go}/>`);
+const HomeGallerySlot=React.memo(({account,open,toast,go,onTpl,startTemplate})=>{
+ const Editorial=useMemo(()=>(typeof window!=="undefined"&&window.GitmappEditorial?window.GitmappEditorial.create({React,html,Icon}):null),[]);
+ const AppStoreUI=useMemo(()=>(typeof window!=="undefined"&&window.GitmappAppStore?window.GitmappAppStore.create({
+  React,html,Icon,api,API,toast,copyText:typeof copyText==="function"?copyText:undefined,
+  version:typeof VERSION!=="undefined"?VERSION:"9.64.0",
+  changelog:typeof CHANGELOG!=="undefined"?CHANGELOG:[]
+ }):null),[]);
+ const [tdemo,setTdemo]=useState(null);
+ const [editorialDetail,setEditorialDetail]=useState(null);
+ const tplList=typeof TEMPLATE_LIB!=="undefined"&&Array.isArray(TEMPLATE_LIB)?TEMPLATE_LIB:[];
+ const gameIns=(typeof window!=="undefined"&&window.GitmappInspiration?.STUDIO_INSPIRATION_CARDS?.game)||[];
+ const showcaseItems=[...tplList,...gameIns.filter(g=>!tplList.some(t=>t.id===g.id))];
+ const openEditorialItem=item=>{
+  if(!item)return;
+  if(item.kind==="game"&&item.prompt&&!item.workflow){
+   if(Editorial?.EditorialDetailSheet){setEditorialDetail(item);return}
+   startTemplate?.({kind:"game",prompt:item.prompt});
+   return;
+  }
+  const real=tplList.find(t=>t.id===item.id)||item;
+  setTdemo({...real,showDetails:true});
+ };
+ return html`<div class="gm-home-showcase">
+  ${AppStoreUI&&html`<${AppStoreUI.GitmappVideoBanner}
+   priceUsd=${990}
+   version=${typeof VERSION!=="undefined"?VERSION:"9.64.0"}
+   onOpenPage=${()=>go("app/gitmapp")}
+   onDownload=${()=>go("app/gitmapp?islem=indir")}
+   onDevelop=${()=>open?open({
+    title:"Gitmapp Uygulaması",
+    kind:"app",
+    html:AppStoreUI.buildEditableGitmappStarterHtml(typeof VERSION!=="undefined"?VERSION:"9.64.0"),
+    templatePrompt:"Gitmapp Uygulaması geliştirilebilir çalışma alanı"
+   }):go("app/gitmapp?islem=gelistir")}
+  />`}
+  ${Editorial&&html`<div class="gm-es-discover-stage">
+   <${Editorial.EditorialBentoHero}
+    lcp=${false}
+    items=${showcaseItems}
+    onPickItem=${openEditorialItem}
+    onPickSpotlight=${()=>dispatchEvent(new CustomEvent("gm:oti-dock",{detail:{open:true}}))}
+   />
+   <${Editorial.EditorialCollectionRail}
+    title="Koleksiyonları keşfet"
+    onPickCollection=${col=>{go("magaza");setTimeout(()=>dispatchEvent(new CustomEvent("gm:discover-focus",{detail:{type:col.discoverType,scroll:true}})),120)}}
+   />
+   <${Editorial.EditorialStoryRail}
+    title="Öne çıkan hikâyeler"
+    items=${showcaseItems}
+    onPickItem=${openEditorialItem}
+   />
+   <${Editorial.EditorialAppGrid}
+    title="Beğenebilirsiniz"
+    subtitle="Canlı önizleyip tek tıkla Stüdyo’da özelleştirebileceğin hazır şablonlar"
+    items=${tplList.filter(t=>t.premium).slice(0,9)}
+    ctaLabel="İncele"
+    onPickItem=${openEditorialItem}
+    moreAction=${()=>go("magaza")}
+   />
+  </div>`}
+  <${SevenGallery} account=${account} open=${open} toast=${toast} go=${go}/>
+  ${tdemo&&typeof TplDemo!=="undefined"&&html`<${TplDemo} t=${tdemo} close=${()=>setTdemo(null)} onUse=${t=>{setTdemo(null);onTpl?.(t)}}/>`}
+  ${editorialDetail&&Editorial?.EditorialDetailSheet&&typeof UiDialog!=="undefined"&&html`<${UiDialog} label=${editorialDetail.title||editorialDetail.name||"Oyun ayrıntıları"} width="720px" close=${()=>setEditorialDetail(null)}>
+   <${Editorial.EditorialDetailSheet}
+    item=${editorialDetail}
+    backLabel="Anasayfa"
+    launchLabel="Oyunu Stüdyo’da Başlat"
+    onClose=${()=>setEditorialDetail(null)}
+    onLaunch=${item=>{setEditorialDetail(null);startTemplate?.({kind:"game",prompt:item.prompt||item.desc||item.title})}}
+    onCustomize=${item=>{setEditorialDetail(null);dispatchEvent(new CustomEvent("gm:oti-dock",{detail:{open:true,prompt:item.prompt||""}}))}}
+   />
+  </${UiDialog}>`}
+ </div>`;
+});
 function AuthScreen({auth,health,toast,reason,close}){
  const ref=useRef(null);
  useEffect(()=>{const dialog=ref.current,previous=document.activeElement;dialog.showModal();return()=>{dialog.close();previous?.focus({preventScroll:true})}},[]);

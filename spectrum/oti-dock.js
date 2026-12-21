@@ -86,7 +86,9 @@
 
     function OtiDock({ sessions = [], openSession, onCall, liveReady = false, signedIn = false, hidden = false }) {
       const saved = useMemo(() => readLS(STORE_KEY, {}), []);
-      const [open, setOpen] = useState(!!saved.open);
+      // İlk kez gelen masaüstü kullanıcısında Oti yanda açık başlar (keşfedilsin); sonra son tercih hatırlanır
+      const [open, setOpen] = useState(saved.open == null ? !!(global.matchMedia?.("(min-width: 1280px)").matches) : !!saved.open);
+      const [expanded, setExpanded] = useState(false);
       const [side, setSide] = useState(saved.side === "left" ? "left" : "right");
       const [top, setTop] = useState(Number.isFinite(saved.top) ? saved.top : 72);
       const [width, setWidth] = useState(Math.min(MAX_W, Math.max(MIN_W, saved.width || DEF_W)));
@@ -97,24 +99,90 @@
       const [busy, setBusy] = useState(false);
       const [route, setRoute] = useState(null);
       const [live, setLive] = useState(() => global.__gmDotLiveState || null);
+      const [vw, setVw] = useState(() => global.innerWidth || 0);
       const [, bump] = useState(0);
       const prevStatus = useRef({});
+      const notedRef = useRef(new Set());
+      const voiceTurnIdsRef = useRef(new Set());
+      const prevVoiceOnRef = useRef(false);
       const listRef = useRef(null);
       const inputRef = useRef(null);
+
+      function renderInlineMd(str, kp) {
+        const parts = [];
+        const re = /(\*\*([^*\n]+)\*\*|`([^`\n]+)`)/g;
+        let last = 0, m, idx = 0;
+        while ((m = re.exec(str))) {
+          if (m.index > last) parts.push(str.slice(last, m.index));
+          if (m[2] !== undefined) parts.push(html`<strong key=${kp + "b" + idx++}>${m[2]}</strong>`);
+          else if (m[3] !== undefined) parts.push(html`<code key=${kp + "c" + idx++}>${m[3]}</code>`);
+          last = m.index + m[0].length;
+        }
+        if (last < str.length) parts.push(str.slice(last));
+        return parts.length ? parts : str;
+      }
+      function renderOtiMessage(text) {
+        const lines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
+        const blocks = [];
+        let list = null, para = [];
+        const flushPara = () => {
+          if (!para.length) return;
+          blocks.push(html`<p key=${"p" + blocks.length} class="od-msg-p">${para.map((ln, i) => html`<${React.Fragment} key=${i}>${i > 0 && html`<br/>`}${renderInlineMd(ln, "p" + blocks.length + "_" + i + "_")}<//>`)}</p>`);
+          para = [];
+        };
+        const flushList = () => {
+          if (!list) return;
+          const Tag = list.ordered ? "ol" : "ul";
+          blocks.push(html`<${Tag} key=${"l" + blocks.length} class="od-msg-list">${list.items.map((it, i) => html`<li key=${i}>${renderInlineMd(it, "l" + blocks.length + "_" + i + "_")}</li>`)}</${Tag}>`);
+          list = null;
+        };
+        for (const raw of lines) {
+          const t = raw.trim();
+          if (!t) { flushPara(); flushList(); continue; }
+          const ul = raw.match(/^\s*[-*•]\s+(.+)$/);
+          const ol = raw.match(/^\s*\d+[.)]\s+(.+)$/);
+          if (ul) {
+            flushPara();
+            if (!list || list.ordered) { flushList(); list = { ordered: false, items: [] }; }
+            list.items.push(ul[1]);
+          } else if (ol) {
+            flushPara();
+            if (!list || !list.ordered) { flushList(); list = { ordered: true, items: [] }; }
+            list.items.push(ol[1]);
+          } else {
+            flushList();
+            para.push(raw);
+          }
+        }
+        flushPara();
+        flushList();
+        return blocks.length ? blocks : text;
+      }
 
       useEffect(() => { writeLS(STORE_KEY, { open, side, top, width, compact }); }, [open, side, top, width, compact]);
       // Oturum geri yüklenirken üst küreye basıldıysa tıklama kaybolmaz: hazır olunca pencere açılır
       useEffect(() => { if (global.__gmPendingOtiDock) { global.__gmPendingOtiDock = false; setOpen(true); } }, []);
-      useEffect(() => { writeLS(MSG_KEY, msgs.slice(-40)); requestAnimationFrame(() => { const l = listRef.current; if (l) l.scrollTop = l.scrollHeight; }); }, [msgs, open]);
+      useEffect(() => { writeLS(MSG_KEY, msgs.slice(-40)); requestAnimationFrame(() => { const l = listRef.current; if (l) l.scrollTop = l.scrollHeight; }); }, [msgs, open, expanded]);
       useEffect(() => {
         const r = () => bump((n) => n + 1);
-        const o = (e) => { const d = e.detail || {}; setOpen(d.open == null ? (v) => !v : !!d.open); if (d.prompt) setInput(String(d.prompt)); if (d.open !== false) requestAnimationFrame(() => inputRef.current?.focus()); };
+        const o = (e) => { const d = e.detail || {}; setOpen(d.open == null ? (v) => !v : !!d.open); if (d.expanded != null) setExpanded(!!d.expanded); if (d.prompt) setInput(String(d.prompt)); if (d.open !== false) requestAnimationFrame(() => inputRef.current?.focus()); };
         const k = (e) => { if (e.altKey && (e.key === "o" || e.key === "O")) { e.preventDefault(); setOpen((v) => !v); } };
         const lv = (e) => setLive(e.detail || null);
-        const rs = () => bump((n) => n + 1);
-        addEventListener("gm:dot-live-state", lv); addEventListener("resize", rs);
+        const vt = (e) => {
+          const d = e?.detail;
+          if (!d || !d.content || (d.role !== "user" && d.role !== "assistant")) return;
+          const id = String(d.id || (d.role + ":" + (d.at || "") + ":" + d.content.slice(0, 48)));
+          if (voiceTurnIdsRef.current.has(id)) return;
+          voiceTurnIdsRef.current.add(id);
+          setMsgs((m) => {
+            if (m.some((x) => x.voiceId === id)) return m;
+            return [...m, { role: d.role, content: String(d.content).trim(), at: d.at || Date.now(), voice: true, voiceId: id }];
+          });
+        };
+        const rs = () => setVw(global.innerWidth || 0);
+        addEventListener("gm:dot-live-state", lv); addEventListener("gm:dot-voice-turn", vt); addEventListener("resize", rs);
         addEventListener("gm:studio", r); addEventListener("gm:studio-run", r); addEventListener("gm:oti-dock", o); addEventListener("keydown", k);
-        return () => { removeEventListener("gm:dot-live-state", lv); removeEventListener("resize", rs); removeEventListener("gm:studio", r); removeEventListener("gm:studio-run", r); removeEventListener("gm:oti-dock", o); removeEventListener("keydown", k); };
+        return () => { removeEventListener("gm:dot-live-state", lv); removeEventListener("gm:dot-voice-turn", vt); removeEventListener("resize", rs); removeEventListener("gm:studio", r); removeEventListener("gm:studio-run", r); removeEventListener("gm:oti-dock", o); removeEventListener("keydown", k); };
       }, []);
 
       const work = useMemo(() => (sessions || []).filter((s) => s && s.key && (s.kind === "dev" || s.projectName || s.git))
@@ -133,17 +201,31 @@
       } : null;
       const runningCount = work.filter((s) => s.status === "running").length;
 
-      // Çalışma durumu değişince Oti kendiliğinden haber verir (takip)
+      // Çalışma durumu değişince Oti kendiliğinden haber verir (takip, tekil)
       useEffect(() => {
         const notes = [];
         for (const s of work) {
-          const p = prevStatus.current[s.key];
-          if (p === "running" && s.status === "done") notes.push({ role: "note", tone: "ok", content: `“${s.projectName || s.name || "Çalışma"}” tamamlandı${s.git?.name ? " · " + s.git.name : ""}.`, key: s.key, at: Date.now() });
-          if (p === "running" && s.status === "error") notes.push({ role: "note", tone: "err", content: `“${s.projectName || s.name || "Çalışma"}” bir adımda durdu. Açıp kaldığı yerden sürdürebilirsin.`, key: s.key, at: Date.now() });
-          prevStatus.current[s.key] = s.status;
+          const projId = String(s.projectId || s.projectName || s.key);
+          const p = prevStatus.current[projId];
+          const stamp = projId + ":" + s.status + ":" + (s.at || "");
+          if (p === "running" && s.status === "done" && !notedRef.current.has(stamp)) {
+            notedRef.current.add(stamp);
+            notes.push({ role: "note", tone: "ok", content: `“${s.projectName || s.name || "Çalışma"}” tamamlandı${s.git?.name ? " · " + s.git.name : ""}.`, key: projId, at: Date.now() });
+          }
+          if (p === "running" && s.status === "error" && !notedRef.current.has(stamp)) {
+            notedRef.current.add(stamp);
+            notes.push({ role: "note", tone: "err", content: `“${s.projectName || s.name || "Çalışma"}” bir adımda durdu. Açıp kaldığı yerden sürdürebilirsin.`, key: projId, at: Date.now() });
+          }
+          prevStatus.current[projId] = s.status;
         }
-        if (notes.length) setMsgs((m) => [...m, ...notes]);
-      }, [work.map((s) => s.key + s.status).join("|")]);
+        if (notes.length) {
+          setMsgs((m) => {
+            const recent = m.slice(-6);
+            const fresh = notes.filter((n) => !recent.some((r) => r.role === "note" && r.content === n.content));
+            return fresh.length ? [...m, ...fresh] : m;
+          });
+        }
+      }, [work.map((s) => String(s.projectId || s.projectName || s.key) + ":" + s.status).join("|")]);
 
       // ---- Sürükle, kenara yapış, yeniden boyutlandır ----
       function startDrag(e) {
@@ -224,13 +306,51 @@
         }
       }
 
+      // Sağ taraf tek yuva: Oti ile Teknik Alan / Web Yakalama paneli aynı anda açılmaz; önizleme açıkken dar ekranda Oti küreye iner
+      const [paneOpen, setPaneOpen] = useState(false);
+      const autoClosed = useRef(false);
+      const rightOpen = useRef(false);
+      const autoReopen = useRef(false);
+      const openRef = useRef(open); openRef.current = open;
+      useEffect(() => {
+        const poll = setInterval(() => setPaneOpen(!!global.document?.querySelector(".spectrum-studio.workspace-open")), 700);
+        const onRight = (e) => { const d = e.detail || {}; if (d.source === "dot") return; rightOpen.current = !!d.open; if (d.open && openRef.current) { autoClosed.current = true; setOpen(false); } };
+        addEventListener("gm:right-panel-state", onRight);
+        return () => { clearInterval(poll); removeEventListener("gm:right-panel-state", onRight); };
+      }, []);
+      useEffect(() => {
+        const roomy = global.innerWidth >= 1680;
+        if (paneOpen && !roomy && openRef.current) { autoClosed.current = true; setOpen(false); }
+        else if (!paneOpen && autoClosed.current && !rightOpen.current) { autoClosed.current = false; autoReopen.current = true; setOpen(true); }
+      }, [paneOpen]);
+      useEffect(() => {
+        if (!open) return;
+        autoClosed.current = false;
+        if (autoReopen.current) { autoReopen.current = false; return; }
+        if (rightOpen.current) dispatchEvent(new CustomEvent("gm:close-right-panel", { detail: { source: "oti-dock" } }));
+      }, [open]);
+      // Sağa yapışık açıkken çalışma alanı daralır: Oti önizlemenin ve istem kutusunun üstüne binmez
+      useEffect(() => {
+        const root = global.document?.documentElement;
+        if (!root) return;
+        const wide = global.matchMedia?.("(min-width: 1100px)").matches;
+        const reserve = open && !expanded && !hidden && wide && side === "right" && !drag && (!paneOpen || global.innerWidth >= 1680);
+        if (reserve) { root.dataset.otiDock = "right"; root.style.setProperty("--od-w", width + "px"); }
+        else delete root.dataset.otiDock;
+        return () => { delete root.dataset.otiDock; };
+      }, [open, expanded, hidden, side, width, !!drag, paneOpen, vw]);
       const voiceOn = !!(live && (live.ready || live.ringing));
-      useEffect(() => { if (voiceOn) setOpen(true); }, [voiceOn]);
+      useEffect(() => {
+        if (!prevVoiceOnRef.current && voiceOn) setOpen(true);
+        prevVoiceOnRef.current = voiceOn;
+      }, [voiceOn]);
       if (hidden) return null;
       const phone = global.matchMedia?.("(max-width: 640px)").matches;
-      const panelStyle = drag
-        ? { left: drag.x + "px", top: drag.y + "px", width: width + "px", transition: "none" }
-        : phone ? {} : { [side]: "12px", top: top + "px", width: width + "px" };
+      const panelStyle = expanded
+        ? {}
+        : drag
+          ? { left: drag.x + "px", top: drag.y + "px", width: width + "px", transition: "none" }
+          : phone ? {} : { [side]: "12px", top: top + "px", width: width + "px" };
 
       const topOrb = global.document?.querySelector?.(".gm-dot-trigger");
       const topOrbVisible = !!(topOrb && topOrb.getClientRects().length && getComputedStyle(topOrb).visibility !== "hidden");
@@ -238,59 +358,61 @@
       if (!open) {
         return html`<button type="button" class=${"od-fab is-" + side + (runningCount ? " is-busy" : "")} style=${phone ? {} : { top: Math.min(innerHeight - 80, top + 8) + "px", bottom: "auto" }}
           aria-label=${"Oti yan sohbeti aç" + (runningCount ? " · " + runningCount + " çalışma sürüyor" : "")} title="Oti · Alt+O" onClick=${() => { setOpen(true); requestAnimationFrame(() => inputRef.current?.focus()); }}>
-          <${OtiOrb} size=${40} state=${liveReady ? "live" : runningCount ? "busy" : "idle"}/>
+          <${OtiOrb} size=${40} state=${voiceOn || liveReady ? "live" : runningCount ? "busy" : "idle"}/>
           ${runningCount > 0 && html`<b class="od-fab-badge" aria-hidden="true">${runningCount}</b>`}
         </button>`;
       }
 
-      return html`<aside class=${"od-panel is-" + side + (drag ? " is-dragging" : "") + (compact ? " is-compact" : "") + (phone ? " is-sheet" : "")} style=${panelStyle} role="complementary" aria-label="Oti yan sohbet"
-        onKeyDown=${(e) => { if (e.key === "Escape") setOpen(false); }}>
-        ${!phone && html`<div class="od-resize" role="separator" aria-orientation="vertical" aria-label="Oti genişliği" aria-valuenow=${width} aria-valuemin=${MIN_W} aria-valuemax=${MAX_W} tabindex="0" onPointerDown=${startResize} onKeyDown=${resizeKey}></div>`}
-        <header class="od-head" onPointerDown=${phone ? undefined : startDrag} onPointerMove=${moveDrag} onPointerUp=${endDrag} onPointerCancel=${endDrag}>
-          <${OtiOrb} size=${28} state=${voiceOn || liveReady ? "live" : busy || runningCount ? "busy" : "idle"}/>
-          <div class="od-title">
-            <b>Oti</b>
-            <small>${active ? (active.title || "Çalışma") + (active.branch ? " · " + active.branch : "") : "Seninle konuşmaya ve çalışmaya hazır"}</small>
-          </div>
-          ${!voiceOn && html`<button type="button" class=${"od-ib od-call" + (liveReady ? " is-live" : "")} aria-label=${liveReady ? "Sesli görüşmeyi Oti penceresinde aç" : "Oti ile sesli konuş"} title="Sesli görüşme" onClick=${() => onCall?.()}><${Icon} n="mic" s=${16}/></button>`}
-          <button type="button" class="od-ib" aria-label="Oti'yi tam ekranda aç" title="Tam ekran sohbet" onClick=${() => { setOpen(false); dispatchEvent(new CustomEvent("gm:show-page", { detail: { view: "chat", full: true } })); }}><${Icon} n="expand" s=${15}/></button>
-          <button type="button" class="od-ib" aria-label=${compact ? "Çalışmaları göster" : "Çalışmaları gizle"} aria-pressed=${compact} title=${compact ? "Çalışmaları göster" : "Sade görünüm"} onClick=${() => setCompact((v) => !v)}><${Icon} n="list" s=${16}/></button>
-          <button type="button" class="od-ib" aria-label="Oti'yi küreye küçült" title="Küçült · Esc" onClick=${() => setOpen(false)}><${Icon} n="minus" s=${16}/></button>
-        </header>
-
-        ${voiceOn && html`<section class=${"od-voice is-" + (live.auroraState || "idle")} role="status" aria-label="Sesli görüşme">
-          <span class="od-voice-wave" aria-hidden="true" style=${{ "--lv": Math.min(1, Math.max(0.08, Number(live.level) || 0)) }}><i></i><i></i><i></i><i></i><i></i></span>
-          <span class="od-voice-copy"><b>${live.ringing ? "Bağlanıyor…" : live.muted ? "Mikrofon kapalı" : (live.phaseLabel || "Dinliyorum")}</b>${Number.isFinite(live.elapsed) && live.elapsed > 0 && html`<small>${String(Math.floor(live.elapsed / 60)).padStart(2, "0")}:${String(Math.floor(live.elapsed % 60)).padStart(2, "0")}</small>`}</span>
-          <button type="button" class=${"od-ib" + (live.muted ? " is-off" : "")} aria-pressed=${!!live.muted} aria-label=${live.muted ? "Mikrofonu aç" : "Mikrofonu kapat"} onClick=${() => dispatchEvent(new CustomEvent("gm:live-action", { detail: { action: "toggle-mute" } }))}><${Icon} n="mic" s=${16}/></button>
-          <button type="button" class=${"od-ib" + (live.speakerMuted ? " is-off" : "")} aria-pressed=${!!live.speakerMuted} aria-label=${live.speakerMuted ? "Oti sesini aç" : "Oti sesini kapat"} onClick=${() => dispatchEvent(new CustomEvent("gm:live-action", { detail: { action: "toggle-speaker" } }))}><${Icon} n=${live.speakerMuted ? "volumeX" : "volume"} s=${16}/></button>
-          <button type="button" class="od-ib od-end" aria-label="Görüşmeyi bitir" onClick=${() => dispatchEvent(new CustomEvent("gm:live-action", { detail: { action: "stop" } }))}><${Icon} n="x" s=${16}/></button>
-        </section>`}
-        ${!compact && work.length > 0 && html`<section class="od-work" aria-label="Çalışmalar">
-          ${work.slice(0, 4).map((s) => {
-            const st = STATUS[s.status] || STATUS.idle;
-            const on = active?.key === s.key;
-            return html`<button key=${s.key} type="button" class=${"od-work-row" + (on ? " is-on" : "")} onClick=${() => openSession?.(s)} aria-current=${on ? "true" : undefined}
-              aria-label=${(s.projectName || s.name || "Çalışma") + " · " + st.label + (s.git?.name ? " · dal " + s.git.name : "")}>
-              <span class=${"od-dot is-" + st.tone} aria-hidden="true"></span>
-              <span class="od-work-name">${s.projectName || s.name || "Çalışma"}</span>
-              ${s.git?.name && html`<span class="od-work-branch"><${Icon} n="branch" s=${11}/>${s.git.name.replace(/^oti\//, "")}</span>`}
-              <span class="od-work-meta">${st.tone === "run" ? st.label : ago(s.at)}</span>
-            </button>`;
-          })}
-        </section>`}
-
-        <div class="od-list" ref=${listRef} aria-live="polite">
-          ${msgs.length === 0 && html`<div class="od-empty">
-            <p>Fikrini konuş, ben hangi projede, hangi dalda olduğumuzu ve işin nerede olduğunu takip ederim.</p>
-            <div class="od-sugg">
-              ${["Şu an hangi çalışmalar sürüyor?", "Bu projede sırada ne var?", "Yeni bir fikrim var, konuşalım"].map((q) => html`<button key=${q} type="button" onClick=${() => send(q)}>${q}</button>`)}
+      return html`<${React.Fragment}>
+        ${expanded && html`<div class="od-backdrop" aria-hidden="true" onClick=${() => setExpanded(false)}></div>`}
+        <aside class=${"od-panel is-" + side + (drag ? " is-dragging" : "") + (compact ? " is-compact" : "") + (expanded ? " is-expanded" : "") + (phone ? " is-sheet" : "")} style=${panelStyle} role="complementary" aria-label="Oti yan sohbet"
+          onKeyDown=${(e) => { if (e.key === "Escape") { if (expanded) setExpanded(false); else setOpen(false); } }}>
+          ${!phone && !expanded && html`<div class="od-resize" role="separator" aria-orientation="vertical" aria-label="Oti genişliği" aria-valuenow=${width} aria-valuemin=${MIN_W} aria-valuemax=${MAX_W} tabindex="0" onPointerDown=${startResize} onKeyDown=${resizeKey}></div>`}
+          <header class="od-head" onPointerDown=${phone || expanded ? undefined : startDrag} onPointerMove=${moveDrag} onPointerUp=${endDrag} onPointerCancel=${endDrag}>
+            <${OtiOrb} size=${28} state=${voiceOn || liveReady ? "live" : busy || runningCount ? "busy" : "idle"}/>
+            <div class="od-title">
+              <b>${active?.title || "Sohbet"}</b>
+              <small>${active ? [active.branch ? active.branch.replace(/^oti\//, "") : "", STATUS[active.status]?.label || ""].filter(Boolean).join(" · ") || "Bu çalışmada seninleyim" : "Fikrini konuş, işi birlikte takip edelim"}</small>
             </div>
-          </div>`}
-          ${msgs.map((m, i) => m.role === "note"
-            ? html`<div key=${i} class=${"od-note is-" + (m.tone || "run")} role="status"><span class=${"od-dot is-" + (m.tone || "run")} aria-hidden="true"></span>${m.content}</div>`
-            : html`<div key=${i} class=${"od-msg is-" + m.role + (m.err ? " is-err" : "")}>${m.content}</div>`)}
-          ${busy && html`<div class="od-msg is-assistant is-typing" aria-label="Oti yazıyor"><i></i><i></i><i></i></div>`}
-        </div>
+            ${!voiceOn && html`<button type="button" class=${"od-ib od-call" + (liveReady ? " is-live" : "")} aria-label=${liveReady ? "Sesli görüşmeyi Oti penceresinde aç" : "Oti ile sesli konuş"} title="Sesli görüşme" onClick=${() => onCall?.()}><${Icon} n="mic" s=${16}/></button>`}
+            <button type="button" class="od-ib" aria-label=${expanded ? "Oti penceresini yan boyuta küçült" : "Oti penceresini büyüt"} aria-pressed=${expanded} title=${expanded ? "Yan görünüme dön" : "Genişlet"} onClick=${() => setExpanded((v) => !v)}><${Icon} n="expand" s=${15}/></button>
+            <button type="button" class="od-ib" aria-label=${compact ? "Çalışmaları göster" : "Çalışmaları gizle"} aria-pressed=${compact} title=${compact ? "Çalışmaları göster" : "Sade görünüm"} onClick=${() => setCompact((v) => !v)}><${Icon} n="list" s=${16}/></button>
+            <button type="button" class="od-ib" aria-label="Oti'yi küreye küçült" title="Küçült · Esc" onClick=${() => { setExpanded(false); setOpen(false); }}><${Icon} n="minus" s=${16}/></button>
+          </header>
+
+          ${voiceOn && html`<section class=${"od-voice is-" + (live.auroraState || "idle")} role="status" aria-label="Sesli görüşme">
+            <span class="od-voice-wave" aria-hidden="true" style=${{ "--lv": Math.min(1, Math.max(0.08, Number(live.level) || 0)) }}><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="od-voice-copy"><b>${live.ringing ? "Bağlanıyor…" : live.muted ? "Mikrofon kapalı" : (live.phaseLabel || "Dinliyorum")}</b>${Number.isFinite(live.elapsed) && live.elapsed > 0 && html`<small>${String(Math.floor(live.elapsed / 60)).padStart(2, "0")}:${String(Math.floor(live.elapsed % 60)).padStart(2, "0")}</small>`}</span>
+            <button type="button" class=${"od-ib" + (live.muted ? " is-off" : "")} aria-pressed=${!!live.muted} aria-label=${live.muted ? "Mikrofonu aç" : "Mikrofonu kapat"} onClick=${() => dispatchEvent(new CustomEvent("gm:live-action", { detail: { action: "toggle-mute" } }))}><${Icon} n="mic" s=${16}/></button>
+            <button type="button" class=${"od-ib" + (live.speakerMuted ? " is-off" : "")} aria-pressed=${!!live.speakerMuted} aria-label=${live.speakerMuted ? "Oti sesini aç" : "Oti sesini kapat"} onClick=${() => dispatchEvent(new CustomEvent("gm:live-action", { detail: { action: "toggle-speaker" } }))}><${Icon} n=${live.speakerMuted ? "volumeX" : "volume"} s=${16}/></button>
+            <button type="button" class="od-ib od-end" aria-label="Görüşmeyi bitir" onClick=${() => dispatchEvent(new CustomEvent("gm:live-action", { detail: { action: "stop" } }))}><${Icon} n="x" s=${16}/></button>
+          </section>`}
+          ${!compact && work.length > 0 && html`<section class="od-work" aria-label="Çalışmalar">
+            ${work.slice(0, 4).map((s) => {
+              const st = STATUS[s.status] || STATUS.idle;
+              const on = active?.key === s.key;
+              return html`<button key=${s.key} type="button" class=${"od-work-row" + (on ? " is-on" : "")} onClick=${() => openSession?.(s)} aria-current=${on ? "true" : undefined}
+                aria-label=${(s.projectName || s.name || "Çalışma") + " · " + st.label + (s.git?.name ? " · dal " + s.git.name : "")}>
+                <span class=${"od-dot is-" + st.tone} aria-hidden="true"></span>
+                <span class="od-work-name">${s.projectName || s.name || "Çalışma"}</span>
+                ${s.git?.name && html`<span class="od-work-branch"><${Icon} n="branch" s=${11}/>${s.git.name.replace(/^oti\//, "")}</span>`}
+                <span class="od-work-meta">${st.tone === "run" ? st.label : ago(s.at)}</span>
+              </button>`;
+            })}
+          </section>`}
+
+          <div class="od-list" ref=${listRef} aria-live="polite">
+            ${msgs.length === 0 && html`<div class="od-empty">
+              <p>Fikrini konuş, ben hangi projede, hangi dalda olduğumuzu ve işin nerede olduğunu takip ederim.</p>
+              <div class="od-sugg">
+                ${["Şu an hangi çalışmalar sürüyor?", "Bu projede sırada ne var?", "Yeni bir fikrim var, konuşalım"].map((q) => html`<button key=${q} type="button" onClick=${() => send(q)}>${q}</button>`)}
+              </div>
+            </div>`}
+            ${msgs.map((m, i) => m.role === "note"
+              ? html`<div key=${i} class=${"od-note is-" + (m.tone || "run")} role="status"><span class=${"od-dot is-" + (m.tone || "run")} aria-hidden="true"></span>${m.content}</div>`
+              : html`<div key=${i} class=${"od-msg is-" + m.role + (m.err ? " is-err" : "")}>${m.role === "assistant" && !m.err ? renderOtiMessage(m.content) : m.content}</div>`)}
+            ${busy && html`<div class="od-msg is-assistant is-typing" aria-label="Oti yazıyor"><i></i><i></i><i></i></div>`}
+          </div>
 
         ${route && html`<div class="od-route" role="group" aria-label="Bu isteği nerede çalıştıralım?">
           <p>${route.kind === "different" ? html`Bu konu <b>${active?.title || "açık çalışmandan"}</b> farklı görünüyor. Nerede başlayalım?`
@@ -310,7 +432,8 @@
             onKeyDown=${(e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } }}></textarea>
           <button type="submit" class="od-send" aria-label="Gönder" disabled=${busy || !input.trim()}><${Icon} n="arrowUp" s=${16}/></button>
         </form>
-      </aside>`;
+      </aside>
+      <//>`;
     }
 
     return { OtiDock, OtiOrb, topicRoute, branchSlug };

@@ -399,11 +399,11 @@ test("v9.26.3 Chrome E2E: iç odak çerçevesi sıfır, bölümler sabit, iPad d
     await wait(80);
   }
 
-  // 2) iPad 1000x698 Keşfet (#magaza + DailyIdeaShelf) ve dokunmatik sürüklemede sayfa geçişi engeli
+  // 2) iPad 1000x698 Keşfet (#magaza) ve dokunmatik sürüklemede sayfa geçişi engeli
   await cdp("Emulation.setDeviceMetricsOverride", { width: 1000, height: 698, mobile: true, deviceScaleFactor: 2 });
   await cdp("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
   await js("location.hash = '#magaza'");
-  await until("document.querySelector('.app[data-screen=\"magaza\"] .gm-ideas-wrap .gm-idea-card')");
+  await until("document.querySelector('.app[data-screen=\"magaza\"] .gm-gmapp-banner, .app[data-screen=\"magaza\"] .gm-es-discover-stage')");
   await js("Promise.all([...document.querySelectorAll('.view-in')].flatMap(el => (el.getAnimations?.() || []).map(a => a.finished)))");
   await wait(80);
 
