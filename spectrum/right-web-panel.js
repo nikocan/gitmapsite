@@ -3541,7 +3541,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       const t = panelIntent.tab;
       if (t === "output" || t === "preview") setTab("output");
       else if (t === "web") setTab("web");
-      else if (t === "chat") setTab("chat");
+      else if (t === "chat") { if (window.GitmappOtiDock) { onClose?.(); window.dispatchEvent(new CustomEvent("gm:oti-dock", { detail: { open: true } })); return; } setTab("chat"); }
       else if (t === "tech" || ["work", "flow", "code", "github", "delivery", "server", "connect"].includes(t)) {
         setTab("tech");
         const nextSec = panelIntent.techSection || panelIntent.subTab || (t === "work" ? "flow" : t !== "tech" ? t : "");
@@ -3904,7 +3904,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
 
         <header class="ag-rp-head" onPointerDown=${onHeadPointerDown}>
           <div class="ag-rp-tabs" role="tablist" aria-label="Çalışma paneli görünümleri">
-            ${[["output", "eye", "Önizleme"], ["web", "globe", "Web Yakalama"], ["tech", "layers", workBusy ? "Teknik Alan · Aktif" : "Teknik Alan"], ["chat", "chat", "Yan sohbet"]].map(([k, ic, lbl]) => html`
+            ${[["output", "eye", "Önizleme"], ["web", "globe", "Web Yakalama"], ["tech", "layers", workBusy ? "Teknik Alan · Aktif" : "Teknik Alan"]].map(([k, ic, lbl]) => html`
               <button key=${k} type="button" role="tab" aria-selected=${tab === k} aria-label=${lbl} title=${lbl} onClick=${() => setTab(k)}>
                 <${Icon} n=${ic} s=${14}/><span class="ag-rp-tab-lbl">${lbl}</span>
               </button>

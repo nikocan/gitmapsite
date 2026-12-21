@@ -77,3 +77,21 @@ test("üst çubuktaki Oti küresi yan pencereyi açar; sesli görüşme Oti penc
   assert.match(dock, /gm:dot-live-state/);
   assert.doesNotMatch(dock, /voiceModel|voiceProvider/);
 });
+
+test("v9.64: sağ tek yuva, istem üstü ses çubuğu yok, üst çubuk boşluğu, telefonda küre gizli, güncelleme bildirimi", () => {
+  const dock = readFileSync(new URL("../spectrum/oti-dock.js", import.meta.url), "utf8");
+  assert.match(dock, /gm:right-panel-state/);
+  assert.match(dock, /dataset\.otiDock = "right"/);
+  const css = readFileSync(new URL("../spectrum/oti-dock.css", import.meta.url), "utf8");
+  assert.match(css, /@media \(max-width:640px\)\{\.od-fab\{display:none!important\}\}/);
+  assert.match(css, /html\[data-oti-dock="right"\] #root \.app\.work-shell\{padding-right/);
+  const pages = readFileSync(new URL("../spectrum/seven-pages.js", import.meta.url), "utf8");
+  assert.match(pages, /const showMiniVoiceDock=!!\(!window\.GitmappOtiDock&&/);
+  const studio = readFileSync(new URL("../spectrum/seven-studio.js", import.meta.url), "utf8");
+  assert.doesNotMatch(studio, /!!\(window\.__gmChrome\?\.LiveVoiceDock&&dotLive\?\.open&&dotLive\?\.minimized/);
+  const rp = readFileSync(new URL("../spectrum/right-web-panel.js", import.meta.url), "utf8");
+  assert.doesNotMatch(rp, /\["chat", "chat", "Yan sohbet"\]/);
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /class="gm-top-tabs gm-top-spacer"/);
+  assert.match(html, /class="gm-upd-pill" role="status"/);
+});

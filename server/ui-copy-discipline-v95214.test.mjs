@@ -214,13 +214,12 @@ test("v9.52.14 Chrome E2E: Yan sohbet, Yayın ve Oti bölünmüş ekranda tekrar
   await cdp("Page.navigate", { url: `http://127.0.0.1:${web.address().port}/#studio` });
   await until("document.querySelector('.app.work-shell')");
 
-  // 1) Sağ panel -> Yan sohbet sekmesi: panel içinde 'Yan sohbet' tekrar başlığı olmamalı
-  await js("dispatchEvent(new CustomEvent('gm:magic-panel', { detail: { tab: 'tech', open: true } }))");
-  await until("document.querySelector('.ag-rp-tabs button[role=tab]') && document.querySelector('.ag-tech-pills')");
-  await js("document.querySelector('.ag-rp-tabs button[aria-label=\"Yan sohbet\"]')?.click()");
-  await until("document.querySelector('.gm-side-chat') && !document.querySelector('.gm-side-chat').hidden");
-  const sideChatCtx = await js("document.querySelector('.gm-side-chat .gm-rp-ctxbar')?.textContent?.trim() || ''");
-  assert.doesNotMatch(sideChatCtx, /Yan sohbet/i, "Yan sohbet panelinde başlık sekme adıyla tekrarlanmamalı");
+  // 1) v9.64: Yan sohbet artık Oti penceresi; sağ panel "chat" isteği Oti'yi açar ve başlık tekrarı yoktur
+  await js("dispatchEvent(new CustomEvent('gm:magic-panel', { detail: { tab: 'chat', open: true } }))");
+  await until("document.querySelector('.od-panel')");
+  const sideChatCtx = await js("document.querySelector('.od-panel .od-title')?.textContent?.trim() || ''");
+  assert.doesNotMatch(sideChatCtx, /Yan sohbet/i, "Oti penceresinde başlık sekme adıyla tekrarlanmamalı");
+  await js("dispatchEvent(new CustomEvent('gm:oti-dock', { detail: { open: false } }))");
 
   // 2) Sağ panel -> Teknik Alan -> Yayın: Dallar/Yayın etiketleri, tek Yayınla düğmesi, tekrar düğme yok
   await js("dispatchEvent(new CustomEvent('gm:magic-panel', { detail: { tab: 'tech', open: true } }))");
