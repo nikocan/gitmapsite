@@ -781,7 +781,7 @@
       const [budgetPrompt, setBudgetPrompt] = useState(false);
       const [exceptionReason, setExceptionReason] = useState("");
 
-      // OpenAI Realtime canlı ses, mevcut saha görüşmesi kapsamında.
+      // Gemini 4 Live canlı ses (uygulama geneliyle aynı motor), mevcut saha görüşmesi kapsamında.
       const [listening, setListening] = useState(false);
       const [liveVoiceMode, setLiveVoiceMode] = useState("idle"); // idle | connecting | live | dictation
       const [liveVoiceMuted, setLiveVoiceMuted] = useState(false);
@@ -1511,38 +1511,64 @@
         if (!current) return;
         if (liveSessionRef.current || speechRecRef.current) { stopAllVoice(); return; }
         if (current.voiceConsent !== "granted") { toast("Canlı sesli görüşme için müşterinin açık ses onayını kaydet."); return; }
-        if (effectiveOffline || !me?.openaiRealtimeReady || !window.GitmappOpenAIRealtime) {
+        // Birincil Gemini 4 Live; sağlayıcı/bağlantı hatasında otomatik OpenAI yedeği (Oti ile aynı kural).
+        const geminiOk = !!(me?.geminiLiveReady && window.GitmappGeminiLive);
+        const openaiOk = !!(me?.openaiRealtimeReady && window.GitmappOpenAIRealtime);
+        if (effectiveOffline || (!geminiOk && !openaiOk)) {
           if (!effectiveOffline && SpeechRecCtor) { toggleVoiceDictation(); return; }
-          toast("OpenAI ses bağlantısı hazır değil. Yazarak devam edebilirsin.");
+          toast("Ses bağlantısı hazır değil. Yazarak devam edebilirsin.");
           return;
         }
-        setLiveVoiceMode("connecting"); setLiveTranscript("OpenAI ses bağlantısı hazırlanıyor…");
         window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "field-sales" } }));
         window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { busy: true, source: "field-sales" } }));
-        const voiceSessionId = crypto.randomUUID(), renewalId = crypto.randomUUID();
-        const session = window.GitmappOpenAIRealtime.createSession({
-          connect: ({ sdp, signal }) => api("POST", `/api/field/deals/${current.id}/voice`, { sdp, voiceSessionId, renewalId, provider: "gitmapp" }, signal),
-          history: customerVoiceHistory(current.messages),
-          toolResponse: { tools: [], tool_choice: "none" },
-          onState: state => { if (liveSessionRef.current !== session) return; setLiveVoiceMode(state === "connecting" ? "connecting" : "live"); setListening(state !== "connecting"); },
-          onInputTranscriptFinal: text => { if (liveSessionRef.current === session) setLiveTranscript("Müşteri / Temsilci: " + text); },
-          onOutputTranscript: text => { if (liveSessionRef.current === session) setLiveTranscript("Oti: " + text); },
-          onOutputTranscriptFinal: text => { if (liveSessionRef.current === session) setLiveTranscript("Oti: " + text); },
-          onToolCall: async call => {
-            if (liveSessionRef.current !== session || dealRef.current?.id !== current.id || dealRef.current.voiceConsent !== "granted") return { error: "Görüşme veya ses izni değişti." };
-            if (call.name !== "saha_taslak_guncelle") return { error: "Bu araç bu görüşmede kullanılamıyor." };
-            const instruction = String(call.args?.instruction || "").trim();
-            if (!instruction) return { error: "Değişiklik isteği boş." };
-            setLiveTranscript("Uygulanıyor: " + instruction);
-            const result = await sendDot(true, instruction, { source: "voice" });
-            return result?.demoUpdated ? { ok: true, demoVersion: result.demoVersion, reply: result.reply } : { error: result?.reply || "Taslak güncellenemedi." };
-          },
-          onError: error => { if (liveSessionRef.current === session) toast(error?.message || "OpenAI ses bağlantısı kapandı."); },
-          onClose: () => { if (liveSessionRef.current === session) stopAllVoice(); }
-        });
-        liveSessionRef.current = session;
-        try { await session.ready; if (liveSessionRef.current === session) setLiveTranscript("Oti sizi ve müşteriyi dinliyor."); }
-        catch { if (liveSessionRef.current === session) stopAllVoice(); }
+        const voiceSessionId = crypto.randomUUID();
+        const startEngine = engine => {
+          const isGemini = engine === "gemini";
+          setLiveVoiceMode("connecting");
+          setLiveTranscript(isGemini ? "Gemini 4 Live ses bağlantısı hazırlanıyor…" : "Yedek ses motoru (OpenAI) bağlanıyor…");
+          let connected = false;
+          const client = isGemini ? window.GitmappGeminiLive : window.GitmappOpenAIRealtime;
+          const session = client.createSession({
+            connect: isGemini
+              ? ({ signal, resumptionHandle }) => api("POST", `/api/field/deals/${current.id}/live-token`, { voiceSessionId, renewalId: crypto.randomUUID(), provider: "gitmapp", resumptionHandle }, signal)
+              : ({ sdp, signal }) => api("POST", `/api/field/deals/${current.id}/voice`, { sdp, voiceSessionId, renewalId: crypto.randomUUID(), provider: "gitmapp" }, signal),
+            history: customerVoiceHistory(current.messages),
+            muted: liveVoiceMuted,
+            onState: state => { if (liveSessionRef.current !== session) return; setLiveVoiceMode(state === "connecting" ? "connecting" : "live"); setListening(state !== "connecting"); },
+            onLevel: level => { if (liveSessionRef.current === session) setLiveLevel(Math.round(Math.max(0, Math.min(1, Number(level) || 0)) * 100)); },
+            onInputTranscriptFinal: text => { if (liveSessionRef.current === session) setLiveTranscript("Müşteri / Temsilci: " + text); },
+            onOutputTranscript: text => { if (liveSessionRef.current === session) setLiveTranscript("Oti: " + text); },
+            onOutputTranscriptFinal: text => { if (liveSessionRef.current === session) setLiveTranscript("Oti: " + text); },
+            onToolCall: async call => {
+              if (liveSessionRef.current !== session || dealRef.current?.id !== current.id || dealRef.current.voiceConsent !== "granted") return { error: "Görüşme veya ses izni değişti." };
+              if (call.name !== "saha_taslak_guncelle") return { error: "Bu araç bu görüşmede kullanılamıyor." };
+              const instruction = String(call.args?.instruction || "").trim();
+              if (!instruction) return { error: "Değişiklik isteği boş." };
+              setLiveTranscript("Uygulanıyor: " + instruction);
+              const result = await sendDot(true, instruction, { source: "voice" });
+              return result?.demoUpdated ? { ok: true, demoVersion: result.demoVersion, reply: result.reply } : { error: result?.reply || "Taslak güncellenemedi." };
+            },
+            onError: error => { if (liveSessionRef.current === session && connected) toast(error?.message || "Ses bağlantısı kapandı."); },
+            onClose: () => { if (liveSessionRef.current === session) stopAllVoice(); }
+          });
+          liveSessionRef.current = session;
+          session.ready.then(() => {
+            connected = true;
+            if (liveSessionRef.current === session) setLiveTranscript(isGemini ? "Oti sizi ve müşteriyi dinliyor." : "Oti yedek ses motoruyla dinliyor.");
+          }).catch(error => {
+            if (liveSessionRef.current !== session) return;
+            if (isGemini && openaiOk && window.GitmappGeminiLive.canFallback?.(error)) {
+              liveSessionRef.current = null;
+              try { session.close(); } catch {}
+              toast("Gemini 4 Live bağlanamadı, yedek ses motoruna geçiliyor…");
+              startEngine("openai");
+              return;
+            }
+            toast(error?.message || "Ses bağlantısı açılamadı. Yazarak devam edebilirsin.");
+            stopAllVoice();
+          });
+        };
+        startEngine(geminiOk ? "gemini" : "openai");
       };
 
       const recordQuoteAcceptance = async () => {
@@ -2245,7 +2271,7 @@
           </div>
           <section class=${"fs-live-studio" + (dockOpen ? "" : " dock-collapsed")} data-mobile-pane=${mobileStudioPane} aria-label="Canlı Sesli Oti ve İnteraktif Uygulama Tuvali">
             ${dockOpen && html`<aside class="fs-voice-dock" aria-label="Canlı konuşma ve tasarım kontrolü">
-              <!-- Açık ses onayı + OpenAI canlı görüşme / dikte -->
+              <!-- Açık ses onayı + Gemini 4 Live canlı görüşme / dikte -->
               <div class=${"fs-voice-card" + (liveVoiceMode === "live" || liveVoiceMode === "dictation" ? " is-live" : "")}>
                 <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
                   <b style=${{ fontSize: "13px", display: "inline-flex", alignItems: "center", gap: "6px" }}><${Icon} n="mic" s=${14}/> Canlı Sesli Tasarım (Oti)</b>
@@ -2259,7 +2285,7 @@
                 </div>` : html`<div class="fs-actions">
                   <button type="button" class=${"fs-btn xs " + (liveVoiceMode !== "idle" ? "danger" : "primary")} onClick=${toggleLiveVoice}>
                     <${Icon} n="mic" s=${14}/>
-                    ${liveVoiceMode === "connecting" ? "Bağlanıyor…" : liveVoiceMode === "live" ? "Canlı Görüşmeyi Bitir" : liveVoiceMode === "dictation" ? "Dikteyi Durdur" : (me.openaiRealtimeReady ? "Oti ile Canlı Konuş" : "Mikrofonla Dikte Et")}
+                    ${liveVoiceMode === "connecting" ? "Bağlanıyor…" : liveVoiceMode === "live" ? "Canlı Görüşmeyi Bitir" : liveVoiceMode === "dictation" ? "Dikteyi Durdur" : (me.geminiLiveReady ? "Oti ile Canlı Konuş" : "Mikrofonla Dikte Et")}
                   </button>
                   ${liveVoiceMode === "live" && html`<button type="button" class="fs-btn xs" onClick=${() => {
                     const next = !liveVoiceMuted;

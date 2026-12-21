@@ -637,5 +637,18 @@
     return session;
   }
 
-  root.GitmappGeminiLive = { createSession };
+  // Yedeğe geçiş kuralı (Oti ile aynı): yalnız sağlayıcı/bağlantı hatasında OpenAI'ye geçilir.
+  // Mikrofon izni, Gitmapp ses kotası/hız sınırı ve oturum yetkisi hataları yedekte de aynı sonucu verir.
+  function canFallback(error) {
+    if (!error || error.name === "AbortError") return false;
+    const code = String(error.code || ""), scope = error.scope, status = Number(error.status) || 0;
+    const message = String(error.message || "");
+    if (code.startsWith("microphone_") || ["NotAllowedError", "PermissionDeniedError", "NotFoundError", "NotReadableError", "SecurityError", "MicError", "MicrophoneError", "MicrophoneTimeoutError"].includes(error.name) ||
+      /mikrofon (?:izni bekleniyor|bulunamadı|açılamadı|bağlantısı kesildi)/i.test(message)) return false;
+    if (scope === "voice" || (status === 429 && scope !== "provider")) return false;
+    if ([400, 401, 403, 404, 409, 410].includes(status) && scope !== "provider") return false;
+    return true;
+  }
+
+  root.GitmappGeminiLive = { createSession, canFallback };
 })(typeof window !== "undefined" ? window : globalThis);

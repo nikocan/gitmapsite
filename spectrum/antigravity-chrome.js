@@ -246,7 +246,7 @@
       level = 0,
       interim = "",
       elapsed = 0,
-      speakerName = "Oti",
+      speakerName = "",
       muted = false,
       speakerMuted = false,
       paused = false,
@@ -264,7 +264,7 @@
       const clamped = Math.max(0, Math.min(1, Number(level) || 0));
       const labelMap = {
         listening: "Dinliyorum…",
-        speaking: speakerName + " konuşuyor…",
+        speaking: speakerName ? speakerName + " konuşuyor…" : "Yanıt veriyor…",
         thinking: "Düşünüyor…",
         working: "Çalışıyor…",
         connecting: "Bağlanıyor…",
@@ -290,7 +290,7 @@
             <span class="ag-voice-dots ag-voice-waves" aria-hidden="true">
               <i></i><i></i><i></i>
             </span>
-            <strong class="ag-voice-name">${speakerName}</strong>
+            ${speakerName && html`<strong class="ag-voice-name">${speakerName}</strong>`}
             ${elapsed > 0 || state !== "connecting" && state !== "starting"
               ? html`<time class="ag-voice-timer" aria-label="Görüşme süresi">${formatVoiceTimer(elapsed)}</time>`
               : html`<span class="ag-voice-state-lbl">${baseLabel}</span>`}

@@ -1,3 +1,4 @@
+import { createGeminiLiveToken, geminiLiveModel } from "./gemini-live.mjs";
 import { createOpenAIRealtimeCall, openAIRealtimeSession } from "./openai-realtime.mjs";
 import { createDotVoiceQuota } from "./dot-voice-quota.mjs";
 import {
@@ -89,7 +90,7 @@ export function registerPersonalAgentMobileApp({
   mp3Ready = () => true,
   checkPw = null,
   googleOAuthConfigured = () => false,
-  openaiKeys = () => [], realtimeModel = () => undefined, fetchImpl = fetch,
+  geminiKeys = () => [], liveModel = () => undefined, openaiKeys = () => [], realtimeModel = () => undefined, fetchImpl = fetch,
 }) {
   ensureIdeaFactoryTables(db);
   const q = (sql) => db.prepare(sql);
@@ -98,13 +99,19 @@ export function registerPersonalAgentMobileApp({
   const loginAttempts = new Map();
   const voiceProvider = value => {
     const provider = value ?? "gitmapp";
-    need(["gitmapp", "openai"].includes(provider), 400, "Sesli görüşme yalnız OpenAI hesabıyla açılır.");
+    need(["gitmapp", "gemini"].includes(provider), 400, "Metin seslendirme artık Gemini ile çalışır. Ses hesabını yeniden seç.");
+    return provider;
+  };
+  // Canlı ses uygulama genelinde Gemini 4 Live: Gitmapp hesabı veya asistan sahibinin kendi Gemini anahtarı.
+  const liveProvider = value => {
+    const provider = value ?? "gitmapp";
+    need(["gitmapp", "gemini"].includes(provider), 400, "Canlı sesli görüşme yalnız Gemini 4 Live ile açılır.");
     return provider;
   };
   const audioForOwner = async (owner, text, provider, voice, res, wav = false) => {
     const clean = String(text || "").trim();
     need(clean.length > 0 && clean.length <= 6000, 400, "Seslendirilecek metin 1–6000 karakter olmalı.");
-    need(typeof replyAudio === "function", 503, "OpenAI seslendirme bağlantısı hazır değil.");
+    need(typeof replyAudio === "function", 503, "Gemini seslendirme bağlantısı hazır değil.");
     const now = Date.now(), previous = ttsWindows.get(owner.id);
     const window = previous && now - previous.at < 60000 ? previous : { at: now, count: 0 };
     need(window.count < 12, 429, "Seslendirme sınırına ulaştın. Bir dakika sonra tekrar dene.");
@@ -115,9 +122,9 @@ export function registerPersonalAgentMobileApp({
       audio = await replyAudio(owner, clean, { provider, ...(wav ? { wav } : {}), ...(voice ? { voice } : {}), ...(res ? { res } : {}) });
     } catch (error) {
       const status = [429, 503, 504].includes(error?.code) ? error.code : 502;
-      need(false, status, "OpenAI seslendirmesi tamamlanamadı. Metni sohbette okuyabilirsin.");
+      need(false, status, "Gemini seslendirmesi tamamlanamadı. Metni sohbette okuyabilirsin.");
     }
-    need(audio?.length > 0 && audio.length <= (wav ? 8_640_044 : 5_000_000), 502, "OpenAI geçerli bir ses yanıtı döndürmedi.");
+    need(audio?.length > 0 && audio.length <= (wav ? 8_640_044 : 5_000_000), 502, "Gemini geçerli bir ses yanıtı döndürmedi.");
     return Buffer.from(audio);
   };
   const tokenSecret = String(secret || "gitmapp-mobile-app-secret");
@@ -1181,10 +1188,8 @@ export function registerPersonalAgentMobileApp({
     return await buildHomePayload(a);
   });
 
-  route("POST", "/api/dot-factory/mobile/:id/voice", async ({ req, user, params, url, body, res }) => {
-    const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
-    need(a.active, 409, "Bu asistan şu an pasif durumda.");
-    const provider = voiceProvider(body?.provider);
+  // Canlı ses talimatı ve aracı: birincil Gemini 4 Live ve OpenAI yedeği aynı kimlik ve kuralları kullanır.
+  const agentVoiceSession = (a, ownerUser) => {
     const learned = getAgentLearning(db, a.id, ownerUser.id);
     const learnedBits = [
       learned?.lastDomainLabel ? `Odak alanı: ${learned.lastDomainLabel}` : "",
@@ -1192,15 +1197,44 @@ export function registerPersonalAgentMobileApp({
       Array.isArray(learned?.interests) && learned.interests.length ? `İlgi/modüller: ${learned.interests.join(", ")}` : "",
       learned?.builtCount ? `Şimdiye kadar kurulan modül: ${learned.builtCount}` : "",
     ].filter(Boolean);
-    const session = openAIRealtimeSession({ voice: "marin", instructions: [
+    const instructions = [
       `Sen ${a.name}, ${a.role_title || "kişisel çalışma asistanısın"}. ${String(a.persona || "").slice(0, 2000)}`,
+      `Kimliğin: Adın ${a.name}; Gitmapp üzerinde çalışan kişisel bir asistansın. Kendini asla ChatGPT, OpenAI, GPT veya başka bir asistan olarak tanıtma.`,
       learnedBits.length ? `Kullanıcı hakkında öğrendiklerin -> ${learnedBits.join(" · ")}.` : "",
-      "Kısa, sade ve teknik jargondan arındırılmış Türkçe konuş. Kullanıcının her yeni isteğini, özgün anlamını ve bağlamını koruyarak agent_command aracına bir kez ilet.",
+      "Kısa, sade ve teknik jargondan arındırılmış Türkçe konuş. Kullanıcının her yeni isteğini, özgün anlamını ve bağlamını koruyarak agent_command aracına bir kez ilet; selamlaşma dışında yanıt vermeden önce aracı çağır.",
       "Kullanıcı ne kuracağını bilmediğini söylerse veya yaptığı işi tek cümleyle anlatırsa Fikir Fabrikası’ndan ona uygun 2-3 çalışan modül fikri öner ve birini seçtiğinde agent_command ile hemen kur.",
       "Yeni uygulama istendiğinde önce başladığını açıkça söyle, kısa numaralı planı özetle ve onay iste; 'Onayla, başla' denince sessizce kur, kendi testinden geçir ve tarihli Gitmapp Sürüm Notu paylaş.",
       "Araç çalışmadan görev yaptığını veya değişiklik tamamladığını söyleme. Onay gereken işlemler için mevcut onay kartını göster; yayın, ödeme veya ileti gönderimini sesli onay varsayarak asla yürütme."
-    ].filter(Boolean).join("\n"), tools: [{ type: "function", name: "agent_command", description: "Kullanıcının isteğini aynı kişisel asistan sohbetinde mevcut izin ve onay kontrolleriyle yürütür.",
-      parameters: { type: "object", properties: { message: { type: "string", description: "Kullanıcının isteği ve gerekli sohbet bağlamı." } }, required: ["message"], additionalProperties: false } }] });
+    ].filter(Boolean).join("\n");
+    const tools = [{ type: "function", name: "agent_command", description: "Kullanıcının isteğini aynı kişisel asistan sohbetinde mevcut izin ve onay kontrolleriyle yürütür.",
+      parameters: { type: "object", properties: { message: { type: "string", description: "Kullanıcının isteği ve gerekli sohbet bağlamı." } }, required: ["message"] } }];
+    return { instructions, tools };
+  };
+  route("POST", "/api/dot-factory/mobile/:id/live-token", async ({ req, user, params, url, body, res }) => {
+    const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
+    need(a.active, 409, "Bu asistan şu an pasif durumda.");
+    const provider = liveProvider(body?.provider);
+    const { instructions, tools } = agentVoiceSession(a, ownerUser);
+    let result;
+    try {
+      result = await voiceQuota.run({ userId: ownerUser.id, body, provider: "gemini-live", route: "/api/dot-factory/mobile/" + a.id + "/live-token", res }, signal =>
+        createGeminiLiveToken({ apiKeys: geminiKeys(ownerUser, provider), model: geminiLiveModel(liveModel()), instructions, tools, voice: body?.voice, userId: ownerUser.id,
+          resumptionHandle: typeof body?.resumptionHandle === "string" ? body.resumptionHandle : "", fetchImpl, signal }));
+    } catch (error) {
+      if (error?.scope === "provider" && Number.isInteger(error.status)) throw voiceQuota.makeError(error.status, error.message, { userId: ownerUser.id, res, code: error.code, scope: "provider", retryable: error.retryable, retryAfter: error.retryAfter });
+      throw error;
+    }
+    res?.setHeader?.("Cache-Control", "no-store");
+    return { ...result, voiceAccount: provider };
+  });
+  // OpenAI Realtime yalnız yedek: Gemini 4 Live bağlanamadığında istemci otomatik buraya geçer.
+  route("POST", "/api/dot-factory/mobile/:id/voice", async ({ req, user, params, url, body, res }) => {
+    const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
+    need(a.active, 409, "Bu asistan şu an pasif durumda.");
+    const provider = body?.provider ?? "gitmapp";
+    need(["gitmapp", "openai"].includes(provider), 400, "Yedek sesli görüşme yalnız OpenAI hesabıyla açılır.");
+    const { instructions, tools } = agentVoiceSession(a, ownerUser);
+    const session = openAIRealtimeSession({ voice: "marin", instructions, tools: tools.map(tool => ({ ...tool, parameters: { ...tool.parameters, additionalProperties: false } })) });
     session.tool_choice = "required";
     let result;
     try {
@@ -1219,7 +1253,7 @@ export function registerPersonalAgentMobileApp({
     const wav = body?.acceptWav === true && !mp3Ready();
     const audio = await audioForOwner(ownerUser, body?.text, voiceProvider(body?.provider), body?.voice, res, wav);
     res?.setHeader?.("Cache-Control", "no-store");
-    return { audio: audio.toString("base64"), mimeType: wav ? "audio/wav" : "audio/mpeg", provider: "openai" };
+    return { audio: audio.toString("base64"), mimeType: wav ? "audio/wav" : "audio/mpeg", provider: "gemini" };
   });
 
   route("POST", "/api/dot-factory/mobile/:id/speak", async ({ req, user, params, url, body, res: response }) => {

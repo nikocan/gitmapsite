@@ -1240,7 +1240,7 @@ async function api(method,path,body,signal){
   if(path.startsWith("/api/admin/") && (r.status===401||r.status===403) && t && t===TOK.get())
    dispatchEvent(new CustomEvent("gm:admin-session",{detail:r.status}));
   const e=new Error(j.error||("Sunucu hatası ("+r.status+")"));e.status=r.status;if(j.reason)e.reason=j.reason;if(r.status===402&&j.reason==="free_limit")dispatchEvent(new CustomEvent("gm:invite",{detail:{reason:"free_limit"}}));e.execution=j.execution;
-  if(/^\/api\/(?:admin\/)?dot\/(?:voice|live-token)(?:\?|$)/.test(path))Object.assign(e,voiceErrorMetadata(j));
+  if(/^\/api\/(?:(?:admin\/)?dot|field\/deals\/[^/?]+|dot-factory\/mobile\/[^/?]+)\/(?:voice|live-token)(?:\?|$)/.test(path))Object.assign(e,voiceErrorMetadata(j));
   throw e}if(path!=="/api/admin/credits"&&t===TOK.get())crEvent(j);return j;
 }
 function crEvent(j){if(!j||typeof j!=="object")return;const balance=j.remainingCredits??j.credits;if(balance!=null&&isFinite(+balance))dispatchEvent(new CustomEvent("gm:credits",{detail:{credits:+balance,spent:+(j.spent||(j.remainingCredits!=null?j.credits:0)||0)}}))}

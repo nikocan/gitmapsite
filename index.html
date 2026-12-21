@@ -109,7 +109,7 @@
 <link rel="stylesheet" href="spectrum/serene-studio.css?v=9.52.21">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.52.18">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.52.9">
-<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.58.1">
+<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.59.3">
 <link rel="stylesheet" href="spectrum/mobile-chatgpt-shell.css?v=9.52.1">
 </head>
 <body>
@@ -154,8 +154,8 @@
 <script src="spectrum/dot-session.js?v=8.7.0"></script>
 <script src="spectrum/openai-workspace.js?v=9.41.0"></script>
 <script src="spectrum/openai-realtime.js?v=9.0.0"></script>
-<script src="spectrum/gemini-live.js?v=9.52.25"></script>
-<script src="spectrum/dot-audio.js?v=9.52.25"></script>
+<script src="spectrum/gemini-live.js?v=9.59.3"></script>
+<script src="spectrum/dot-audio.js?v=9.59.3"></script>
 <script src="spectrum/dot-spatial.js?v=9.52.21"></script>
 <script src="spectrum/dot-call.js?v=9.52.21"></script>
 <script src="spectrum/dot-stage.js?v=9.0.3"></script>
@@ -174,7 +174,7 @@
 <script src="spectrum/oti-build-guide.js?v=9.51.0"></script>
 <script src="spectrum/editorial-showcase.js?v=9.51.0"></script>
 <script src="spectrum/gitmapp-store-page.js?v=9.52.0"></script>
-<script src="spectrum/dot.js?v=9.59.1"></script>
+<script src="spectrum/dot.js?v=9.59.3"></script>
 <script src="spectrum/agent-mcp-actions.js?v=9.37.0"></script>
 <script src="spectrum/antigravity-flow.js?v=9.52.15"></script>
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
@@ -201,7 +201,7 @@
 <script src="spectrum/studio-flow-stage.js?v=9.25.0"></script>
 <script src="spectrum/antigravity-workbench.js?v=9.52.14"></script>
 <script src="spectrum/project-workspace.js?v=9.52.24"></script>
-<script src="spectrum/antigravity-chrome.js?v=9.52.24"></script>
+<script src="spectrum/antigravity-chrome.js?v=9.59.3"></script>
 <script src="spectrum/top-menu-drawer.js?v=9.59.1"></script>
 <script src="spectrum/antigravity-award-showcase.js?v=9.52.6"></script>
 <script src="spectrum/antigravity-discovery-hub.js?v=9.59.2"></script>
@@ -226,8 +226,8 @@ const {Orb:DotAuroraOrb,CallIcon:DotCallIcon}=window.GitmappDotAurora({React,htm
 const DailyIdeaShelf=window.GitmappDailyIdeas({React,html,api:(...args)=>api(...args)});
 const {SevenGallery,SevenTheme,SevenMark,SevenWave}=window.GitmappSeven({React,html,Icon:p=>React.createElement(Icon,p),store:()=>LS,track:(...a)=>track(...a),templates:()=>TEMPLATE_LIB,loadTemplate:id=>loadTemplate(id)});
 const ROUTE_BUNDLES={
- "field-sales":{css:["spectrum/field-sales.css?v=9.52.9"],js:["spectrum/field-sales.js?v=9.52.7"]},
- "dot-factory":{css:["spectrum/agent-mobile-3d.css?v=9.52.9","spectrum/agent-cloud-mobile.css?v=9.52.9","spectrum/agent-phone-studio.css?v=9.52.9","spectrum/assistant-ecosystem.css?v=9.52.9","spectrum/dot-factory.css?v=9.52.9"],js:["spectrum/agent-mobile-3d.js?v=9.24.0","spectrum/agent-cloud-mobile.js?v=9.49.0","spectrum/agent-phone-studio.js?v=9.49.3","spectrum/assistant-ecosystem.js?v=9.12.0","spectrum/dot-factory.js?v=9.44.1"]},
+ "field-sales":{css:["spectrum/field-sales.css?v=9.52.9"],js:["spectrum/field-sales.js?v=9.59.3"]},
+ "dot-factory":{css:["spectrum/agent-mobile-3d.css?v=9.52.9","spectrum/agent-cloud-mobile.css?v=9.52.9","spectrum/agent-phone-studio.css?v=9.52.9","spectrum/assistant-ecosystem.css?v=9.52.9","spectrum/dot-factory.css?v=9.52.9"],js:["spectrum/agent-mobile-3d.js?v=9.24.0","spectrum/agent-cloud-mobile.js?v=9.49.0","spectrum/agent-phone-studio.js?v=9.59.3","spectrum/assistant-ecosystem.js?v=9.12.0","spectrum/dot-factory.js?v=9.59.3"]},
  "admin-command":{css:["spectrum/admin-command-studio.css?v=9.52.9"],js:["spectrum/admin-command-studio.js?v=9.21.1"]},
  "publish-center":{css:["spectrum/publish-center.css?v=9.52.9"],js:["spectrum/publish-center.js?v=9.59.1"]},
  "mail-inbox":{css:["spectrum/mail-inbox.css?v=9.52.9"],js:["spectrum/mail-inbox.js?v=7.9.0"]},
@@ -355,8 +355,24 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.59.2";
+const VERSION="9.59.3";
 const CHANGELOG=[
+ {v:"9.59.3",date:"2026-12-21",items:[
+  "Saha › Canlı Sesli Tasarım (Oti) artık uygulamanın geri kalanı gibi Gemini 4 Live ile çalışır; bu ekrandaki eski OpenAI ses bağlantısı kaldırıldı (yeni uç: POST /api/field/deals/:id/live-token).",
+  "Oti'nin kendini ‘ChatGPT’ olarak tanıtması düzeltildi: saha görüşmesi ve genel sesli asistan talimatlarına ‘Adın Oti, Gemini 4 Live ile çalışırsın, kendini ChatGPT/OpenAI olarak tanıtma’ kuralı eklendi.",
+  "Canlı görüşmede ses seviyesi çubuğu artık gerçek mikrofon seviyesini gösterir; hazır değilse uyarılar ‘Gemini 4 Live’ adıyla çıkar.",
+  "Kişisel Asistan Fabrikası, Telefon Asistanı Stüdyosu ve kullanıcıların kendi mobil asistan uygulamalarındaki canlı sesli görüşme de Gemini 4 Live'a geçti (yeni uç: POST /api/dot-factory/mobile/:id/live-token); eski OpenAI canlı ses ucu kapatıldı.",
+  "Kişisel asistanlar kendini artık kendi adıyla tanıtır ve asla ‘ChatGPT’ demez; uzun görüşmelerde oturum sürdürme bilgisi de sunucuya iletilerek bağlam korunur.",
+  "Metin seslendirme de Gemini'ye geçti: Oti'nin yanıtlarını sesli okuma, Kurgu stüdyosu sahne seslendirmesi ve kişisel asistanların ‘sesli oku’ özelliği artık Gemini TTS (gemini-3.1-flash-tts-preview) ile çalışır; MP3/WAV çıktısı ve sınırlar aynı kaldı.",
+  "Eski ses seçimleri (ör. sage, cedar) kadın/erkek ayrımı korunarak Gemini seslerine otomatik eşlenir; kişisel asistanda ‘Asistan sahibinin OpenAI hesabı’ seçeneği ‘Asistan sahibinin Gemini hesabı’ oldu, eski OpenAI seçimi Gitmapp hesabına döner.",
+  "Kesintiye karşı otomatik yedek: Saha canlı sesli tasarım, Asistan Fabrikası, Telefon Asistanı Stüdyosu ve mobil asistan uygulamalarında Gemini 4 Live bağlanamazsa (Google kesintisi, Gemini kotası/anahtar hatası, ağ hatası) görüşme kendiliğinden OpenAI yedek ses motoruyla açılır; ekranda ‘yedek ses motoruna geçiliyor’ bildirimi çıkar.",
+  "Yedek motorda da asistan kendi adıyla konuşur, asla ‘ChatGPT’ demez; aynı araçlar ve onay kuralları geçerlidir, kota iki kez düşmez. Mikrofon izni, Gitmapp ses sınırı veya ses onayı eksikliğinde yedeğe geçilmez (yedekte de aynı sonuç olurdu).",
+  "Kaldırılan tam ekran sesli görüşme sahnesi masaüstünde artık hiçbir düğmeden açılmaz: Yönetim Komut Stüdyosu'ndaki canlı ses düğmesi, ‘Canlı Sesle Yönet’, başlıktaki arama düğmesi ve panelin ilk açılışı görüşmeyi istemin üstündeki tek görüşme çubuğunda başlatır; sohbet, kartlar ve çalışma akışı görünür kalır. Tam ekran sahne yalnız telefonda (≤820 px) seçilebilir; pencere masaüstü genişliğine büyütülürse sahneden kendiliğinden çıkılır.",
+  "Görüşme kontrolleri tek yerde: görüşme sürerken başlıktaki mikrofon, hoparlör ve Bitir düğmeleri gizlenir (aynı düğmeler görüşme çubuğunda); masaüstünde çubuktaki ‘büyüt’ düğmesi kaldırıldı.",
+  "Görüşme çubuklarındaki tek başına ‘Oti’ yazısı kaldırıldı (yalnız süre ve durum görünür; konuşurken ‘Yanıt veriyor…’). Telefon sahnesindeki konuyla ilgisiz genel öneri düğmeleri (Uygulama planla, Web sitesi tasarla…) kaldırıldı.",
+  "İstemdeki ‘Otomatik’ çalışma kipi çipi artık nötr renkte; yeşil yalnız canlı görüşmeyi gösterir.",
+  "Sol menüdeki ‘Aktif geliştirmeler’ yinelenmez: etiketsiz işler türü ve başlama saatiyle (ör. ‘Uygulama üretimi · 05:12’), dallar önce dal adıyla gösterilir; tam ad üzerine gelince görünür."
+ ]},
  {v:"9.59.2",date:"2026-12-21",items:[
   "Gemini 2.5/3/4 düşünme bütçesi düzeltildi (server/prompts.mjs isThinkingModel, buildBudget, repairBudget; server/server.mjs tierOf, repairScripts, verifyAndRepairRuntime): düşünen modellerde kodun yarıda kesilmemesi için +12.000 üretim (helium/carbon/hydrogen/argon için 32.000 tavan) ve 20.000 onarım bütçesi tanımlandı.",
   "Gemini 4 ile uçtan uca üretilip Headless Chromium ve Docker kum havuzunda doğrulanan çok kiracılı kurumsal AtlasERP (Stok, Cari, Sipariş/Fatura %20 KDV, Org RBAC, Özel API/Kota, Belge Depolama ve Cron) Keşfet vitrinine (templates/atlas-erp.html) eklendi."
@@ -2390,15 +2406,15 @@ function deployProfile(repo,pkg){
 
 /* ================= BİLEŞENLER ================= */
 </script>
-<script src="spectrum/seven-workspace.js?v=9.52.21"></script>
+<script src="spectrum/seven-workspace.js?v=9.59.3"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
 <script src="spectrum/seven-tools.js?v=9.58.1"></script>
 <script src="spectrum/studio-delivery.js?v=9.52.13"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
-<script src="spectrum/seven-studio.js?v=9.58.1"></script>
+<script src="spectrum/seven-studio.js?v=9.59.3"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.7"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.59.1"></script>
+<script src="spectrum/seven-pages.js?v=9.59.3"></script>
 <script>
 const getPublishCenterMod=()=>_lazyMods.publishCenter||(_lazyMods.publishCenter=window.GitmappPublishCenter?window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog}):null);
 const PublishCenter=lazyView("publish-center",()=>getPublishCenterMod()?.PublishCenter,"Yayın Merkezi yükleniyor…");

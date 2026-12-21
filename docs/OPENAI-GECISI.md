@@ -1,5 +1,7 @@
 # Gitmapp 9 — OpenAI geçişi
 
+> **v9.59.3 notu:** Metin seslendirme (`/api/ai/tts`, kişisel asistan `/audio` ve `/speak`) ve Saha ile kişisel asistanların canlı sesli görüşmesi artık Gemini ile çalışır (`server/gemini-speech.mjs`, `server/gemini-live.mjs`). Bu belgedeki OpenAI seslendirme bölümü geçmiş kaydı olarak duruyor; MP3/WAV paketleme ve FFmpeg koşulları aynen geçerli. Seslendirme için `GEMINI_API_KEY` gerekir; model `GEMINI_TTS_MODEL` ile değiştirilebilir.
+
 Bu dal güncel 8.17.0 sürümüyle birleştirilmiştir. 8.16 oyun ve dağıtım akışı ile 8.17 sade sohbet geçmişi korunur. Oti adı, ortak asistan sohbeti, isteğe bağlı Stüdyo Akışı, proje verileri ve mevcut kredi bakiyeleri korunur.
 
 ## Hedef ve hesap sınırı

@@ -271,3 +271,23 @@ test("Gemini Live client greet() sends turnComplete:true only while opened and i
   assert.equal(session.greet("Kapatıldıktan sonra"), false, "must ignore greet after close");
 });
 
+test("canFallback: yalnız sağlayıcı/bağlantı hatasında OpenAI yedeğine geçilir", () => {
+  const context = vm.createContext({});
+  vm.runInContext(readFileSync(new URL("../spectrum/gemini-live.js", import.meta.url), "utf8"), context, { filename: "spectrum/gemini-live.js" });
+  const can = context.GitmappGeminiLive.canFallback;
+  // Geçilir: Google kesintisi, sağlayıcı kotası/anahtarı, ağ hatası, Gemini yapılandırılmamış.
+  assert.equal(can(Object.assign(new Error("Gemini ses hizmetine ulaşılamadı."), { status: 502, scope: "provider" })), true);
+  assert.equal(can(Object.assign(new Error("Kota"), { status: 429, scope: "provider" })), true);
+  assert.equal(can(Object.assign(new Error("Anahtar reddedildi"), { status: 401, scope: "provider" })), true);
+  assert.equal(can(Object.assign(new Error("hazır değil"), { status: 503 })), true);
+  assert.equal(can(new Error("WebSocket kapandı")), true);
+  // Geçilmez: mikrofon, Gitmapp ses kotası/hız sınırı, yetki/onay, kullanıcı iptali.
+  assert.equal(can(Object.assign(new Error("Mikrofon iznini açıp yeniden dene."), { name: "NotAllowedError" })), false);
+  assert.equal(can(Object.assign(new Error("x"), { code: "microphone_timeout" })), false);
+  assert.equal(can(Object.assign(new Error("Günlük ses sınırı"), { status: 429, scope: "voice", code: "voice_daily_limit" })), false);
+  assert.equal(can(Object.assign(new Error("Hız"), { status: 429 })), false);
+  assert.equal(can(Object.assign(new Error("Ses onayı yok"), { status: 403 })), false);
+  assert.equal(can(Object.assign(new Error("Pasif"), { status: 409 })), false);
+  assert.equal(can(Object.assign(new Error("iptal"), { name: "AbortError" })), false);
+  assert.equal(can(null), false);
+});

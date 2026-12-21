@@ -67,7 +67,7 @@ test("personal-agent-mobile-app: bağımsız Oti uygulaması, imzalı APK/iOS pa
   postTurn.run("U1","DA_MOB2","user","Başka asistan");
   postTurn.run("U1","DA_MOB1","dot","Sana nasıl yardım edebilirim?");
   const routes = new Map();
-  const speakCalls = [], voiceCalls = [], audioCalls = [], keySelections = [];
+  const speakCalls = [], voiceCalls = [], fallbackCalls = [], audioCalls = [], keySelections = [];
   let voiceFailure = false;
   const kit = registerPersonalAgentMobileApp({
     db,
@@ -84,12 +84,18 @@ test("personal-agent-mobile-app: bağımsız Oti uygulaması, imzalı APK/iOS pa
       return { reply: "3 acil aksiyon ve 1 bekleyen sözleşme mailin var.", a2ui: { badge: "Sesli Özet", title: "Günlük Özet", subtitle: "Hazır" } };
     },
     decideApprovalForAgent: async ({ approvalId, body }) => ({ ok: true, status: body.approve ? "approved" : "rejected", id: approvalId }),
-    openaiKeys: (user, provider) => { keySelections.push([user.id, provider]); return ["fixture-" + user.id + "-" + provider]; },
+    geminiKeys: (user, provider) => { keySelections.push([user.id, provider]); return ["AIzaFixture" + user.id + provider + "x".repeat(24)]; },
+    liveModel: () => "gemini-4-live",
+    openaiKeys: (user, provider) => { keySelections.push([user.id, "openai:" + provider]); return ["sk-proj-fixture-" + user.id + "-" + provider]; },
     realtimeModel: () => "gpt-realtime-2.1",
     fetchImpl: async (url, options) => {
-      voiceCalls.push({ url, options, session: JSON.parse(options.body.get("session")) });
-      if (voiceFailure) return Response.json({ error: { code: "insufficient_quota", message: "private-provider-message" } }, { status: 429 });
-      return new Response("v=0\r\nm=audio 443 UDP/TLS/RTP/SAVPF 111", { status: 201 });
+      if (String(url).startsWith("https://api.openai.com/")) {
+        fallbackCalls.push({ url, options, session: JSON.parse(options.body.get("session")) });
+        return new Response("v=0\r\nm=audio 443 UDP/TLS/RTP/SAVPF 111", { status: 201 });
+      }
+      voiceCalls.push({ url, options, body: JSON.parse(options.body) });
+      if (voiceFailure) return Response.json({ error: { code: 429, status: "RESOURCE_EXHAUSTED", message: "private-provider-message" } }, { status: 429 });
+      return Response.json({ name: "auth_tokens/fixture-" + voiceCalls.length });
     },
     replyAudio: async (user,text,options) => {
       audioCalls.push({ user: user.id, text, options });
@@ -128,10 +134,13 @@ test("personal-agent-mobile-app: bağımsız Oti uygulaması, imzalı APK/iOS pa
   assert.ok(html.includes("<linearGradient"), "Renkli degradeli SVG logo olmalı");
   assert.ok(!html.includes("StudioFlowStage"), "Gitmapp stüdyo bileşenleri olmamalı");
   assert.ok(!html.includes("seven-pages.js"), "Gitmapp betikleri yüklenmemeli");
-  assert.doesNotMatch(html, /SpeechRecognition|webkitSpeechRecognition|speechSynthesis|GeminiLive/);
+  assert.doesNotMatch(html, /SpeechRecognition|webkitSpeechRecognition|speechSynthesis/);
   for (const [i, match] of [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].entries()) new vm.Script(match[1], { filename: "mobile-inline-" + i });
-  assert.match(html, /GitmappOpenAIRealtime/);
-  assert.match(html, /toolResponse: \{ tools: \[\], tool_choice: "none" \}/);
+  assert.match(html, /GitmappGeminiLive/);
+  assert.match(html, /GitmappOpenAIRealtime/, "OpenAI istemcisi yalnız yedek olarak gömülü");
+  assert.match(html, /startEngine\(window\.GitmappGeminiLive \? "gemini" : "openai"\)/, "önce Gemini denenir");
+  assert.match(html, /canFallback\(error\)/);
+  assert.match(html, /\/live-token/);
 
 
   // A touch generates pointerup followed by click. Delay the sheet until click
@@ -173,7 +182,7 @@ test("personal-agent-mobile-app: bağımsız Oti uygulaması, imzalı APK/iOS pa
   mobile.chooseNarrationAccount();
   actions[1].onClick();
   await mobile.speakTextAloud("Şu an saat kaç?");
-  assert.equal(requests[0].body.provider,"openai");
+  assert.equal(requests[0].body.provider,"gemini");
   assert.equal(requests[0].path,"/api/dot-factory/mobile/DA_MOB1/audio");
   assert.equal(actions[0].label, "Oynat");
   actions[0].onClick();
@@ -233,48 +242,62 @@ test("personal-agent-mobile-app: bağımsız Oti uygulaması, imzalı APK/iOS pa
   assert.equal(home.mail.items[0].subject, "Q4 Sözleşme Onayı Acil");
   assert.equal(home.approvals.length, 1);
 
-  // Real WebRTC is bound to the owner and the same permission-controlled agent conversation.
-  const voice = (body = {}, overrides = {}) => routes.get("POST /api/dot-factory/mobile/:id/voice")({
+  // Gemini 4 Live is bound to the owner and the same permission-controlled agent conversation.
+  const voice = (body = {}, overrides = {}) => routes.get("POST /api/dot-factory/mobile/:id/live-token")({
     req: apkReqHdrs, user: null, params: { id: "DA_MOB1" },
-    url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_MOB1/voice"),
-    body: { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", voiceSessionId: randomUUID(), renewalId: randomUUID(), ...body }, ...overrides,
+    url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_MOB1/live-token"),
+    body: { voiceSessionId: randomUUID(), renewalId: randomUUID(), ...body }, ...overrides,
   });
   await assert.rejects(voice({}, { req: { headers: {} }, user: { id: "U2" } }), error => error.code === 403);
-  await assert.rejects(voice({ provider: "gemini" }), error => error.code === 400);
-  await assert.rejects(voice({ sdp: "invalid" }), error => error.code === 400);
+  await assert.rejects(voice({ provider: "openai" }), error => error.code === 400);
   assert.equal(voiceCalls.length, 0);
-  const identity = { voiceSessionId: randomUUID(), renewalId: randomUUID(), provider: "openai" };
+  const identity = { voiceSessionId: randomUUID(), renewalId: randomUUID(), provider: "gemini" };
   const response = await voice(identity);
   const repeated = await voice(identity);
-  assert.equal(response.provider, "openai-realtime"); assert.equal(response.voiceAccount, "openai");
-  assert.equal(response.voiceQuota.used, 1); assert.equal(repeated.sdp, response.sdp); assert.equal(voiceCalls.length, 1);
-  assert.deepEqual(keySelections.at(-1), ["U1", "openai"]);
-  assert.equal(voiceCalls[0].url, "https://api.openai.com/v1/realtime/calls");
-  assert.equal(voiceCalls[0].options.headers.Authorization, "Bearer fixture-U1-openai");
-  assert.equal(voiceCalls[0].session.tool_choice, "required");
-  assert.deepEqual(voiceCalls[0].session.tools.map(item => item.name), ["agent_command"]);
-  assert.match(voiceCalls[0].session.instructions, /mevcut onay kartını/);
+  assert.equal(response.provider, "gemini-live"); assert.equal(response.model, "gemini-4-live"); assert.equal(response.voiceAccount, "gemini");
+  assert.equal(response.voiceQuota.used, 1); assert.equal(repeated.token, response.token); assert.equal(voiceCalls.length, 1);
+  assert.deepEqual(keySelections.at(-1), ["U1", "gemini"]);
+  assert.equal(voiceCalls[0].url, "https://generativelanguage.googleapis.com/v1beta/auth_tokens");
+  assert.equal(voiceCalls[0].options.headers["x-goog-api-key"], "AIzaFixtureU1gemini" + "x".repeat(24));
+  const setup = voiceCalls[0].body.bidiGenerateContentSetup;
+  const setupText = JSON.stringify(setup);
+  assert.match(setupText, /agent_command/);
+  assert.match(setupText, /mevcut onay kartını/);
+  assert.match(setupText, /asla ChatGPT/);
+  // OpenAI yalnız yedek: aynı kimlik kuralı ve araç, zorunlu araç çağrısı, aynı oturum kotası.
+  const fallbackRoute = routes.get("POST /api/dot-factory/mobile/:id/voice");
+  await assert.rejects(fallbackRoute({ req: apkReqHdrs, user: null, params: { id: "DA_MOB1" }, url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_MOB1/voice"), body: { provider: "gemini" } }), error => error.code === 400);
+  const fallback = await fallbackRoute({ req: apkReqHdrs, user: null, params: { id: "DA_MOB1" }, url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_MOB1/voice"),
+    body: { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", voiceSessionId: identity.voiceSessionId, renewalId: randomUUID() } });
+  assert.equal(fallback.provider, "openai-realtime"); assert.equal(fallback.voiceAccount, "gitmapp");
+  assert.equal(fallback.voiceQuota.used, 1);
+  assert.equal(fallbackCalls.length, 1);
+  assert.equal(fallbackCalls[0].session.tool_choice, "required");
+  assert.deepEqual(fallbackCalls[0].session.tools.map(item => item.name), ["agent_command"]);
+  assert.match(fallbackCalls[0].session.instructions, /asla ChatGPT/);
+  assert.doesNotMatch(fallbackCalls[0].session.instructions, /Gemini/);
   assert.equal(speakCalls.length, 0, "SDP/transcription does not dispatch a second text task");
   voiceFailure = true;
   await assert.rejects(voice(), error => error.code === 429 && error.extra?.code === "voice_provider_quota" && error.extra.voiceQuota.used === 1 && error.extra.voiceQuota.reserved === 0 && !error.message.includes("private"));
   voiceFailure = false;
-  const scoped = await voice({}, { req: { headers: {} }, url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_MOB1/voice?t=" + encodeURIComponent(sigTok)) });
-  assert.equal(scoped.provider, "openai-realtime");
+  const scoped = await voice({}, { req: { headers: {} }, url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_MOB1/live-token?t=" + encodeURIComponent(sigTok)) });
+  assert.equal(scoped.provider, "gemini-live");
   const audio = await routes.get("POST /api/dot-factory/mobile/:id/audio")({
-    req: apkReqHdrs, user: null, params: { id: "DA_MOB1" }, url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_MOB1/audio"), body: { text: "Aynı yanıt", provider: "openai" }
+    req: apkReqHdrs, user: null, params: { id: "DA_MOB1" }, url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_MOB1/audio"), body: { text: "Aynı yanıt", provider: "gemini" }
   });
-  assert.equal(audio.provider, "openai"); assert.equal(audio.mimeType, "audio/mpeg");
-  assert.deepEqual(audioCalls.at(-1), { user: "U1", text: "Aynı yanıt", options: { provider: "openai" } });
+  assert.equal(audio.provider, "gemini"); assert.equal(audio.mimeType, "audio/mpeg");
+  assert.deepEqual(audioCalls.at(-1), { user: "U1", text: "Aynı yanıt", options: { provider: "gemini" } });
+  await assert.rejects(routes.get("POST /api/dot-factory/mobile/:id/audio")({ req: apkReqHdrs, user: null, params: { id: "DA_MOB1" }, url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_MOB1/audio"), body: { text: "Eski hesap", provider: "openai" } }), error => error.code === 400);
   await assert.rejects(routes.get("POST /api/dot-factory/mobile/:id/audio")({ req: { headers: {} }, user: { id: "U2" }, params: { id: "DA_MOB1" }, url: new URL("https://api.gitmapp.com/"), body: { text: "Private" } }), error => error.code === 403);
 
-  assert.equal(routes.has("POST /api/dot-factory/mobile/:id/live-token"),false);
+  assert.equal(routes.has("POST /api/dot-factory/mobile/:id/live-token"),true);
   const spoken = await routes.get("POST /api/dot-factory/mobile/:id/speak")({
     req: apkReqHdrs, user: null, params: { id: "DA_MOB1" }, url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_MOB1/speak"),
-    body: { message: "Günü özetle", channel: "voice", audio:true, provider:"openai", voice:"cedar" },
+    body: { message: "Günü özetle", channel: "voice", audio:true, provider:"gemini", voice:"cedar" },
   });
   assert.equal(spoken.ok, true);
   assert.equal(spoken.mimeType, "audio/mpeg");
-  assert.deepEqual(audioCalls.at(-1).options, {provider:"openai",voice:"cedar"});
+  assert.deepEqual(audioCalls.at(-1).options, {provider:"gemini",voice:"cedar"});
   assert.equal(speakCalls.length, 1);
 
   assert.equal(Buffer.from(spoken.audio,"base64").toString(),agentRow.owner_id+" "+spoken.reply);

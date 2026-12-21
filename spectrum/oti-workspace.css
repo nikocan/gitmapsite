@@ -2091,11 +2091,6 @@ body:has(.ag-disc-modal-bg, .ag-award-modal-bg, dialog[open], [role="dialog"][ar
     border-color: rgba(96, 165, 250, 0.34);
     color: #93c5fd;
   }
-  .oti-policy-chip[data-policy="auto"] {
-    background: rgba(16, 185, 129, 0.14);
-    border-color: rgba(52, 211, 153, 0.3);
-    color: #6ee7b7;
-  }
   :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .oti-policy-chip {
     border-color: rgba(15, 23, 42, 0.14);
     background: rgba(15, 23, 42, 0.05);
@@ -2105,11 +2100,6 @@ body:has(.ag-disc-modal-bg, .ag-award-modal-bg, dialog[open], [role="dialog"][ar
     background: rgba(37, 99, 235, 0.11);
     border-color: rgba(37, 99, 235, 0.3);
     color: #1d4ed8;
-  }
-  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .oti-policy-chip[data-policy="auto"] {
-    background: rgba(5, 150, 105, 0.1);
-    border-color: rgba(5, 150, 105, 0.28);
-    color: #047857;
   }
   .oti-policy-chip:focus-visible,
   .oti-mention-trigger:focus-visible,

@@ -358,7 +358,11 @@ test("v9.19.0 statik kontroller: JS sözdizimi, K2b sıfır yan vurgu, VERSION 9
   }
 
   const mobSrc = read("server/personal-agent-mobile-app.mjs") + "\n" + read("server/personal-agent-mobile-html.mjs");
-  assert.doesNotMatch(mobSrc, /SpeechRecognition|webkitSpeechRecognition|speechSynthesis|GeminiLive/);
+  // v9.59.3: canlı ses uygulama genelinde birincil Gemini 4 Live; OpenAI Realtime yalnız bağlantı hatasında yedek.
+  // Cihazın yerel konuşma tanıma/seslendirmesi hiç kullanılmaz.
+  assert.doesNotMatch(mobSrc, /SpeechRecognition|webkitSpeechRecognition|speechSynthesis/);
+  assert.match(mobSrc, /createGeminiLiveToken/);
+  assert.match(mobSrc, /startEngine\(window\.GitmappGeminiLive \? "gemini" : "openai"\)/);
 });
 
 test("v9.19.0 Chrome E2E: Bekleme Koçu -> Tek Cümle -> Canlı Adımlar -> Parıldayan Final Kutlaması -> Çalışan Modül (390px & 1280px)", { skip: !qaChrome, timeout: 120000 }, async (t) => {

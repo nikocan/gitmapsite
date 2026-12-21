@@ -9,6 +9,17 @@
   const active = state => ["calisiyor", "soru"].includes(state);
   const VOICE_PROVIDERS = { gemini: "Gemini 4 Live", openai: "OpenAI Realtime" };
   const voicePreferenceOf = () => "gemini";
+  // v9.59.3: tam ekran görüşme sahnesi yalnız telefonda; masaüstünde görüşme istemin üstündeki tek çubukta kalır.
+  // Etiketsiz işler aynı genel yazıyla yinelenmesin: türü ve başlama saatiyle ayırt edilir.
+  const ACTIVE_JOB_KINDS = { app: "Uygulama üretimi", site: "Web sitesi üretimi", game: "Oyun üretimi", design: "Tasarım üretimi", code: "Kod değişikliği" };
+  const activeJobLabel = job => {
+    const raw = String(job?.label || "").trim();
+    if (raw && !/^Geliştirme (?:çalışıyor|sürüyor)$/i.test(raw)) return raw;
+    const at = job?.created ? new Date(job.created) : null;
+    const time = at && !Number.isNaN(at.getTime()) ? at.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "";
+    return (ACTIVE_JOB_KINDS[job?.kind] || "Geliştirme") + (time ? " · " + time : "");
+  };
+  const phoneStage = () => typeof window !== "undefined" && !!window.matchMedia?.("(max-width: 820px)")?.matches;
   function voiceFailure(error) {
     const code = String(error?.code || ""), scope = error?.scope, status = Number(error?.status) || 0;
     const message = String(error?.message || "Ses bağlantısı açılamadı. Yeniden deneyebilir veya yazabilirsin.");
@@ -1015,7 +1026,14 @@
       const [speechActive, setSpeechActive] = useState(false);
       const [browserPhase, setBrowserPhase] = useState("closed");
       const [voicePaused, setVoicePaused] = useState(false);
-      const [liveMode, setLiveMode] = useState(multiVoice);
+      const [liveMode, setLiveMode] = useState(() => multiVoice && phoneStage());
+      useEffect(() => {
+        const mq = window.matchMedia?.("(max-width: 820px)");
+        if (!mq) return;
+        const onChange = () => { if (!mq.matches) setLiveMode(false); };
+        mq.addEventListener?.("change", onChange);
+        return () => mq.removeEventListener?.("change", onChange);
+      }, []);
       const [callRinging, setCallRinging] = useState(false);
       const callGreetedRef = useRef("");
       const voicePreference = "openai";
@@ -1162,7 +1180,7 @@
           if (act === "toggle-mute") h.toggleMute?.();
           else if (act === "toggle-speaker") h.toggleSpeaker?.();
           else if (act === "toggle-pause") h.togglePause?.();
-          else if (act === "expand-panel") { setMinimized?.(false); setLiveMode(true); }
+          else if (act === "expand-panel") { setMinimized?.(false); if (phoneStage()) setLiveMode(true); }
           else if (act === "stop") h.stopVoice?.();
           else if (act === "start") h.handleMicClick?.();
         };
@@ -3567,7 +3585,7 @@
           calls: resumeIntent?.calls || new Set(), saved: resumeIntent?.saved || new Set(), muted: !!resumeIntent?.muted };
         pausedVoiceIntentRef.current = null;
         callGate.current.begin();
-        if (openStage) setLiveMode(true);
+        if (openStage && phoneStage()) setLiveMode(true);
         if (!resumeIntent) {
           setCallRinging(true);
           window.GitmappDotAudio?.startRinging?.();
@@ -4607,7 +4625,7 @@
           else setDraft(String(launchOpts.query).slice(0, 4000));
         } else if (launchOpts.autoVoice && status === "closed" && !speechActive) {
           if (launchOpts.inlineCall) setMinimized?.(true);
-          else setLiveMode(true);
+          else if (phoneStage()) setLiveMode(true);
           if (launchOpts.inlineCall && !anyVoiceEnabled && (!endpoint || snapshot)) {
             setCallRinging(false);
             window.GitmappDotAudio?.stopRinging?.();
@@ -5149,6 +5167,8 @@
       const showDesignPane = paneLayout === "studio3" && !canvasOpen && !liveMode;
       const activeLayoutMode = showDesignPane ? "studio3" : showDevPane ? "split" : "chat";
       const livePreviewHtml = (showDevPane || showDesignPane || studioTick >= 0) ? (studioBridge.previewHtml?.() || window.__gmStudio?.getPreviewHtml?.() || "") : "";
+      // Görüşme sürerken kontroller yalnız istemin üstündeki çubukta; başlıkta aynı düğmeler tekrar edilmez.
+      const headVoiceDocked = !liveMode && !canvasOpen && !!window.__gmChrome?.LiveVoiceDock && (callActive || voicePaused || callRinging || status === "connecting");
       const panelClass = "gm-dot gm-dot-aurora oti-conversation" + (showDevPane ? " with-studio-flow" : "") + (showDesignPane ? " with-design-pane" : "") + (liveMode ? " gm-dot-live-mode" : "") + (docked ? " is-docked" : "") + (canvasOpen ? " is-canvas" : "") + (dragging ? " is-dragging" : "");
       const panelStyle = {
         ...(multiVoice && !docked && dragOffset ? { left: dragOffset.x + "px", top: dragOffset.y + "px", right: "auto", bottom: "auto", transform: "none" } : {}),
@@ -5198,9 +5218,9 @@
             ${!filter && ((liveOpenDevs?.summary?.activeCount || 0) > 0 || studio?.busy) && html`<div class="thread-active-group" aria-label="Aktif geliştirmeler">
               <div class="thread-active-group-title">Aktif geliştirmeler</div>
               ${studio?.busy && html`<button type="button" onClick=${() => { fold(); setFlowTab("steps"); setFlowOpen(true); }}><span class="gm-live-icon" aria-hidden="true"></span><span class="gm-live-text is-running">${studio.title || "Stüdyo üretimi sürüyor"}</span></button>`}
-              ${(liveOpenDevs?.activeJobs || []).slice(0, 3).map(j => html`<button type="button" key=${"rj:" + j.id} onClick=${() => { fold(); setFlowTab("steps"); setFlowOpen(true); }}><span class="gm-live-icon" aria-hidden="true"></span><span class="gm-live-text is-running">${j.label || "Geliştirme sürüyor"}</span></button>`)}
+              ${(liveOpenDevs?.activeJobs || []).slice(0, 3).map(j => { const jobLabel = activeJobLabel(j); return html`<button type="button" key=${"rj:" + j.id} title=${jobLabel} onClick=${() => { fold(); setFlowTab("steps"); setFlowOpen(true); }}><span class="gm-live-icon" aria-hidden="true"></span><span class="gm-live-text is-running">${jobLabel}</span></button>`; })}
               ${(liveOpenDevs?.openPulls || []).slice(0, 4).map(pr => html`<button type="button" key=${"rp:" + pr.appId + ":" + pr.number} onClick=${() => { fold(); setFlowTab("git"); setFlowOpen(true); void loadBranches(pr.appId); }}><span class="gm-live-icon is-pr" aria-hidden="true"></span><span class="gm-live-text is-pr">${pr.appTitle || "Proje"} · PR #${pr.number}</span></button>`)}
-              ${(liveOpenDevs?.activeBranches || []).slice(0, 4).map(b => html`<button type="button" key=${"rb:" + b.appId + ":" + b.branch} onClick=${() => { fold(); setFlowTab("git"); setFlowOpen(true); void loadBranches(b.appId); }}><span class="gm-live-icon" aria-hidden="true"></span><span class="gm-live-text is-running">${b.appTitle || "Proje"} · ${b.branch}</span></button>`)}
+              ${(liveOpenDevs?.activeBranches || []).slice(0, 4).map(b => html`<button type="button" key=${"rb:" + b.appId + ":" + b.branch} onClick=${() => { fold(); setFlowTab("git"); setFlowOpen(true); void loadBranches(b.appId); }}><span class="gm-live-icon" aria-hidden="true"></span><span class="gm-live-text is-running" title=${(b.appTitle || "Proje") + " · " + b.branch}>${b.branch} · ${b.appTitle || "Proje"}</span></button>`)}
             </div>`}
             <h3>${filter?"Sonuçlar":"Son sohbetler ve projeler"}</h3>
             ${history.length ? history.map(item=>html`<button type="button" key=${item.key} aria-current=${item.active?"true":undefined} onClick=${async()=>{if(await studioBridge.openHistory(item.key)){fold();setFilter("");setMinimized?.(true)}}}>
@@ -5323,9 +5343,9 @@
             </button>
           </div>`}
           <div class="oti-head-right">
-            ${(callActive || ready) && html`<button type="button" class=${"gm-dot-ib is-sm gm-dot-mute-btn" + (muted ? " is-muted" : "")} aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu sessize al"} title=${muted ? "Mikrofonu aç (M)" : "Mikrofonu sessize al (M)"} onClick=${toggleCallMic}><${CallIcon} kind=${muted ? "mic-off" : "mic"} size=${17}/></button>`}
-            ${(callActive || ready) && html`<button type="button" class=${"gm-dot-ib is-sm gm-dot-speaker-btn" + (audioState.muted ? " is-muted" : "")} aria-pressed=${audioState.muted} aria-label=${audioState.muted ? "Oti sesini aç" : "Oti sesini kapat"} title=${audioState.muted ? "Oti sesini aç (S)" : "Oti sesini kapat (S)"} onClick=${toggleAutoSpeak}><${CallIcon} kind=${audioState.muted ? "speaker-off" : "speaker"} size=${17}/></button>`}
-            ${!liveMode && !live?.canStop && html`<button type="button" class=${"gm-dot-quick-call" + (callActive ? " is-end" : " is-start")} disabled=${!callActive && (!online || !canStartVoice)} onClick=${handleMicClick} aria-label=${callActive ? "Görüşmeyi bitir" : "Görüşmeyi başlat"} title=${callActive ? "Görüşmeyi bitir" : "Oti’yi sesli ara (Alt+V)"}><${CallIcon} kind=${callActive ? "end" : "start"} size=${17}/><span class="gm-quick-call-lbl">${callActive ? "Bitir" : "Oti’yi Ara"}</span></button>`}
+            ${(callActive || ready) && !headVoiceDocked && html`<button type="button" class=${"gm-dot-ib is-sm gm-dot-mute-btn" + (muted ? " is-muted" : "")} aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu sessize al"} title=${muted ? "Mikrofonu aç (M)" : "Mikrofonu sessize al (M)"} onClick=${toggleCallMic}><${CallIcon} kind=${muted ? "mic-off" : "mic"} size=${17}/></button>`}
+            ${(callActive || ready) && !headVoiceDocked && html`<button type="button" class=${"gm-dot-ib is-sm gm-dot-speaker-btn" + (audioState.muted ? " is-muted" : "")} aria-pressed=${audioState.muted} aria-label=${audioState.muted ? "Oti sesini aç" : "Oti sesini kapat"} title=${audioState.muted ? "Oti sesini aç (S)" : "Oti sesini kapat (S)"} onClick=${toggleAutoSpeak}><${CallIcon} kind=${audioState.muted ? "speaker-off" : "speaker"} size=${17}/></button>`}
+            ${!liveMode && !live?.canStop && !headVoiceDocked && html`<button type="button" class=${"gm-dot-quick-call" + (callActive ? " is-end" : " is-start")} disabled=${!callActive && (!online || !canStartVoice)} onClick=${handleMicClick} aria-label=${callActive ? "Görüşmeyi bitir" : "Görüşmeyi başlat"} title=${callActive ? "Görüşmeyi bitir" : "Oti’yi sesli ara (Alt+V)"}><${CallIcon} kind=${callActive ? "end" : "start"} size=${17}/><span class="gm-quick-call-lbl">${callActive ? "Bitir" : "Oti’yi Ara"}</span></button>`}
             <button type="button" class="gm-dot-ib is-sm" aria-label=${`${assistantName} panelini simgeye küçült`} title="Simgeye küçült · Görüşme devam eder" onClick=${() => setMinimized?.(true)}><${Icon} n="minus" s=${17}/></button>
             <button type="button" class="gm-dot-ib is-sm oti-head-close" aria-label="Oti’yi kapat" title="Kapat" onClick=${close}><${Icon} n="x" s=${17}/></button>
             <div class="gm-dot-menu-wrap">
@@ -5400,21 +5420,6 @@
             <span>Yedek motor · ${VOICE_PROVIDERS[voiceFallback.to]}</span>
           </div>`}
           <p class="gm-aurora-caption">${displayedVoiceIssue ? "Aynı sohbete yazarak devam edebilirsin." : !online ? "Bağlantı gelince yeniden başlat." : activeWorkCount ? activeWorkCount + " işlem sürüyor" : isRingingView ? "Bağlandığında Oti seni selamlayacak." : voicePaused ? "Hazır olduğunda kaldığın yerden devam et." : callActive ? "Konuş; birlikte ilerleyelim." : !canAnyMic ? "OpenAI ses bağlantısı şu anda hazır değil." : "Bir dokunuşla konuşmaya başla."}</p>
-          <div class="oti-call-quick-actions" role="group" aria-label="Görüşmede hızlı işlemler">
-            ${(studio?.hasDocument || project)
-              ? [
-                  ["Durumu özetle", () => { setLiveMode(false); void sendTextContent("Ne durumdayız"); }],
-                  ["Önizlemeyi aç", () => { setLiveMode(false); setPaneLayout("studio3"); setMobilePaneTab("design"); }],
-                  ["Tasarıma geç", () => { setLiveMode(false); setPaneLayout("studio3"); setComposerRoute("design"); }],
-                  ["Canlıyı kontrol et", () => { setLiveMode(false); void runLiveVerify(); }]
-                ].map(([lbl, fn]) => html`<button type="button" key=${lbl} class="oti-call-chip" onClick=${fn}>${lbl}</button>`)
-              : [
-                  ["Uygulama planla", () => { setLiveMode(false); setSelectedGoal("app"); setComposerRoute("dev"); }],
-                  ["Web sitesi tasarla", () => { setLiveMode(false); setPaneLayout("studio3"); setComposerRoute("design"); }],
-                  ["Web’de araştır", () => { setLiveMode(false); chooseIntent("web"); }],
-                  ["Görsel üret", () => { setLiveMode(false); chooseIntent("image"); }]
-                ].map(([lbl, fn]) => html`<button type="button" key=${lbl} class="oti-call-chip" onClick=${fn}>${lbl}</button>`)}
-          </div>
           <div class="gm-aurora-controls" role="group" aria-label="Arama kontrolleri">
             ${callActive && html`<button type="button" class=${"gm-aurora-control" + (muted ? " is-muted" : "")} disabled=${status === "connecting" || browserPhase === "starting" || (!!browserConversationRef.current && (pending === "chat" || audioState.speaking))} aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu sessize al"} title=${muted ? "Mikrofonu aç (M)" : "Mikrofonu sessize al (M)"} onClick=${toggleCallMic}><${CallIcon} kind=${muted ? "mic-off" : "mic"}/><span>${muted ? "Sessizde" : "Mikrofon"}</span></button>`}
             <button type="button" class=${"gm-aurora-control" + (audioState.muted ? " is-muted" : "")} aria-pressed=${audioState.muted} aria-label=${audioState.muted ? "Oti sesini aç" : "Oti sesini kapat"} title=${audioState.muted ? "Oti sesini aç (S)" : "Oti sesini kapat (S)"} onClick=${toggleAutoSpeak}><${CallIcon} kind=${audioState.muted ? "speaker-off" : "speaker"}/><span>${audioState.muted ? "Ses Kapalı" : "Ses"}</span></button>
@@ -6247,7 +6252,7 @@
                     state=${callRinging || status === "connecting" ? "connecting" : mood}
                     level=${orbLevel}
                     elapsed=${callElapsed}
-                    speakerName=${assistantName}
+                    speakerName=""
                     muted=${muted}
                     speakerMuted=${audioState.muted}
                     paused=${voicePaused}
@@ -6255,7 +6260,7 @@
                     onToggleMute=${toggleCallMic}
                     onToggleSpeaker=${toggleAutoSpeak}
                     onTogglePause=${callActive ? pauseCall : startDockedVoice}
-                    onToggleExpand=${() => setLiveMode(v => !v)}
+                    onToggleExpand=${phoneStage() ? () => setLiveMode(v => !v) : undefined}
                     onEnd=${() => stopVoice()}
                   />
                   ${composerForm}
