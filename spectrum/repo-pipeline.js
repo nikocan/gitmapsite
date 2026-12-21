@@ -370,7 +370,7 @@
             })}
           </ol>
 
-          ${!todo.running && html`
+          ${!todo.running && !busy && !pending && html`
             <form class="gm-todo-add-row" onSubmit=${addStep}>
               <input
                 class="in"
@@ -427,9 +427,11 @@
                 ${onOpenDesktop && html`<button type="button" class="btn g s" onClick=${() => onOpenDesktop()}><${Icon} n="monitor" s=${13}/> Masaüstüne Çevir</button>`}
                 ${onOpenPublish && html`<button type="button" class="btn s" onClick=${() => onOpenPublish()}><${Icon} n="rocket" s=${13}/> Canlıya Al</button>`}
                 <button type="button" class="btn g s" onClick=${onCancel}>Listeyi Kapat</button>
+              ` : !todo.running && (busy || pending) ? html`
+                <span class="gm-todo-foot-wait" role="status"><span class="gm-todo-live-dot" aria-hidden="true"></span> ${pending ? "Bulut işi kayıtlı · sonuç alınınca sürdürebilirsin" : "Süren iş bitince kaldığın adımdan devam edebilirsin"}</span>
               ` : !todo.running && html`
-                <button type="button" class="btn s" disabled=${busy || pending || remaining === 0} onClick=${onStart}><${Icon} n="play" s=${13}/> ${actionLabel}</button>
-                <button type="button" class="btn g s" disabled=${busy || pending} onClick=${onCancel}>Vazgeç</button>
+                <button type="button" class="btn s" disabled=${remaining === 0} onClick=${onStart}><${Icon} n="play" s=${13}/> ${actionLabel}</button>
+                <button type="button" class="btn g s" onClick=${onCancel}>Vazgeç</button>
               `}
             </div>
           </div>

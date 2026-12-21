@@ -1,0 +1,301 @@
+/* Gitmapp v9.63.0 — Oti Yan Asistanı (OtiDock)
+   Nerede: sağda (veya solda) açılan, sürüklenebilen, kenara yapışan, boyutu ayarlanan ve küreye küçülen yan sohbet.
+   Ne yapar: Stüdyo tek akış olarak "Çalışma" alanında kalır; Oti ise kendi penceresinde konuşur.
+     - Açık / çalışan / biten çalışmaları (oturum, proje, dal, durum) bilir ve canlı izler.
+     - Konuşulan konu çalışılan projeden farklıysa "Yeni dal" veya "Yeni proje" önerir; seçilirse Stüdyo'da başlatır.
+     - Sesli görüşme Oti'nin kendi penceresinde açılır (mevcut canlı ses altyapısı).
+   Testler: server/oti-dock.test.mjs (konu ayrımı ve kayıt biçimi). */
+(function (global) {
+  "use strict";
+
+  const STORE_KEY = "gms_otiDock";
+  const MSG_KEY = "gms_otiDockMsgs";
+  const MIN_W = 320, MAX_W = 560, DEF_W = 384;
+
+  const STOP = new Set(("ve veya ile için gibi bir bu şu o da de mi mı mu mü ne nasıl ama fakat çok daha en olan olarak " +
+    "yap yapalım yapar yapın ekle ekleyelim geliştir geliştirelim oluştur kur düzelt tasarla istiyorum lazım bana bize şimdi " +
+    "sonra önce yeni proje uygulama sayfa site app web sistem modül bölüm kısım").split(/\s+/));
+  const BUILD_RE = /\b(yap|yapal[ıi]m|ekle|geli[şs]tir|olu[şs]tur|kur|d[üu]zelt|tasarla|in[şs]a|ba[şs]lat|haz[ıi]rla|entegre|ba[ğg]la|yay[ıi]nla)/i;
+
+  function fold(s) {
+    return String(s || "").toLocaleLowerCase("tr")
+      .replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ş/g, "s").replace(/ı/g, "i").replace(/ö/g, "o").replace(/ç/g, "c");
+  }
+  function stems(text) {
+    const out = new Set();
+    for (const w of String(text || "").toLocaleLowerCase("tr").split(/[^a-zçğıöşü0-9]+/)) {
+      if (w.length < 3 || STOP.has(w)) continue;
+      out.add(fold(w).slice(0, 5));
+    }
+    return out;
+  }
+  /** Mesajın çalışılan projeyle aynı konuda olup olmadığını tahmin eder. Saf fonksiyon (test edilir). */
+  function topicRoute(message, active) {
+    const msg = String(message || "").trim();
+    const wantsBuild = BUILD_RE.test(msg);
+    if (!active || !(active.title || active.prompt)) return { kind: wantsBuild ? "new-project" : "chat", overlap: 0, wantsBuild };
+    const a = stems((active.title || "") + " " + (active.prompt || "") + " " + (active.branch || "").replace(/^oti\//, "").replace(/-/g, " "));
+    const m = stems(msg);
+    let overlap = 0;
+    for (const s of m) if (a.has(s)) overlap++;
+    if (!wantsBuild) return { kind: "chat", overlap, wantsBuild };
+    if (overlap > 0 || m.size === 0) return { kind: "same", overlap, wantsBuild };
+    return { kind: "different", overlap, wantsBuild };
+  }
+  function branchSlug(text) {
+    const base = fold(text).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32);
+    return "oti/" + (base || "calisma");
+  }
+  function readLS(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }
+  function writeLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } }
+  function ago(t) {
+    if (!t) return "";
+    const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+    if (s < 50) return "şimdi";
+    if (s < 3600) return Math.round(s / 60) + " dk";
+    if (s < 86400) return Math.round(s / 3600) + " sa";
+    return Math.round(s / 86400) + " g";
+  }
+  const STATUS = {
+    running: { label: "Çalışıyor", tone: "run" },
+    waiting: { label: "Onay bekliyor", tone: "wait" },
+    done: { label: "Bitti", tone: "ok" },
+    error: { label: "Sorun var", tone: "err" },
+    idle: { label: "Hazır", tone: "idle" }
+  };
+
+  function GitmappOtiDock({ React, html, Icon, api, toast }) {
+    const { useState, useEffect, useRef, useMemo, useCallback } = React;
+
+    function act(a, timeout = 9000) {
+      return new Promise((resolve) => {
+        let settled = false;
+        const t = setTimeout(() => { if (!settled) { settled = true; resolve(false); } }, timeout);
+        dispatchEvent(new CustomEvent("gm:act", { detail: { a, active: () => true, done: (r) => { if (settled) return; settled = true; clearTimeout(t); resolve(r); } } }));
+      });
+    }
+    async function studioReady() {
+      if (!global.__gmStudio?.scope) dispatchEvent(new CustomEvent("gm:show-page", { detail: { view: "studio" } }));
+      for (let i = 0; i < 50 && !global.__gmStudio?.scope; i++) await new Promise((r) => setTimeout(r, 100));
+      return !!global.__gmStudio?.scope;
+    }
+
+    function OtiOrb({ size = 30, state = "idle" }) {
+      return html`<span class=${"od-orb is-" + state} style=${{ width: size + "px", height: size + "px" }} aria-hidden="true"><i></i><i></i></span>`;
+    }
+
+    function OtiDock({ sessions = [], openSession, onCall, liveReady = false, signedIn = false, hidden = false }) {
+      const saved = useMemo(() => readLS(STORE_KEY, {}), []);
+      const [open, setOpen] = useState(!!saved.open);
+      const [side, setSide] = useState(saved.side === "left" ? "left" : "right");
+      const [top, setTop] = useState(Number.isFinite(saved.top) ? saved.top : 72);
+      const [width, setWidth] = useState(Math.min(MAX_W, Math.max(MIN_W, saved.width || DEF_W)));
+      const [compact, setCompact] = useState(!!saved.compact);
+      const [drag, setDrag] = useState(null);
+      const [msgs, setMsgs] = useState(() => readLS(MSG_KEY, []));
+      const [input, setInput] = useState("");
+      const [busy, setBusy] = useState(false);
+      const [route, setRoute] = useState(null);
+      const [, bump] = useState(0);
+      const prevStatus = useRef({});
+      const listRef = useRef(null);
+      const inputRef = useRef(null);
+
+      useEffect(() => { writeLS(STORE_KEY, { open, side, top, width, compact }); }, [open, side, top, width, compact]);
+      useEffect(() => { writeLS(MSG_KEY, msgs.slice(-40)); requestAnimationFrame(() => { const l = listRef.current; if (l) l.scrollTop = l.scrollHeight; }); }, [msgs, open]);
+      useEffect(() => {
+        const r = () => bump((n) => n + 1);
+        const o = (e) => { const d = e.detail || {}; setOpen(d.open == null ? (v) => !v : !!d.open); if (d.prompt) setInput(String(d.prompt)); if (d.open !== false) requestAnimationFrame(() => inputRef.current?.focus()); };
+        const k = (e) => { if (e.altKey && (e.key === "o" || e.key === "O")) { e.preventDefault(); setOpen((v) => !v); } };
+        addEventListener("gm:studio", r); addEventListener("gm:studio-run", r); addEventListener("gm:oti-dock", o); addEventListener("keydown", k);
+        return () => { removeEventListener("gm:studio", r); removeEventListener("gm:studio-run", r); removeEventListener("gm:oti-dock", o); removeEventListener("keydown", k); };
+      }, []);
+
+      const work = useMemo(() => (sessions || []).filter((s) => s && s.key && (s.kind === "dev" || s.projectName || s.git))
+        .sort((a, b) => (b.status === "running") - (a.status === "running") || (b.at || 0) - (a.at || 0)).slice(0, 6), [sessions]);
+      const studio = global.__gmStudio || {};
+      const activeRec = work.find((s) => s.key === studio.scope) || null;
+      const active = activeRec || studio.scope ? {
+        key: studio.scope || activeRec?.key,
+        title: activeRec?.projectName || activeRec?.name || activeRec?.title || "",
+        prompt: activeRec?.prompt || studio.sonIstek || "",
+        branch: activeRec?.git?.name || "",
+        status: activeRec?.status || "idle"
+      } : null;
+      const runningCount = work.filter((s) => s.status === "running").length;
+
+      // Çalışma durumu değişince Oti kendiliğinden haber verir (takip)
+      useEffect(() => {
+        const notes = [];
+        for (const s of work) {
+          const p = prevStatus.current[s.key];
+          if (p === "running" && s.status === "done") notes.push({ role: "note", tone: "ok", content: `“${s.projectName || s.name || "Çalışma"}” tamamlandı${s.git?.name ? " · " + s.git.name : ""}.`, key: s.key, at: Date.now() });
+          if (p === "running" && s.status === "error") notes.push({ role: "note", tone: "err", content: `“${s.projectName || s.name || "Çalışma"}” bir adımda durdu. Açıp kaldığı yerden sürdürebilirsin.`, key: s.key, at: Date.now() });
+          prevStatus.current[s.key] = s.status;
+        }
+        if (notes.length) setMsgs((m) => [...m, ...notes]);
+      }, [work.map((s) => s.key + s.status).join("|")]);
+
+      // ---- Sürükle, kenara yapış, yeniden boyutlandır ----
+      function startDrag(e) {
+        if (e.button !== 0 || e.target.closest("button,input,textarea")) return;
+        const rect = e.currentTarget.closest(".od-panel").getBoundingClientRect();
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        setDrag({ dx: e.clientX - rect.left, dy: e.clientY - rect.top, x: rect.left, y: rect.top, w: rect.width });
+      }
+      function moveDrag(e) {
+        if (!drag) return;
+        setDrag((d) => d && { ...d, x: e.clientX - d.dx, y: Math.max(8, Math.min(innerHeight - 120, e.clientY - d.dy)) });
+      }
+      function endDrag() {
+        if (!drag) return;
+        const center = drag.x + drag.w / 2;
+        setSide(center < innerWidth / 2 ? "left" : "right");
+        setTop(Math.round(Math.max(8, Math.min(innerHeight - 240, drag.y))));
+        setDrag(null);
+      }
+      function startResize(e) {
+        e.preventDefault();
+        const x0 = e.clientX, w0 = width;
+        const mv = (ev) => { const d = side === "right" ? x0 - ev.clientX : ev.clientX - x0; setWidth(Math.min(MAX_W, Math.max(MIN_W, w0 + d))); };
+        const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); };
+        addEventListener("pointermove", mv); addEventListener("pointerup", up);
+      }
+      function resizeKey(e) {
+        const step = e.shiftKey ? 48 : 16;
+        if (e.key === "ArrowLeft") setWidth((w) => Math.min(MAX_W, Math.max(MIN_W, w + (side === "right" ? step : -step))));
+        if (e.key === "ArrowRight") setWidth((w) => Math.min(MAX_W, Math.max(MIN_W, w + (side === "right" ? -step : step))));
+      }
+
+      // ---- Konuşma ----
+      async function send(text) {
+        const t = String(text ?? input).trim();
+        if (!t || busy) return;
+        setInput("");
+        const userMsg = { role: "user", content: t, at: Date.now() };
+        const next = [...msgs, userMsg];
+        setMsgs(next);
+        const r = topicRoute(t, active);
+        if (r.kind === "different" || r.kind === "new-project") setRoute({ prompt: t, kind: r.kind });
+        else if (r.kind === "same" && active) setRoute({ prompt: t, kind: "same" });
+        else setRoute(null);
+        if (!signedIn) { setMsgs((m) => [...m, { role: "assistant", content: "Seninle konuşabilmem ve çalışmalarını izleyebilmem için önce giriş yap.", at: Date.now() }]); return; }
+        setBusy(true);
+        try {
+          const context = {
+            yer: "Oti yan sohbet",
+            aktifCalisma: active ? { proje: active.title, dal: active.branch, durum: STATUS[active.status]?.label || active.status } : null,
+            acikCalismalar: work.map((s) => ({ proje: s.projectName || s.name || "", dal: s.git?.name || "", durum: STATUS[s.status]?.label || s.status, son: ago(s.at) })),
+            konuAyrimi: r.kind
+          };
+          const history = next.filter((m) => m.role === "user" || m.role === "assistant").slice(-12).map((m) => ({ role: m.role, content: m.content }));
+          const j = await api("POST", "/api/ai/copilot", { mode: "sohbet", messages: history, context });
+          setMsgs((m) => [...m, { role: "assistant", content: String(j?.reply || "").trim() || "Buradayım. Nasıl ilerleyelim?", at: Date.now() }]);
+        } catch (err) {
+          setMsgs((m) => [...m, { role: "assistant", err: true, content: (err?.message || "Yanıt alınamadı") + " · Tekrar dene ya da biraz sonra yaz.", at: Date.now() }]);
+        } finally { setBusy(false); }
+      }
+
+      async function startWork(kind, prompt) {
+        setRoute(null);
+        if (!(await studioReady())) { toast?.("Stüdyo açılamadı. Sayfayı yenileyip tekrar dene."); return; }
+        try {
+          if (kind === "project") {
+            await act({ t: "yeni" });
+          } else if (kind === "branch") {
+            const name = branchSlug(prompt);
+            const ok = await global.__gmStudio?.createBranch?.(name);
+            if (ok === false) toast?.("Dal açılamadı; mevcut dalda devam ediliyor.");
+          }
+          const started = await act({ t: "studioHandoff", prompt, run: true }, 15000);
+          const where = kind === "project" ? "yeni projede" : kind === "branch" ? "yeni dalda" : "bu projede";
+          setMsgs((m) => [...m, { role: "note", tone: started === false ? "err" : "run", content: started === false ? "İş başlatılamadı. Stüdyo'daki istem kutusuna yerleştirdim; oradan gönderebilirsin." : `Çalışma ${where} başladı. Adımları buradan izliyorum.`, at: Date.now() }]);
+        } catch (err) {
+          toast?.(err?.message || "İş başlatılamadı");
+        }
+      }
+
+      if (hidden) return null;
+      const phone = global.matchMedia?.("(max-width: 640px)").matches;
+      const panelStyle = drag
+        ? { left: drag.x + "px", top: drag.y + "px", width: width + "px", transition: "none" }
+        : phone ? {} : { [side]: "12px", top: top + "px", width: width + "px" };
+
+      if (!open) {
+        return html`<button type="button" class=${"od-fab is-" + side + (runningCount ? " is-busy" : "")} style=${phone ? {} : { top: Math.min(innerHeight - 80, top + 8) + "px", bottom: "auto" }}
+          aria-label=${"Oti yan sohbeti aç" + (runningCount ? " · " + runningCount + " çalışma sürüyor" : "")} title="Oti · Alt+O" onClick=${() => { setOpen(true); requestAnimationFrame(() => inputRef.current?.focus()); }}>
+          <${OtiOrb} size=${40} state=${liveReady ? "live" : runningCount ? "busy" : "idle"}/>
+          ${runningCount > 0 && html`<b class="od-fab-badge" aria-hidden="true">${runningCount}</b>`}
+        </button>`;
+      }
+
+      return html`<aside class=${"od-panel is-" + side + (drag ? " is-dragging" : "") + (compact ? " is-compact" : "") + (phone ? " is-sheet" : "")} style=${panelStyle} role="complementary" aria-label="Oti yan sohbet"
+        onKeyDown=${(e) => { if (e.key === "Escape") setOpen(false); }}>
+        ${!phone && html`<div class="od-resize" role="separator" aria-orientation="vertical" aria-label="Oti genişliği" aria-valuenow=${width} aria-valuemin=${MIN_W} aria-valuemax=${MAX_W} tabindex="0" onPointerDown=${startResize} onKeyDown=${resizeKey}></div>`}
+        <header class="od-head" onPointerDown=${phone ? undefined : startDrag} onPointerMove=${moveDrag} onPointerUp=${endDrag} onPointerCancel=${endDrag}>
+          <${OtiOrb} size=${28} state=${liveReady ? "live" : busy || runningCount ? "busy" : "idle"}/>
+          <div class="od-title">
+            <b>Oti</b>
+            <small>${active ? (active.title || "Çalışma") + (active.branch ? " · " + active.branch : "") : "Seninle konuşmaya ve çalışmaya hazır"}</small>
+          </div>
+          <button type="button" class=${"od-ib od-call" + (liveReady ? " is-live" : "")} aria-label=${liveReady ? "Sesli görüşmeyi Oti penceresinde aç" : "Oti ile sesli konuş"} title="Sesli görüşme" onClick=${() => onCall?.()}><${Icon} n="mic" s=${16}/></button>
+          <button type="button" class="od-ib" aria-label=${compact ? "Çalışmaları göster" : "Çalışmaları gizle"} aria-pressed=${compact} title=${compact ? "Çalışmaları göster" : "Sade görünüm"} onClick=${() => setCompact((v) => !v)}><${Icon} n="list" s=${16}/></button>
+          <button type="button" class="od-ib" aria-label="Oti'yi küreye küçült" title="Küçült · Esc" onClick=${() => setOpen(false)}><${Icon} n="minus" s=${16}/></button>
+        </header>
+
+        ${!compact && work.length > 0 && html`<section class="od-work" aria-label="Çalışmalar">
+          ${work.slice(0, 4).map((s) => {
+            const st = STATUS[s.status] || STATUS.idle;
+            const on = active?.key === s.key;
+            return html`<button key=${s.key} type="button" class=${"od-work-row" + (on ? " is-on" : "")} onClick=${() => openSession?.(s)} aria-current=${on ? "true" : undefined}
+              aria-label=${(s.projectName || s.name || "Çalışma") + " · " + st.label + (s.git?.name ? " · dal " + s.git.name : "")}>
+              <span class=${"od-dot is-" + st.tone} aria-hidden="true"></span>
+              <span class="od-work-name">${s.projectName || s.name || "Çalışma"}</span>
+              ${s.git?.name && html`<span class="od-work-branch"><${Icon} n="branch" s=${11}/>${s.git.name.replace(/^oti\//, "")}</span>`}
+              <span class="od-work-meta">${st.tone === "run" ? st.label : ago(s.at)}</span>
+            </button>`;
+          })}
+        </section>`}
+
+        <div class="od-list" ref=${listRef} aria-live="polite">
+          ${msgs.length === 0 && html`<div class="od-empty">
+            <p>Fikrini konuş, ben hangi projede, hangi dalda olduğumuzu ve işin nerede olduğunu takip ederim.</p>
+            <div class="od-sugg">
+              ${["Şu an hangi çalışmalar sürüyor?", "Bu projede sırada ne var?", "Yeni bir fikrim var, konuşalım"].map((q) => html`<button key=${q} type="button" onClick=${() => send(q)}>${q}</button>`)}
+            </div>
+          </div>`}
+          ${msgs.map((m, i) => m.role === "note"
+            ? html`<div key=${i} class=${"od-note is-" + (m.tone || "run")} role="status"><span class=${"od-dot is-" + (m.tone || "run")} aria-hidden="true"></span>${m.content}</div>`
+            : html`<div key=${i} class=${"od-msg is-" + m.role + (m.err ? " is-err" : "")}>${m.content}</div>`)}
+          ${busy && html`<div class="od-msg is-assistant is-typing" aria-label="Oti yazıyor"><i></i><i></i><i></i></div>`}
+        </div>
+
+        ${route && html`<div class="od-route" role="group" aria-label="Bu isteği nerede çalıştıralım?">
+          <p>${route.kind === "different" ? html`Bu konu <b>${active?.title || "açık çalışmandan"}</b> farklı görünüyor. Nerede başlayalım?`
+            : route.kind === "new-project" ? "Bunu yeni bir çalışma olarak başlatabilirim."
+            : html`<b>${active?.title || "Bu proje"}</b> üzerinde çalışmaya hazırım.`}</p>
+          <div class="od-route-acts">
+            ${route.kind === "different" && html`<button type="button" class="od-btn is-primary" onClick=${() => startWork("branch", route.prompt)}><${Icon} n="branch" s=${14}/> Yeni dalda başlat</button>`}
+            ${route.kind !== "same" && html`<button type="button" class=${"od-btn" + (route.kind === "new-project" ? " is-primary" : "")} onClick=${() => startWork("project", route.prompt)}><${Icon} n="folder" s=${14}/> Yeni proje</button>`}
+            ${active && html`<button type="button" class=${"od-btn" + (route.kind === "same" ? " is-primary" : "")} onClick=${() => startWork("same", route.prompt)}><${Icon} n="play" s=${14}/> ${route.kind === "same" ? "Geliştirmeye başla" : "Bu projede devam"}</button>`}
+            <button type="button" class="od-btn is-ghost" onClick=${() => setRoute(null)}>Sadece konuşalım</button>
+          </div>
+        </div>`}
+
+        <form class="od-composer" onSubmit=${(e) => { e.preventDefault(); send(); }}>
+          <textarea ref=${inputRef} rows="1" value=${input} placeholder="Oti'ye yaz…" aria-label="Oti'ye mesaj"
+            onInput=${(e) => { setInput(e.target.value); e.target.style.height = "auto"; e.target.style.height = Math.min(160, e.target.scrollHeight) + "px"; }}
+            onKeyDown=${(e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } }}></textarea>
+          <button type="submit" class="od-send" aria-label="Gönder" disabled=${busy || !input.trim()}><${Icon} n="arrowUp" s=${16}/></button>
+        </form>
+      </aside>`;
+    }
+
+    return { OtiDock, OtiOrb, topicRoute, branchSlug };
+  }
+
+  GitmappOtiDock.topicRoute = topicRoute;
+  GitmappOtiDock.branchSlug = branchSlug;
+  global.GitmappOtiDock = GitmappOtiDock;
+  if (typeof module !== "undefined" && module.exports) module.exports = { topicRoute, branchSlug };
+})(typeof window !== "undefined" ? window : globalThis);

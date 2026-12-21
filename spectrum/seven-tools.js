@@ -1361,7 +1361,7 @@ function StudioPlanEdit({item,isTodo=false,close,onSave,onRemove}){
 function readStudioTodo(key){
  const todo=LS.get("studioTodo:"+key,null);
  if(!todo?.running)return todo;
- return {...todo,running:false,auto:false,interrupted:true,items:todo.items.map(item=>item.state==="run"?{...item,state:"wait"}:item)};
+ return {...todo,running:false,auto:false,interrupted:true,items:todo.items.map(item=>item.state==="run"?{...item,state:"wait",wasRunning:true,resultNote:"Bağlantı kesildi · sonuç kontrol edilmeden tekrar çalıştırılmaz"}:item)};
 }
 function TodoCard(props){
  return html`<${EnhancedTodoBoard} ...${props}/>`;

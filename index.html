@@ -110,6 +110,7 @@
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.52.18">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.62.1">
+<link rel="stylesheet" href="spectrum/oti-dock.css?v=9.63.0">
 <link rel="stylesheet" href="spectrum/mobile-chatgpt-shell.css?v=9.52.1">
 <link rel="stylesheet" href="spectrum/studio-focus.css?v=9.61.0">
 </head>
@@ -200,7 +201,9 @@
 <script src="spectrum/magic-prompt.js?v=6.94.2"></script>
 <script src="spectrum/welcome-auth.js?v=9.34.0"></script>
 <script src="spectrum/studio-flow-stage.js?v=9.25.0"></script>
-<script src="spectrum/antigravity-workbench.js?v=9.52.14"></script>
+<script src="spectrum/gm-app-icons.js?v=9.63.0"></script>
+<script src="spectrum/antigravity-workbench.js?v=9.63.0"></script>
+<script src="spectrum/oti-dock.js?v=9.63.0"></script>
 <script src="spectrum/project-workspace.js?v=9.52.24"></script>
 <script src="spectrum/antigravity-chrome.js?v=9.52.24"></script>
 <script src="spectrum/top-menu-drawer.js?v=9.59.1"></script>
@@ -296,6 +299,7 @@ const {CompactAppearancePanel,SahneHeaderSwitcher,HomeSahneBar,SahneSettingsSect
 const {GitmappProPage,ProCheckoutModal,AccountBillingSection,AdminStoreLaunchPanel}=window.GitmappStorePro({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),copyText:(...a)=>copyText(...a),go:v=>{location.hash="#"+v},openAuth:m=>dispatchEvent(new CustomEvent("gm:open-auth",{detail:m||""}))});
 window.__gmAccountBillingSection=AccountBillingSection;window.__gmAdminStoreLaunchPanel=AdminStoreLaunchPanel;
 const {ProjectCreateDialog,MoveToProjectDialog,ProjectDetailDialog,resolveNewChatAction,mergeSidebarProjects,mergeSessionsWithConversations,buildConversationSyncPayload,readCachedProjects,writeCachedProjects,readCachedConversations,writeCachedConversations}=window.__gmProjectWorkspace=window.GitmappProjectWorkspace.create({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>window.__gmToast?.(m)});
+const OtiDock=window.GitmappOtiDock?window.GitmappOtiDock({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>window.__gmToast?.(m)}).OtiDock:()=>null;
 const {OtiNightVeil,LiveVoiceDock,SidebarFilterMenu,FeedbackDialog,relativeTimeShort,organizeThreads,normalizeErrorCopy}=window.__gmChrome=window.GitmappAntigravityChrome.create({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>window.__gmToast?.(m)});
 const {TopWorkspaceDrawer}=window.GitmappTopMenuDrawer({React,html,Icon:props=>React.createElement(Icon,props)});
 const {AwardWebShowcase}=window.GitmappAwardShowcase({React,html,Icon:props=>React.createElement(Icon,props)});
@@ -358,8 +362,19 @@ const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.Admin
 // Sol alt çalışma ortamı etiketi: proje kimliği (app:xxx) yerine proje adı, depo için kısa ad gösterilir (K10).
 const envPillLabel=(repo,apps)=>{const r=String(repo||"");if(!r)return "Gitmapp Bulut · Hazır";if(r.startsWith("app:")){const id=r.slice(4);const hit=(Array.isArray(apps)?apps:(apps?.items||[])).find(a=>a.id===id);return hit?.title?"Gitmapp Bulut · "+hit.title:"Gitmapp Bulut · Proje"}return r.split("/").pop()};
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.62.1";
+const VERSION="9.63.0";
 const CHANGELOG=[
+ {v:"9.63.0",date:"2026-12-21",items:[
+  "Sohbet ve Geliştir tek akışta birleşti: üstteki Sohbet/Geliştir sekmeleri kaldırıldı. Stüdyo'da yazdığın her şey aynı çalışma akışında ilerler; konuşmak istediğinde Oti kendi yan penceresinde açılır.",
+  "Yeni Oti yan asistanı: sağda (ya da solda) açılan sade cam pencere. Başlığından sürükleyip ekranın istediğin kenarına bırakabilir, kenarından genişliğini ayarlayabilir, küreye küçültebilirsin (Alt+O ile aç/kapat, Esc ile küçült). Telefonda alttan açılan sayfa olur. Konumu ve sohbet geçmişi hatırlanır.",
+  "Oti çalışmalarını bilir ve takip eder: açık, süren ve biten çalışmaları proje, dal ve durumla listeler; bir çalışma bitince ya da bir adımda durunca sana kendiliğinden haber verir. Satıra dokununca o çalışmaya geçersin.",
+  "Konu ayrımı: konuştuğun iş açık projeden farklıysa Oti 'Yeni dalda başlat', 'Yeni proje' veya 'Bu projede devam' seçeneklerini sunar; seçtiğinde Stüdyo'da işi başlatır. 'Sadece konuşalım' ile hiçbir şey başlatmadan sohbete devam edersin.",
+  "Sesli görüşme Oti penceresindeki mikrofon düğmesinden açılır ve Oti'nin kendi penceresinde sürer.",
+  "Sol menüye Apple tarzı yeni simgeler: her modül (Genel bakış, Projeler, Stüdyo, Saha Ajanı, Saha Merkezi, Ajanlar, Git8, Yönetim, Raporlar, Özelleştirmeler) yumuşak köşeli degrade zemin ve ince beyaz sembolle; renkler koyu erik arka planla uyumlu.",
+  "Düzeltme: aynı çalışmada her yeni çalıştırmada yeni dal açılıyordu (örn. oti/…-in5i → oti/…-04j9). Artık dal adı oturuma bağlı; oturumun dalı varsa onunla devam edilir.",
+  "Düzeltme: bağlantı koptuktan sonra tamamlanmış adımlar yeniden çalışıyordu. Sohbette başarıyla biten adım tekrar çalıştırılmaz; yeni plan oluşturulduğunda bu projede daha önce tamamlanan adımlar 'tamamlandı' olarak gelir.",
+  "Sadelik: aynı 'kalan adımları sürdür' eylemi ekranda dört yerde görünüyordu (pano düğmesi, 'Kalan adımlar var' satırı, öneri çipi, 'Görevi ayrıntılandır'). Artık yalnız Yapılacaklar panosundaki tek düğme var; iş sürerken pano düğme yerine durum gösterir, adım ekleme alanı gizlenir."
+ ]},
  {v:"9.62.1",date:"2026-12-21",items:[
   "Prompt alanındaki Oti arama düğmesi düzeltildi (spectrum/seven-tools.js, spectrum/oti-workspace.css): bağlanırken düğmenin içine “Aranıyor…” yazısı ve büyük halka eklenip düğmeden taşıyordu. Artık yalnız telefon ikonu ve düğmenin içinde kalan hafif bir nabız halkası görünüyor; aramayı iptal etmek için aynı düğmeye dokunulur.",
   "Oti görüşmesi sırasında kullanılamayan dikte mikrofonu artık soluk biçimde durmuyor, gizleniyor. Yüzen görüşme bildiriminde “Oti aranıyor” yerine “Bağlanıyor” yazıyor."
@@ -2422,11 +2437,11 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=9.61.0"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.62.1"></script>
+<script src="spectrum/seven-tools.js?v=9.63.0"></script>
 <script src="spectrum/studio-delivery.js?v=9.52.13"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
-<script src="spectrum/seven-studio.js?v=9.61.0"></script>
+<script src="spectrum/seven-studio.js?v=9.63.0"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.7"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.61.0"></script>
 <script>
@@ -3438,7 +3453,7 @@ function App(){
  const activeMore=MORE_NAV.find(([key])=>view===key);
  const NAVA=["Genel",["yonetim","Yönetim merkezi"],["yonetim-komuta","Komuta & Sunucular"],["saha-merkez","Saha Merkez Komuta"],["filo","Ajan filosu"],["portfoy","Müşteri portföyü"],["ux","Kullanım ve UX"],"Üretim",["yonetim-projeler","Projeler"],["siparisler","Siparişler",overview.data?.stats.pending],["uretim-ajani","Üretim ajanı"],["kod-ajani","Kod Ajanı"],["yetenek","Yetenek Atölyesi"],["beceri-avcisi","Beceri Avcısı"],"Bağlantılar ve maliyet",["yapay-zeka","Yapay zekâ sağlayıcıları"],["github-ayar","GitHub bağlantısı"],["google-ayar","Google & Workspace"],["eposta","E-posta gönderimi"],["maliyetler","API maliyetleri"],"İş geliştirme",["radar","Talep Radarı"],["musteri-avi","Müşteri Avı"],["kesfet","GitHub Radar"],"Hesap",["kullanicilar","Kullanıcılar"],["odemeler","Kredi ve ödemeler",billingPending],["ayar","Ayarlar"],["guncel","Güncellemeler",isNew?"YENİ":0]];
  const navGo=(k,extra)=>{foreground("page");setConnectorDialog(k==="baglantilar"&&extra?.provider?{id:extra.provider}:null);if(cp&&!["$asistan","$ara"].includes(k))setCp(false);if(k==="katalog")k=LS.get("katLast","magaza");if(ROUTE_REDIRECTS[k])k=ROUTE_REDIRECTS[k];if(k==="yonetim-projeler")setProjectStatus("");setMore(false);setWsMenu(false);if(k==="$yeni"){newWork();return}if(k==="$plan"){setNs({mode:"planli"});return}if(k==="$ortam"){setNs({kind:"depo"});return}if(k==="$ara"){setCmdk(true);return}if(k==="$beceri"){setSkills("sector");return}if(k==="$asistan"){if(extra?.prompt)setSkillAssistantDraft(String(extra.prompt).slice(0,5000));chooseWorkspaceMode("chat");return}if(k==="studio"&&extra?.skillRequest){LS.set("workMode","code");setWorkMode("code");return startTemplate(extra)}if(k==="studio"&&!extra?.prompt){chooseWorkspaceMode("code");return}if(k==="studio"&&extra&&extra.prompt)return startTemplate({prompt:extra.prompt});if(k.startsWith("app/")){const storeOrigin=view==="magaza"?location.hash:history.state?.storeOrigin;setAppSlug(k.slice(4).split("?")[0]);setViewS("detay");history.pushState({storeOrigin,storeSteps:storeOrigin?(view==="magaza"?1:(history.state?.storeSteps||0)+1):0},"","#"+k);window.scrollTo(0,0);return}if(k==="oyunlar")return goStore({cat:"oyun"});if(k==="magaza")return goStore({});setView(k)};
- function chooseWorkspaceMode(next){
+ function chooseWorkspaceMode(next,launchFullChat=false){
   if(!["chat","code","design","assistant"].includes(next)||!workspaceReady)return;
   foreground("page");
   setMore(false);setSMenu(false);
@@ -3446,6 +3461,7 @@ function App(){
    setPinnedChatScope(view==="studio"&&window.__gmStudio?.scope?window.__gmStudio.scope:generalChatScope(sessAcct));
    setCp(true,true);track("navigation_menu",{query:"mode:"+next});return;
   }
+  if(next==="chat"&&window.GitmappOtiDock&&!launchFullChat){dispatchEvent(new CustomEvent("gm:oti-dock",{detail:{open:true}}));track("navigation_menu",{query:"mode:oti-dock"});return}
   if(next==="chat"){
    workspaceSetChat(sessAcct,crypto.randomUUID());
    setPinnedChatScope(generalChatScope(sessAcct));
@@ -4068,6 +4084,7 @@ function App(){
  const chatMode=(chatVoiceState?.active||liveAssistant?.ready)?"voice":(liveAssistant?.auroraState==="verifying"||window.__gmStudio?.verifying)?"verify":(activeWorkspaceMode==="plan"||liveAssistant?.auroraState==="planning"||window.__gmStudio?.phase==="plan")?"plan":activeWorkspaceMode==="turbo"?"turbo":(otiActive||window.__gmStudio?.calisiyor)?"build":view==="studio"?"build":"chat";
  const showLuminousField=cp||view==="ana"||view==="studio"||otiActive;
  return html`<div class=${"app work-shell"+(referenceHome?" home-reference-shell":"")+(mode==="admin"?" management-shell":"")+(view==="studio"?" studio-shell":"")+(compact?" nav-compact":"")+(leftOverlay&&!compact?" gm-left-overlay":"")+(cp&&workspaceReady?" cp-on":"")+(cp&&workspaceReady?" chat-workspace":"")+(IS_DEV_ENV?" env-test":"")} data-screen=${cp?"chat":view} data-workspace-mode=${activeWorkspaceMode} data-workspace-state=${workspaceLight} data-oti-active=${otiActive?"true":"false"} data-oti-mood=${otiMood} data-chat-mode=${chatMode} data-look=${otiLook==="Sistem"?"Dinamik":otiLook} data-ui-layout=${gs.uiLayout||"sidebar"} data-gitmapp-sahne=${sahneState.sahne} data-shell-bg=${sahneState.shellBg}>
+  ${mode!=="admin"&&workspaceReady&&html`<${OtiDock} sessions=${sessions} openSession=${openSession} signedIn=${!!auth.user} liveReady=${!!liveAssistant?.ready} onCall=${()=>{window.GitmappDotAudio?.unlock?.();openDot("call",null,{toggle:!liveAssistant?.ready})}} hidden=${!!(liveAssistant?.ready&&liveAssistant?.expanded)}/>`}
   <${OtiNightVeil} active=${showLuminousField} ambient=${showLuminousField} otiLive=${otiActive} mood=${otiMood} scope="shell" enabled=${gs.otiNightVeil!==false}/>
   <div class=${"ambient"+(view==="studio"?" calm":"")} aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   ${compact&&html`<div class="desktop-nav-rail noprint" aria-label="Hızlı gezinme çubuğu"><button type="button" class="cc-tg gm-rail-brand" aria-label="Sol menüyü aç" title="Sol menüyü aç" onClick=${()=>toggleSidebar(false)}>${workspaceMark(true)}</button>${sidebarToggle}<span class="ag-rail-sep" aria-hidden="true"></span>
@@ -4195,8 +4212,7 @@ function App(){
     {id:"kullanicilar",label:"Kullanıcılar",active:view==="kullanicilar",onClick:()=>{setTopMenuOpen(false);navGo("kullanicilar")}},
     {id:"yonetim-projeler",label:"Projeler",active:view==="yonetim-projeler",onClick:()=>{setTopMenuOpen(false);navGo("yonetim-projeler")}}
    ]:[
-    {id:"sohbet",icon:"chat",label:"Sohbet",active:!!cp,onClick:()=>{setTopMenuOpen(false);chooseWorkspaceMode("chat")}},
-    {id:"studio",label:"Geliştir",icon:"codeXml",active:!cp&&(view==="ana"||view==="studio"),onClick:()=>{setTopMenuOpen(false);chooseWorkspaceMode("code")}},
+    // v9.61 — Sohbet ve Geliştir tek akışta birleşti: üstte sekme yok; konuşmak için Oti yan penceresi açılır
 
 
    ];
@@ -4208,7 +4224,7 @@ function App(){
     ${!adminBar&&html`<${MultiRepoTopBarPill} auth=${auth} myApps=${myApps} api=${api} multiRepoState=${multiRepoState} activeBranch=${workspaceContext?.branch||startEnv.branch||""} activeWorkTitle=${referenceHome?(startEnv.repo?"":"Yeni çalışma"):(workspaceContext?.title||chats?.project?.title||"")} onSelectActiveRepo=${info=>{setStartEnv({repo:info.repo||info.full_name||"",defaultBranch:info.defaultBranch||info.default_branch||"main",branch:info.branch||info.defaultBranch||"main"})}} onConnectGithub=${()=>setGhTok(true)}/>`}
     ${!adminBar&&view==="ana"&&!cp&&html`<${SevenTheme} appearance=${appearance}/>`}
    </div>
-   <nav class="gm-top-tabs" role="tablist" aria-label="Ana görünüm">${barTabs.map(tab=>html`<button key=${tab.id} type="button" role="tab" data-mode=${tab.id} aria-label=${tab.label} title=${tab.label} aria-selected=${tab.active} class=${"gm-top-tab"+(tab.active?" is-active":"")} onClick=${tab.onClick}>${tab.icon&&html`<${Icon} n=${tab.icon} s=${18}/>`}<span>${tab.label}</span></button>`)}</nav>
+   ${barTabs.length>0&&html`<nav class="gm-top-tabs" role="tablist" aria-label="Ana görünüm">${barTabs.map(tab=>html`<button key=${tab.id} type="button" role="tab" data-mode=${tab.id} aria-label=${tab.label} title=${tab.label} aria-selected=${tab.active} class=${"gm-top-tab"+(tab.active?" is-active":"")} onClick=${tab.onClick}>${tab.icon&&html`<${Icon} n=${tab.icon} s=${18}/>`}<span>${tab.label}</span></button>`)}</nav>`}
    <div class="gm-wb-right">
     ${adminBar&&html`<${SevenTheme} appearance=${appearance}/>`}
     <div id="dot-controls" class="gm-live-assistant-bar" role="group" aria-label="Oti">
