@@ -144,18 +144,24 @@ test("Studio tests GPT-5.4 and reports the selected model and timings through th
 });
 
 
-test("doğal ses: OpenAI anahtarı varsa /api/ai/tts mp3 döner ve Türkçe talimat gönderir; yoksa 503 ve health.tts=false", async (t) => {
-  const prov = await fake(() => [404, {}]);
+test("doğal ses: Gemini anahtarı varsa /api/ai/tts mp3 döner ve Türkçe talimat gönderir; yoksa 503 ve health.tts=false", async (t) => {
+  const pcm = Buffer.alloc(4800, 1).toString("base64");
+  const prov = await fake((url) => url.includes(":generateContent")
+    ? [200, { candidates: [{ content: { parts: [{ inlineData: { mimeType: "audio/L16;codec=pcm;rate=24000", data: pcm } }] } }] }]
+    : [404, {}]);
   t.after(() => prov.close());
-  const api = await start(t, { AI_BASE: prov.base, AI_KEY: "k", OPENAI_API_KEY: "sk-test", GEMINI_API_KEY: "", GOOGLE_API_KEY: "", TEST_PROVIDER_BASE: prov.base });
-  const h = await (await fetch("http://127.0.0.1:" + api.port + "/api/health")).json(); assert.equal(h.tts, true);
+  const key = "AIza" + "T".repeat(35);
+  const api = await start(t, { AI_BASE: prov.base, AI_KEY: "k", OPENAI_API_KEY: "", GEMINI_API_KEY: key, GOOGLE_API_KEY: "", TEST_GEMINI_BASE: prov.base, GEMINI_TTS_MODEL: "" });
+  const h = await (await fetch("http://127.0.0.1:" + api.port + "/api/health")).json(); assert.equal(h.tts, true); assert.equal(h.ttsProvider, "gemini");
   const r = await fetch("http://127.0.0.1:" + api.port + "/api/ai/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: "Merhaba, fikrini dinliyorum.", voice: "kotu-ses" }) });
-  assert.equal(r.status, 200); assert.equal(r.headers.get("content-type"), "audio/mpeg");
-  const [setup, request] = prov.seen[0].events;
-  assert.equal(setup.session.audio.output.voice, "marin");
-  assert.match(setup.session.instructions, /Türkçe/);
-  assert.equal(request.response.input[0].content[0].text, "Merhaba, fikrini dinliyorum.");
-  const api2 = await start(t, { AI_BASE: prov.base, AI_KEY: "k", OPENAI_API_KEY: "", GEMINI_API_KEY: "", GOOGLE_API_KEY: "", TTS_API_KEY: "" });
+  assert.equal(r.status, 200); assert.equal(r.headers.get("content-type"), "audio/mpeg"); assert.equal(r.headers.get("x-tts-provider"), "gemini");
+  const call = prov.seen.find(item => item.url.includes(":generateContent"));
+  assert.equal(call.url, "/v1beta/models/gemini-3.1-flash-tts-preview:generateContent");
+  assert.deepEqual(call.body.generationConfig.responseModalities, ["AUDIO"]);
+  assert.equal(call.body.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, "Kore");
+  assert.match(call.body.contents[0].parts[0].text, /Türkçe/);
+  assert.match(call.body.contents[0].parts[0].text, /Merhaba, fikrini dinliyorum\.$/);
+  const api2 = await start(t, { AI_BASE: prov.base, AI_KEY: "k", OPENAI_API_KEY: "sk-test", GEMINI_API_KEY: "", GOOGLE_API_KEY: "", TTS_API_KEY: "" });
   assert.equal((await (await fetch("http://127.0.0.1:" + api2.port + "/api/health")).json()).tts, false);
   assert.equal((await fetch("http://127.0.0.1:" + api2.port + "/api/ai/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: "x" }) })).status, 503);
 });

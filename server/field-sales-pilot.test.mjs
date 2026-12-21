@@ -251,9 +251,9 @@ test("10 paralel oturum, ekip izolasyonu, ziyaret kilidi, ses izni, demo bütçe
 
   // Gemini Live token kapısı: ses izni reddedilirse 403, onaylı ama anahtar yoksa 503
   await req("POST", `field/deals/${tightDeal.id}/voice-consent`, { status: "denied" }, merveTok);
-  assert.equal((await req("POST", `field/deals/${tightDeal.id}/voice`, { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111" }, merveTok)).status, 403);
+  assert.equal((await req("POST", `field/deals/${tightDeal.id}/live-token`, {}, merveTok)).status, 403);
   await req("POST", `field/deals/${tightDeal.id}/voice-consent`, { status: "granted" }, merveTok);
-  assert.equal((await req("POST", `field/deals/${tightDeal.id}/voice`, { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111" }, merveTok)).status, 503);
+  assert.equal((await req("POST", `field/deals/${tightDeal.id}/live-token`, {}, merveTok)).status, 503);
 
   // Yönetici önerilen maliyetler + ekip ekleme + Stüdyo aktarımı
   const admDet = await req("GET", `admin/field/deals/${adaOrig.id}`, null, admin);
@@ -293,7 +293,7 @@ test("v8.10.0: ücretsiz demo aşamasında gerçek AI etkinse gpt-5.4-mini çağ
   const routes = new Map();
   const route = (m, p, fn) => routes.set(`${m} ${p}`, fn);
   const need = (ok, code, msg) => { if (!ok) { const e = new Error(msg); e.code = code; throw e; } };
-  const calls = [], voiceCalls = [];
+  const calls = [], voiceCalls = [], fallbackCalls = [];
   registerFieldSales({
     db, route, need, HttpErr: Error,
     rid: (n = 8) => randomBytes(n).toString("hex").slice(0, n),
@@ -302,8 +302,10 @@ test("v8.10.0: ücretsiz demo aşamasında gerçek AI etkinse gpt-5.4-mini çağ
     billing: null,
     chat: async () => ({ text: "" }),
     aiReady: () => true,
+    liveReady: () => true,
+    createLiveToken: async input => { voiceCalls.push(input); return { provider: "gemini-live", model: "gemini-4-live", token: "auth_tokens/test-" + voiceCalls.length, wsUrl: "wss://generativelanguage.googleapis.com/ws/x" }; },
     realtimeReady: () => true,
-    createRealtimeCall: async input => { voiceCalls.push(input); return { provider: "openai-realtime", model: "gpt-realtime-2.1", sdp: "v=0\r\nm=audio 443 UDP/TLS/RTP/SAVPF 111" }; },
+    createRealtimeCall: async input => { fallbackCalls.push(input); return { provider: "openai-realtime", model: "gpt-realtime-2.1", sdp: "v=0\r\nm=audio 443 UDP/TLS/RTP/SAVPF 111" }; },
     chatForModel: async (messages, opts) => {
       calls.push({ model: opts.model, prompt: messages[0].content });
       const n = calls.length;
@@ -323,20 +325,31 @@ test("v8.10.0: ücretsiz demo aşamasında gerçek AI etkinse gpt-5.4-mini çağ
   assert.equal(r2.modelUsed, "gpt-5.4-mini");
   assert.equal(r2.demoVersion, 2);
   assert.match(calls[1].prompt, /Klinik v1/, "2. revizyonda mevcut HTML taslağı modele verilerek artımlı güncelleme yapılmalı");
-  const voiceBody = { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", voiceSessionId: "field-session-test", renewalId: "field-renewal-test", provider: "openai" };
-  const voice = (body = voiceBody, actor = user) => routes.get("POST /api/field/deals/:id/voice")({ user: actor, params: { id: created.deal.id }, body });
+  const voiceBody = { voiceSessionId: "field-session-test", renewalId: "field-renewal-test", provider: "gemini" };
+  const voice = (body = voiceBody, actor = user) => routes.get("POST /api/field/deals/:id/live-token")({ user: actor, params: { id: created.deal.id }, body });
+  await assert.rejects(routes.get("POST /api/field/deals/:id/voice")({ user, params: { id: created.deal.id }, body: {} }), error => error.code === 403);
   await assert.rejects(voice(), error => error.code === 403);
   assert.equal(voiceCalls.length, 0);
   await routes.get("POST /api/field/deals/:id/voice-consent")({ user, params: { id: created.deal.id }, body: { status: "granted" } });
-  await assert.rejects(voice({ ...voiceBody, provider: "gemini" }), error => error.code === 400);
+  await assert.rejects(voice({ ...voiceBody, provider: "openai" }), error => error.code === 400);
   const live = await voice();
   const repeated = await voice();
-  assert.equal(live.provider, "openai-realtime"); assert.equal(live.voiceQuota.used, 1);
-  assert.equal(repeated.sdp, live.sdp); assert.equal(voiceCalls.length, 1);
-  assert.equal(voiceCalls[0].user.id, user.id); assert.equal(voiceCalls[0].provider, "openai");
+  assert.equal(live.provider, "gemini-live"); assert.equal(live.model, "gemini-4-live"); assert.equal(live.voiceQuota.used, 1);
+  assert.equal(repeated.token, live.token); assert.equal(voiceCalls.length, 1);
+  assert.equal(voiceCalls[0].user.id, user.id); assert.equal(voiceCalls[0].provider, "gemini");
   assert.ok(voiceCalls[0].signal instanceof AbortSignal);
   assert.deepEqual(voiceCalls[0].tools.map(item => item.name), ["saha_taslak_guncelle"]);
   assert.match(voiceCalls[0].instructions, /şirket içi maliyet/);
+  assert.match(voiceCalls[0].instructions, /Adın Oti/);
+  assert.match(voiceCalls[0].instructions, /asla ChatGPT/);
+  // Gemini bağlanamazsa aynı görüşme oturumu OpenAI yedeğiyle açılır; kimlik kuralı ve araç aynıdır, kota iki kez düşmez.
+  const fallback = await routes.get("POST /api/field/deals/:id/voice")({ user, params: { id: created.deal.id }, body: { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", voiceSessionId: voiceBody.voiceSessionId, renewalId: "field-renewal-fallback" } });
+  assert.equal(fallback.provider, "openai-realtime"); assert.equal(fallbackCalls.length, 1);
+  assert.equal(fallback.voiceQuota.used, 1);
+  assert.deepEqual(fallbackCalls[0].tools.map(item => item.name), ["saha_taslak_guncelle"]);
+  assert.match(fallbackCalls[0].instructions, /Adın Oti/);
+  assert.match(fallbackCalls[0].instructions, /asla ChatGPT/);
+  assert.doesNotMatch(fallbackCalls[0].instructions, /Gemini/);
   await routes.get("POST /api/field/deals/:id/voice-consent")({ user, params: { id: created.deal.id }, body: { status: "denied" } });
   await assert.rejects(voice(), error => error.code === 403);
   assert.equal(voiceCalls.length, 1, "revoked customer consent is checked before even replaying a cached SDP");

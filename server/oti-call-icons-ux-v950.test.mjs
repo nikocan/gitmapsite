@@ -84,7 +84,8 @@ test("v9.50.2 static contracts: CallIcon, Oti'yi Ara pill, audio cues, speaker s
   assert.ok(dotJs.includes("audio.current.muted = !!audioState.muted"), "WebRTC output audio element must sync with speaker mute state");
   assert.ok(dotJs.includes("output.muted = !!window.GitmappDotAudio?.isMuted?.()"), "WebRTC ontrack must respect muted state");
   assert.ok(dotJs.includes("gm-dot-mini-call-controls"), "minimized active call must show floating controls");
-  assert.ok(dotJs.includes("oti-call-quick-actions"), "live call hero must include quick-action chips");
+  // v9.59.3 (kullanıcı isteği): konuyla ilgisiz genel öneri çipleri görüşme sahnesinden kaldırıldı.
+  assert.ok(!dotJs.includes("oti-call-quick-actions"), "live call hero must not render generic quick-action chips");
   assert.ok(dotJs.includes("oti-slash-menu"), "Oti composer must include / slash command palette");
   assert.ok(dotJs.includes("oti-route-chip"), "Oti composer must include clickable route chip");
   assert.ok(dotJs.includes("Alt+V") || dotJs.includes('k === "v"'), "Alt+V global voice shortcut must exist");

@@ -690,28 +690,49 @@
       const toggleVoice = () => {
         if (liveSessionRef.current) { stopVoice(); return; }
         if (sending.current) return toast?.("Önceki yanıtı bekle.");
-        if (!effectiveAgent?.id || !window.GitmappOpenAIRealtime) return toast?.("Önce asistanını kaydet. Sesli görüşme OpenAI ile çalışır.");
-        const owner = effectiveAgent.id, voiceSessionId = crypto.randomUUID(), renewalId = crypto.randomUUID();
+        if (!effectiveAgent?.id || (!window.GitmappGeminiLive && !window.GitmappOpenAIRealtime)) return toast?.("Önce asistanını kaydet. Sesli görüşme Gemini 4 Live ile çalışır.");
+        const owner = effectiveAgent.id, voiceSessionId = crypto.randomUUID();
         window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "agentPhone" } }));
         window.GitmappDotAudio?.stopSpeaking?.();
         window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { source: "agentPhone", busy: true } }));
-        setLiveActive(true); setLiveStatus("OpenAI ses bağlantısı hazırlanıyor…");
-        const session = window.GitmappOpenAIRealtime.createSession({
-          connect: ({ sdp, signal }) => api("POST", `/api/dot-factory/mobile/${encodeURIComponent(owner)}/voice`, { sdp, voiceSessionId, renewalId, provider: "gitmapp" }, signal),
-          history: turns.map((turn) => ({ role: turn.role === "user" ? "user" : "assistant", text: turn.text })),
-          toolResponse: { tools: [], tool_choice: "none" },
-          onState: (state) => { if (liveSessionRef.current === session) setLiveStatus(state === "connecting" ? "Bağlanıyor…" : state === "speaking" ? "Yanıt veriyorum…" : "Dinliyorum…"); },
-          onInputTranscriptFinal: (text) => { if (liveSessionRef.current === session) setLiveStatus("Sen: " + text); },
-          onOutputTranscript: (text) => { if (liveSessionRef.current === session) setLiveStatus(text); },
-          onToolCall: (call) => {
-            if (liveSessionRef.current !== session || voiceAgentRef.current !== owner || call.name !== "agent_command") return { error: "Ses oturumu veya asistan değişti." };
-            return sendCommand(call.args?.message, "voice", true);
-          },
-          onError: (error) => { if (liveSessionRef.current === session) toast?.(error.message || "OpenAI ses bağlantısı kapandı."); },
-          onClose: () => { if (liveSessionRef.current === session) stopVoice(); }
-        });
-        liveSessionRef.current = session;
-        session.ready.catch(() => { if (liveSessionRef.current === session) stopVoice(); });
+        setLiveActive(true);
+        // Birincil Gemini 4 Live; sağlayıcı/bağlantı hatasında otomatik OpenAI yedeği (Oti ile aynı kural).
+        const startEngine = (engine) => {
+          const isGemini = engine === "gemini";
+          setLiveStatus(isGemini ? "Gemini 4 Live ses bağlantısı hazırlanıyor…" : "Yedek ses motoru bağlanıyor…");
+          let connected = false;
+          const client = isGemini ? window.GitmappGeminiLive : window.GitmappOpenAIRealtime;
+          const session = client.createSession({
+            connect: isGemini
+              ? ({ signal, resumptionHandle }) => api("POST", `/api/dot-factory/mobile/${encodeURIComponent(owner)}/live-token`, { voiceSessionId, renewalId: crypto.randomUUID(), provider: "gitmapp", resumptionHandle }, signal)
+              : ({ sdp, signal }) => api("POST", `/api/dot-factory/mobile/${encodeURIComponent(owner)}/voice`, { sdp, voiceSessionId, renewalId: crypto.randomUUID(), provider: "gitmapp" }, signal),
+            history: turns.map((turn) => ({ role: turn.role === "user" ? "user" : "assistant", text: turn.text })),
+            ...(isGemini ? {} : { toolResponse: { tools: [], tool_choice: "none" } }),
+            onState: (state) => { if (liveSessionRef.current === session) setLiveStatus(state === "connecting" ? "Bağlanıyor…" : state === "speaking" ? "Yanıt veriyorum…" : "Dinliyorum…"); },
+            onInputTranscriptFinal: (text) => { if (liveSessionRef.current === session) setLiveStatus("Sen: " + text); },
+            onOutputTranscript: (text) => { if (liveSessionRef.current === session) setLiveStatus(text); },
+            onToolCall: (call) => {
+              if (liveSessionRef.current !== session || voiceAgentRef.current !== owner || call.name !== "agent_command") return { error: "Ses oturumu veya asistan değişti." };
+              return sendCommand(call.args?.message, "voice", true);
+            },
+            onError: (error) => { if (liveSessionRef.current === session && connected) toast?.(error.message || "Ses bağlantısı kapandı."); },
+            onClose: () => { if (liveSessionRef.current === session) stopVoice(); }
+          });
+          liveSessionRef.current = session;
+          session.ready.then(() => { connected = true; }).catch((error) => {
+            if (liveSessionRef.current !== session) return;
+            if (isGemini && window.GitmappOpenAIRealtime && window.GitmappGeminiLive.canFallback?.(error)) {
+              liveSessionRef.current = null;
+              try { session.close(); } catch {}
+              toast?.("Gemini 4 Live bağlanamadı, yedek ses motoruna geçiliyor…");
+              startEngine("openai");
+              return;
+            }
+            toast?.(error?.message || "Ses bağlantısı açılamadı.");
+            stopVoice();
+          });
+        };
+        startEngine(window.GitmappGeminiLive ? "gemini" : "openai");
       };
 
       const quickPrompts = (ui.quickActions || []).slice(0, 4);

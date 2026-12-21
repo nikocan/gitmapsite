@@ -14,6 +14,7 @@ import { DatabaseSync } from "node:sqlite";
 const server = fileURLToPath(new URL("server.mjs", import.meta.url));
 const PLATFORM = "sk-proj-isolated-platform-123456789", OWN = "sk-proj-isolated-owner-987654321";
 const FULL = "gpt-5.4", MINI = "gpt-5.4-mini";
+const G_PLATFORM = "AIza" + "P".repeat(35), G_OWN = "AIza" + "O".repeat(35);
 const FOREIGN = ["sk-hstgr-", "sk-ant-", "sk-or-", "sk-lms-", "lms-sk-", "lms_", "AIza", "gsk_"];
 const question = {messages:[{role:"user",content:"Sadece kısa bir yanıt yaz."}]};
 
@@ -27,6 +28,13 @@ async function fixture(t, extra = {}) {
     if (req.url.endsWith("/models") && failures.has("catalog")) {
       const status=failures.get("catalog");
       return json(status,status===200?{data:[]}:{error:{code:failures.get("code"),message:"do-not-forward-provider-details "+PLATFORM}});
+    }
+    if (req.url.includes(":generateContent")) {
+      const key = "Key " + req.headers["x-goog-api-key"];
+      seen.at(-1).auth = key;
+      const failed = failures.get(key);
+      if (failed) return json(failed,{error:{code:failed,message:"private-provider-text"}});
+      return json(200,{candidates:[{content:{parts:[{inlineData:{mimeType:"audio/L16;codec=pcm;rate=24000",data:Buffer.alloc(9600,3).toString("base64")}}]}}]});
     }
     if (req.url.endsWith("/models/gpt-realtime-2.1")) {
       return json(401,{error:{message:"do-not-forward-provider-details"}});
@@ -48,6 +56,7 @@ async function fixture(t, extra = {}) {
     AI_FALLBACKS:"",AI_PROFILE_AUTO:"0",ANTHROPIC_API_KEY:"",GEMINI_API_KEY:"",GOOGLE_API_KEY:"",OPENROUTER_API_KEY:"",DEEPSEEK_API_KEY:"",
     TTS_API_KEY:"",TTS_BASE:"",TTS_MODEL:"",GITHUB_TOKEN:"",GITHUB_CLIENT_ID:"",GOOGLE_CLIENT_ID:"",RATES_URL:"",AUTO_RATES:"0",
     DOT_POLL_MS:"0",CORE_SCAN_MS:"0",PERSONAL_AGENT_TICK_MS:"0",...extra};
+  if (env.TEST_GEMINI_BASE === "geminiMock") env.TEST_GEMINI_BASE = mockBase;
   const output = execFileSync(process.execPath,[server,"create-admin"],{env,encoding:"utf8",stdio:["ignore","pipe","pipe"]});
   const password = output.match(/Şifre: (\S+)/)?.[1];
   assert.ok(password,"isolated administrator was provisioned");
@@ -70,7 +79,7 @@ async function fixture(t, extra = {}) {
     const value=Buffer.concat([cipher.update(plain,"utf8"),cipher.final()]);
     return [iv,cipher.getAuthTag(),value].map(value=>value.toString("base64")).join(".");
   };
-  return {seen,failures,request,rawRequest,admin,member,db,encrypt};
+  return {seen,failures,request,rawRequest,admin,member,db,encrypt,mockBase};
 }
 
 test("foreign keys are rejected before network access and never replace an existing OpenAI account",async t=>{
@@ -105,33 +114,30 @@ test("legacy encrypted credentials stay intact but cannot activate ChatGPT OAuth
   assert.ok(rows.every(row=>row.enc===legacy),"migration retains encrypted historical records without rewriting them");
 });
 
-test("speech uses the explicitly selected account and failure never charges a second account",async t=>{
-  const f=await fixture(t);
-  assert.equal((await f.request("POST","ai/tts",{provider:"openai",text:"Merhaba"})).status,401);
-  assert.equal((await f.request("POST","ai/tts",{provider:"openai",text:"Merhaba"},f.member.token)).status,503);
-  assert.equal((await f.request("POST","ai/tts",{provider:"gemini",text:"Merhaba"},f.member.token)).status,400);
-  assert.equal(f.seen.length,0);
-  assert.equal((await f.request("PUT","keys/openai",{key:OWN},f.member.token)).status,200);
+test("speech uses Gemini with the explicitly selected account and failure never charges a second account",async t=>{
+  const f=await fixture(t,{GEMINI_API_KEY:G_PLATFORM,TEST_GEMINI_BASE:"geminiMock"});
+  assert.equal((await f.request("POST","ai/tts",{provider:"gemini",text:"Merhaba"})).status,401);
+  assert.equal((await f.request("POST","ai/tts",{provider:"gemini",text:"Merhaba"},f.member.token)).status,503);
+  assert.equal(f.seen.filter(call=>call.url.includes(":generateContent")).length,0);
+  assert.equal((await f.request("PUT","keys/gemini",{key:G_OWN},f.member.token)).status,200);
   f.seen.length=0;
   const creditRows = () => f.db.prepare("SELECT COUNT(*) AS n FROM credit_log").get().n;
   const before = creditRows();
-  for(const provider of ["gitmapp","openai"]){
+  for(const provider of ["gitmapp","gemini","openai"]){
     const r=await f.rawRequest("POST","ai/tts",{provider,text:"Merhaba"},f.member.token);
-    assert.equal(r.status,200);assert.equal(r.headers.get("x-tts-provider"),"openai");await r.arrayBuffer();
+    assert.equal(r.status,200);assert.equal(r.headers.get("x-tts-provider"),"gemini");await r.arrayBuffer();
   }
-  assert.deepEqual(f.seen.map(call=>call.auth),["Bearer "+PLATFORM,"Bearer "+OWN]);
-  assert.ok(f.seen.every(call=>call.url==="/v1/realtime?model=gpt-realtime-2.1-mini" && call.events.length===2));
-  f.seen.length=0;f.failures.set("Bearer "+OWN,401);
-  assert.equal((await f.request("POST","ai/tts",{provider:"openai",text:"Merhaba"},f.member.token)).status,502);
-  // Native WebSocket can repeat the unauthorised HTTP handshake. No session
-  // may start, no text may leave, and every handshake must use the same key.
-  assert.ok(f.seen.length >= 1 && f.seen.length <= 2);
-  assert.ok(f.seen.every(call => call.auth === "Bearer "+OWN && call.events.length === 0));
-  f.seen.length=0; f.failures.set("Bearer "+OWN,429);
-  const failed=await f.request("POST","ai/tts",{provider:"openai",text:"Merhaba"},f.member.token);
+  const speech=()=>f.seen.filter(call=>call.url.includes(":generateContent"));
+  assert.deepEqual(speech().map(call=>call.auth),["Key "+G_PLATFORM,"Key "+G_OWN,"Key "+G_PLATFORM]);
+  assert.ok(speech().every(call=>call.url==="/v1beta/models/gemini-3.1-flash-tts-preview:generateContent"));
+  f.seen.length=0;f.failures.set("Key "+G_OWN,401);
+  assert.equal((await f.request("POST","ai/tts",{provider:"gemini",text:"Merhaba"},f.member.token)).status,503);
+  assert.deepEqual(speech().map(call=>call.auth),["Key "+G_OWN]);
+  f.seen.length=0; f.failures.set("Key "+G_OWN,429);
+  const failed=await f.request("POST","ai/tts",{provider:"gemini",text:"Merhaba"},f.member.token);
   assert.equal(failed.status,429);
   assert.doesNotMatch(failed.error,/private-provider-text/);
-  assert.deepEqual(f.seen.map(call=>call.auth),["Bearer "+OWN]);
+  assert.deepEqual(speech().map(call=>call.auth),["Key "+G_OWN]);
   assert.equal(creditRows(),before);
   assert.equal((await f.request("GET","billing",null,f.member.token)).balance,f.member.user.credits);
 });
@@ -144,8 +150,9 @@ test("an invalid explicit platform key disables AI instead of silently using a d
   assert.equal(f.seen.length,0);
 });
 
-test("a legacy TTS setting still uses Realtime and returns a decodable MP3",async t=>{
-  const f=await fixture(t,{TTS_MODEL:"tts-1",TTS_VOICE:"nova"});
+test("a legacy TTS setting is read aloud by Gemini and returns a decodable MP3",async t=>{
+  const f=await fixture(t,{TTS_MODEL:"tts-1",TTS_VOICE:"nova",GEMINI_API_KEY:G_PLATFORM,TEST_GEMINI_BASE:"geminiMock"});
+  f.seen.length=0;
   const response=await f.rawRequest("POST","ai/tts",{text:"Merhaba, nasılsın?"},f.member.token);
   assert.equal(response.status,200);
   assert.equal(response.headers.get("content-type"),"audio/mpeg");
@@ -154,14 +161,15 @@ test("a legacy TTS setting still uses Realtime and returns a decodable MP3",asyn
   assert.equal(Number(response.headers.get("content-length")),mp3.length);
   const decoded=execFileSync("ffmpeg",["-v","error","-f","mp3","-i","pipe:0","-f","s16le","pipe:1"],{input:mp3});
   assert.ok(decoded.length>=4800 && decoded.some(byte=>byte!==0));
-  assert.equal(f.seen.length,1);
-  assert.equal(f.seen[0].url,"/v1/realtime?model=gpt-realtime-2.1-mini");
-  const [setup, request]=f.seen[0].events;
-  assert.equal(setup.type,"session.update");
-  assert.match(setup.session.instructions,/Türkçe/);
-  assert.deepEqual(setup.session.audio.output,{voice:"marin",format:{type:"audio/pcm",rate:24000}});
-  assert.equal(request.type,"response.create");
-  assert.equal(request.response.input[0].content[0].text,"Merhaba, nasılsın?");
+  const speech=f.seen.filter(call=>call.url.includes(":generateContent"));
+  assert.equal(speech.length,1);
+  assert.equal(speech[0].url,"/v1beta/models/gemini-3.1-flash-tts-preview:generateContent");
+  const config=speech[0].body.generationConfig;
+  assert.deepEqual(config.responseModalities,["AUDIO"]);
+  assert.equal(config.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName,"Kore");
+  assert.equal(config.speechConfig.languageCode,"tr-TR");
+  assert.match(speech[0].body.contents[0].parts[0].text,/Türkçe/);
+  assert.match(speech[0].body.contents[0].parts[0].text,/Merhaba, nasılsın\?$/);
 });
 
 test("missing MP3 encoder fails before opening a paid session",async t=>{
@@ -196,13 +204,14 @@ test("OpenAI model settings apply immediately while billing sources and live cat
 });
 
 test("without FFmpeg only an explicit WAV client can start a billable request",async t=>{
-  const f=await fixture(t,{PATH:"/no-encoder"});
+  const f=await fixture(t,{PATH:"/no-encoder",GEMINI_API_KEY:G_PLATFORM,TEST_GEMINI_BASE:"geminiMock"});
+  f.seen.length=0;
   const health=await f.request("GET","health");
   assert.equal(health.mp3,false);
   assert.equal(health.ttsWav,true);
   const text="İstanbul’da saat iki.";
   assert.equal((await f.request("POST","ai/tts",{text},f.member.token)).status,503);
-  assert.equal(f.seen.length,0);
+  assert.equal(f.seen.filter(call=>call.url.includes(":generateContent")).length,0);
   const r=await f.rawRequest("POST","ai/tts",{text,acceptWav:true,provider:"gitmapp"},f.member.token);
   assert.equal(r.status,200);
   assert.equal(r.headers.get("content-type"),"audio/wav");
@@ -212,7 +221,7 @@ test("without FFmpeg only an explicit WAV client can start a billable request",a
   assert.equal(wav.readUInt32LE(40),wav.length-44);
   const decoded=execFileSync("ffmpeg",["-v","error","-f","wav","-i","pipe:0","-f","s16le","pipe:1"],{input:wav});
   assert.deepEqual(decoded,wav.subarray(44));
-  assert.deepEqual(f.seen.map(call=>call.auth),["Bearer "+PLATFORM]);
+  assert.deepEqual(f.seen.filter(call=>call.url.includes(":generateContent")).map(call=>call.auth),["Key "+G_PLATFORM]);
 });
 
 test("Oti retries an empty account catalog without caching it or exposing upstream errors",async t=>{

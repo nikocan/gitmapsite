@@ -210,7 +210,7 @@ function extractDemoHtml(raw) {
 
 export function registerFieldSales({
   db, route, need, HttpErr, rid, hashPw, isAdmin, billing, chat, chatForModel = null,
-  aiReady = () => false, createRealtimeCall = null, realtimeReady = () => false,
+  aiReady = () => false, createLiveToken = null, liveReady = () => false, createRealtimeCall = null, realtimeReady = () => false,
   fetchReferenceFn = fetchReference, cfg, coreLog = () => {},
 }) {
   const voiceQuota = createDotVoiceQuota({ db, need });
@@ -1095,7 +1095,7 @@ export function registerFieldSales({
       },
       devMode: quoteReviewOn,
       aiLiveBuilderReady: !!aiReady(),
-      openaiRealtimeReady: !!realtimeReady(user, "gitmapp"),
+      geminiLiveReady: !!liveReady(user, "gitmapp"), openaiRealtimeReady: !!realtimeReady(user, "gitmapp"),
       havale: billing?.havale ? billing.havale() : null,
       cardOn: billing?.cardOn ? billing.cardOn() : false,
     };
@@ -1872,37 +1872,65 @@ export function registerFieldSales({
     return { deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id)), demoVersion: nextVersion, revisionId: newRevId };
   }));
 
-  // OpenAI canlı ses; müşteri ses onayı ve temsilci yetkisi her bağlantıda denetlenir.
+  // Gemini 4 Live canlı ses (uygulama geneliyle aynı motor); müşteri ses onayı ve temsilci yetkisi her bağlantıda denetlenir.
+  // Canlı ses talimatı ve aracı: birincil Gemini 4 Live ve OpenAI yedeği aynı kimlik ve kuralları kullanır.
+  const fieldVoiceSession = (d, engine) => {
+      const sectorLabel = SECTORS.find((s) => s.id === d.sector)?.ad || d.sector;
+      const kindLabel = TARGET_KINDS[d.target_kind] || d.target_kind;
+      const systemInstruction = [
+        `Sen Oti'sin — Gitmapp'in saha satış görüşmelerindeki canlı sesli tasarım asistanısın. Gitmapp'in ses motoruyla (${engine}) çalışırsın.`,
+        `Kimliğin: Adın Oti. Kendini asla ChatGPT, OpenAI, GPT veya başka bir asistan olarak tanıtma. Kim olduğun sorulursa "Ben Oti, Gitmapp'in tasarım asistanıyım" de.`,
+        `Şu an saha temsilcisi ile birlikte müşteri (${d.customer_name} · ${sectorLabel} · ${kindLabel}) yanındasın.`,
+        `Mevcut taslak: ${d.draft_id || d.id} (sürüm v${d.demo_version || 0}). Kapsam: ${d.scope_text || d.brief || "Belirleniyor"}.`,
+        `Kurallar:`,
+        `- Sıcak, kısa, anlaşılır Türkçe konuş (en fazla 2-3 cümle).`,
+        `- Müşteri veya temsilci web sayfasında / uygulamada herhangi bir ekleme, düzenleme, renk, menü, form veya yeni özellik istediğinde HEMEN "saha_taslak_guncelle" aracını çağır ve "Hemen canlı önizlemeye uyguluyorum" de.`,
+        `- Asla şirket içi maliyet, komisyon, marj veya yönetici notundan bahsetme.`,
+        `- Aynı görüşmede özel CRM/ERP veya mağaza yayını teslim sözü verme; 30-60 dakikada çalışan demo ve net teklif odağında kal.`,
+      ].join("\n");
+      const tools = [{
+        type: "function", name: "saha_taslak_guncelle",
+        description: "Müşterinin konuşma sırasında istediği web sitesi veya uygulama değişikliğini aynı saha taslağına anında uygular ve önizlemeyi günceller.",
+        parameters: {
+          type: "object",
+          properties: {
+            instruction: { type: "string", description: "Canlı web sayfası veya uygulamada yapılacak net Türkçe değişiklik / üretim isteği" },
+          },
+          required: ["instruction"],
+        },
+      }];
+      return { systemInstruction, tools };
+  };
+  const liveVoice = async ({ user, params, body, res }) => {
+    requireFieldAccess(user);
+    const d = ownDeal(user, params.id);
+    need(d.voice_consent === "granted", 403, "Canlı sesli görüşme için önce müşterinin açık ses onayını kaydedin.");
+    const provider = body?.provider || "gitmapp";
+    need(["gitmapp", "gemini"].includes(provider), 400, "Sesli görüşme yalnız Gemini 4 Live ile açılır.");
+    need(typeof createLiveToken === "function" && liveReady(user, provider), 503, "Gemini 4 Live sesli görüşmesi hazır değil. Yazarak devam edebilirsin.");
+    const { systemInstruction, tools } = fieldVoiceSession(d, "Gemini 4 Live");
+    let result;
+    try {
+      result = await voiceQuota.run({ userId: user.id, body, provider: "gemini-live", route: "/api/field/deals/" + d.id + "/live-token", res }, signal =>
+        createLiveToken({ user, provider, instructions: systemInstruction, tools, voice: body?.voice, resumptionHandle: typeof body?.resumptionHandle === "string" ? body.resumptionHandle : "", signal }));
+    } catch (error) {
+      if (error?.scope === "provider" && Number.isInteger(error.status)) throw voiceQuota.makeError(error.status, error.message, { userId: user.id, res, code: error.code, scope: "provider", retryable: error.retryable, retryAfter: error.retryAfter });
+      throw error;
+    }
+    res?.setHeader?.("Cache-Control", "no-store");
+    addEvent(d.id, d.rep_id, user, "voice_live_started", "Gemini 4 Live canlı sesli görüşmesi başlatıldı.");
+    return result;
+  };
+  route("POST", "/api/field/deals/:id/live-token", liveVoice);
+  // OpenAI Realtime yalnız yedek: Gemini 4 Live bağlanamadığında istemci otomatik buraya geçer.
   route("POST", "/api/field/deals/:id/voice", async ({ user, params, body, res }) => {
     requireFieldAccess(user);
     const d = ownDeal(user, params.id);
     need(d.voice_consent === "granted", 403, "Canlı sesli görüşme için önce müşterinin açık ses onayını kaydedin.");
     const provider = body?.provider || "gitmapp";
-    need(["gitmapp", "openai"].includes(provider), 400, "Sesli görüşme yalnız OpenAI hesabıyla açılır.");
-    need(typeof createRealtimeCall === "function" && realtimeReady(user, provider), 503, "OpenAI sesli görüşmesi hazır değil. Yazarak devam edebilirsin.");
-    const sectorLabel = SECTORS.find((s) => s.id === d.sector)?.ad || d.sector;
-    const kindLabel = TARGET_KINDS[d.target_kind] || d.target_kind;
-    const systemInstruction = [
-      `Sen Dot'sun — Gitmapp'in saha satış görüşmelerindeki canlı sesli tasarım asistanısın.`,
-      `Şu an saha temsilcisi ile birlikte müşteri (${d.customer_name} · ${sectorLabel} · ${kindLabel}) yanındasın.`,
-      `Mevcut taslak: ${d.draft_id || d.id} (sürüm v${d.demo_version || 0}). Kapsam: ${d.scope_text || d.brief || "Belirleniyor"}.`,
-      `Kurallar:`,
-      `- Sıcak, kısa, anlaşılır Türkçe konuş (en fazla 2-3 cümle).`,
-      `- Müşteri veya temsilci web sayfasında / uygulamada herhangi bir ekleme, düzenleme, renk, menü, form veya yeni özellik istediğinde HEMEN "saha_taslak_guncelle" aracını çağır ve "Hemen canlı önizlemeye uyguluyorum" de.`,
-      `- Asla şirket içi maliyet, komisyon, marj veya yönetici notundan bahsetme.`,
-      `- Aynı görüşmede özel CRM/ERP veya mağaza yayını teslim sözü verme; 30-60 dakikada çalışan demo ve net teklif odağında kal.`,
-    ].join("\n");
-    const tools = [{
-      type: "function", name: "saha_taslak_guncelle",
-      description: "Müşterinin konuşma sırasında istediği web sitesi veya uygulama değişikliğini aynı saha taslağına anında uygular ve önizlemeyi günceller.",
-      parameters: {
-        type: "object",
-        properties: {
-          instruction: { type: "string", description: "Canlı web sayfası veya uygulamada yapılacak net Türkçe değişiklik / üretim isteği" },
-        },
-        required: ["instruction"],
-      },
-    }];
+    need(["gitmapp", "openai"].includes(provider), 400, "Yedek sesli görüşme yalnız OpenAI hesabıyla açılır.");
+    need(typeof createRealtimeCall === "function" && realtimeReady(user, provider), 503, "Yedek ses bağlantısı da hazır değil. Yazarak devam edebilirsin.");
+    const { systemInstruction, tools } = fieldVoiceSession(d, "yedek motor");
     let result;
     try {
       result = await voiceQuota.run({ userId: user.id, body, provider: "openai-realtime", route: "/api/field/deals/" + d.id + "/voice", res }, signal =>
@@ -1912,12 +1940,8 @@ export function registerFieldSales({
       throw error;
     }
     res?.setHeader?.("Cache-Control", "no-store");
-    addEvent(d.id, d.rep_id, user, "voice_live_started", "OpenAI canlı sesli görüşmesi başlatıldı.");
+    addEvent(d.id, d.rep_id, user, "voice_live_started", "Gemini 4 Live bağlanamadı; canlı görüşme OpenAI yedeğiyle başlatıldı.");
     return result;
-  });
-  route("POST", "/api/field/deals/:id/live-token", ({ user, params }) => {
-    requireFieldAccess(user); ownDeal(user, params.id);
-    need(false, 410, "Bu ses bağlantısı kaldırıldı. Sayfayı yenileyip OpenAI sesli görüşmesini başlat.");
   });
 
   // Pahalı demo istisnası talebi (müşteri akışını durdurmadan merkeze iletilir)

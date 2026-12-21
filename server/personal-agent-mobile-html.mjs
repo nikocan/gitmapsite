@@ -15,7 +15,9 @@ import {
   ASSISTANT_READY_COMMANDS,
 } from "./dot-factory.mjs";
 
-const realtimeClientSource = readFileSync(new URL("../spectrum/openai-realtime.js", import.meta.url), "utf8");
+// Birincil Gemini 4 Live istemcisi + yalnız bağlantı hatasında kullanılan OpenAI yedek istemcisi.
+const realtimeClientSource = readFileSync(new URL("../spectrum/gemini-live.js", import.meta.url), "utf8")
+  + "\n" + readFileSync(new URL("../spectrum/openai-realtime.js", import.meta.url), "utf8");
 const assistantChatCss = readFileSync(new URL("../spectrum/assistant-chat.css", import.meta.url), "utf8");
 const springboardCss = readFileSync(new URL("../spectrum/agent-os/springboard.css", import.meta.url), "utf8");
 const phoneThemesJs = readFileSync(new URL("../spectrum/phone-themes.js", import.meta.url), "utf8");
@@ -2034,7 +2036,12 @@ ${celebrationCss}
       body: body ? JSON.stringify(body) : undefined
     }).then(function(r){
       return r.json().catch(function(){ return {}; }).then(function(j){
-        if (!r.ok) throw new Error(j.error || "İşlem tamamlanamadı");
+        if (!r.ok) {
+          var e = new Error(j.error || "İşlem tamamlanamadı"); e.status = r.status;
+          if (typeof j.code === "string" && /^(voice|provider)_[a-z_]{1,64}$/.test(j.code)) e.code = j.code;
+          if (j.scope === "voice" || j.scope === "provider") e.scope = j.scope;
+          throw e;
+        }
         return j;
       });
     });
@@ -2125,7 +2132,9 @@ ${celebrationCss}
   // Scope the preference to this installation and assistant. Never store credentials.
   function narrationAccount(){
     var value = localStorage.getItem("gm_narration_" + B.agentId) ?? "gitmapp";
-    if (value !== "gitmapp" && value !== "openai") throw new Error("Metin seslendirme hesabını yeniden seç.");
+    // v9.59.3: seslendirme Gemini'ye geçti; eski OpenAI seçimi Gitmapp hesabına döner.
+    if (value === "openai") { try { localStorage.removeItem("gm_narration_" + B.agentId); } catch {} value = "gitmapp"; }
+    if (value !== "gitmapp" && value !== "gemini") throw new Error("Metin seslendirme hesabını yeniden seç.");
     return value;
   }
   function chooseNarrationAccount(){
@@ -2134,7 +2143,7 @@ ${celebrationCss}
         localStorage.setItem("gm_narration_" + B.agentId, value);
         if (state.audioRequest || state.output) stopLiveVoice();
         closeSheet();
-        showToast(value === "openai" ? "Asistan sahibinin OpenAI hesabı seçildi." : "Gitmapp hesabı seçildi.");
+        showToast(value === "gemini" ? "Asistan sahibinin Gemini hesabı seçildi." : "Gitmapp hesabı seçildi.");
       } catch { showToast("Ses hesabı kaydedilemedi."); }
     }
     var selected;
@@ -2142,7 +2151,7 @@ ${celebrationCss}
     openSheet("Metin seslendirme", B.agentName,
       "Bu cihazda yapay zekâ sesinin ücretini seçtiğin hesap karşılar. Canlı görüşme ayarı değişmez.", [
         { label: "Gitmapp" + (selected === "gitmapp" ? " ✓" : ""), onClick: function(){ choose("gitmapp"); } },
-        { label: "Asistan sahibinin OpenAI API hesabı" + (selected === "openai" ? " ✓" : ""), onClick: function(){ choose("openai"); } },
+        { label: "Asistan sahibinin Gemini API hesabı" + (selected === "gemini" ? " ✓" : ""), onClick: function(){ choose("gemini"); } },
         { label: "Kapat", onClick: closeSheet }
       ]);
   }
@@ -2899,24 +2908,46 @@ ${celebrationCss}
     document.getElementById("liveMuteBtn").textContent = "Mikrofonu kapat";
     document.getElementById("appRoot").classList.add("is-live"); document.getElementById("liveBar").classList.add("on");
     var vb = document.getElementById("liveVoiceBtn"); vb.classList.add("on"); vb.setAttribute("aria-pressed", "true");
-    document.getElementById("liveStatusText").textContent = "OpenAI ses bağlantısı hazırlanıyor…";
+    document.getElementById("liveStatusText").textContent = "Gemini 4 Live ses bağlantısı hazırlanıyor…";
     var voiceSessionId = crypto.randomUUID(), renewalId = crypto.randomUUID();
-    var session = window.GitmappOpenAIRealtime.createSession({
-      connect: function(input){ return apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/voice", { sdp: input.sdp, voiceSessionId: voiceSessionId, renewalId: renewalId, provider: "gitmapp" }, input.signal); },
-      history: function(){ return (state.data.turns || []).map(function(t){ return { role: t.role === "user" ? "user" : "assistant", text: t.text }; }); },
-      toolResponse: { tools: [], tool_choice: "none" },
-      onState: function(st){ if (state.liveSession === session) document.getElementById("liveStatusText").textContent = st === "connecting" ? "Bağlanıyor…" : st === "speaking" ? "Yanıt veriyorum…" : "Dinliyorum…"; },
-      onInputTranscriptFinal: function(text){ if (state.liveSession === session) document.getElementById("liveStatusText").textContent = "Sen: " + text; },
-      onOutputTranscript: function(text){ if (state.liveSession === session) document.getElementById("liveStatusText").textContent = text; },
-      onToolCall: function(call){
-        if (state.liveSession !== session || call.name !== "agent_command") return { error: "Bu ses oturumu kapandı veya araç kullanılamıyor." };
-        return sendPrompt(call.args?.message || "", "voice", true);
-      },
-      onError: function(error){ if (state.liveSession === session) showToast(error.message || "OpenAI ses bağlantısı kapandı."); },
-      onClose: function(){ if (state.liveSession === session) stopLiveVoice(); }
-    });
-    state.liveSession = session;
-    session.ready.catch(function(){ if (state.liveSession === session) stopLiveVoice(); });
+    // Birincil Gemini 4 Live; sağlayıcı/bağlantı hatasında otomatik OpenAI yedeği (Oti ile aynı kural).
+    function startEngine(engine){
+      var isGemini = engine === "gemini", connected = false;
+      var statusEl = document.getElementById("liveStatusText");
+      statusEl.textContent = isGemini ? "Gemini 4 Live ses bağlantısı hazırlanıyor…" : "Yedek ses motoru bağlanıyor…";
+      var client = isGemini ? window.GitmappGeminiLive : window.GitmappOpenAIRealtime;
+      var options = {
+        connect: isGemini
+          ? function(input){ return apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/live-token", { voiceSessionId: voiceSessionId, renewalId: renewalId, provider: "gitmapp", resumptionHandle: input.resumptionHandle || "" }, input.signal); }
+          : function(input){ return apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/voice", { sdp: input.sdp, voiceSessionId: voiceSessionId, renewalId: crypto.randomUUID(), provider: "gitmapp" }, input.signal); },
+        history: function(){ return (state.data.turns || []).map(function(t){ return { role: t.role === "user" ? "user" : "assistant", text: t.text }; }); },
+        onState: function(st){ if (state.liveSession === session) statusEl.textContent = st === "connecting" ? "Bağlanıyor…" : st === "speaking" ? "Yanıt veriyorum…" : "Dinliyorum…"; },
+        onInputTranscriptFinal: function(text){ if (state.liveSession === session) statusEl.textContent = "Sen: " + text; },
+        onOutputTranscript: function(text){ if (state.liveSession === session) statusEl.textContent = text; },
+        onToolCall: function(call){
+          if (state.liveSession !== session || call.name !== "agent_command") return { error: "Bu ses oturumu kapandı veya araç kullanılamıyor." };
+          return sendPrompt(call.args?.message || "", "voice", true);
+        },
+        onError: function(error){ if (state.liveSession === session && connected) showToast(error.message || "Ses bağlantısı kapandı."); },
+        onClose: function(){ if (state.liveSession === session) stopLiveVoice(); }
+      };
+      if (!isGemini) options.toolResponse = { tools: [], tool_choice: "none" };
+      var session = client.createSession(options);
+      state.liveSession = session;
+      session.ready.then(function(){ connected = true; }).catch(function(error){
+        if (state.liveSession !== session) return;
+        if (isGemini && window.GitmappOpenAIRealtime && window.GitmappGeminiLive.canFallback && window.GitmappGeminiLive.canFallback(error)) {
+          state.liveSession = null;
+          try { session.close(); } catch (e) {}
+          showToast("Gemini 4 Live bağlanamadı, yedek ses motoruna geçiliyor…");
+          startEngine("openai");
+          return;
+        }
+        showToast((error && error.message) || "Ses bağlantısı açılamadı.");
+        stopLiveVoice();
+      });
+    }
+    startEngine(window.GitmappGeminiLive ? "gemini" : "openai");
   }
   document.getElementById("liveVoiceBtn").addEventListener("click", startLiveVoice);
   window.addEventListener("pagehide", stopLiveVoice);
@@ -3275,7 +3306,7 @@ ${celebrationCss}
     var micB = el("button", "mob-sphere-btn", "🎤");
     micB.type = "button";
     micB.setAttribute("aria-label", "Canlı sesle anlat");
-    micB.title = "OpenAI Canlı Ses ile anlat";
+    micB.title = "Gemini 4 Live ile sesli anlat";
     micB.addEventListener("click", function(){
       if (agentOs && typeof agentOs.openAppKey === "function") agentOs.openAppKey("asistan");
       if (typeof startLiveVoice === "function") startLiveVoice();
