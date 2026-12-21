@@ -2186,4 +2186,42 @@ body:has(.ag-disc-modal-bg, .ag-award-modal-bg, dialog[open], [role="dialog"][ar
       gap: 2px !important;
     }
   }
+  /* ==================== v9.60.1 — Prompt Oti arama düğmesi: yazısız, taşmasız ==================== */
+  /* Bağlanırken yalnız telefon ikonu ve düğmenin içinde kalan hafif bir nabız halkası görünür. */
+  :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot.is-ringing {
+    width: 36px !important;
+    min-width: 36px !important;
+    height: 36px !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    overflow: hidden;
+    background: rgba(94, 234, 212, 0.18) !important;
+    border-color: rgba(94, 234, 212, 0.55) !important;
+    box-shadow: 0 0 0 0 rgba(94, 234, 212, 0.45) !important;
+  }
+  :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot.is-ringing svg {
+    color: #5eead4 !important;
+    stroke: #5eead4 !important;
+  }
+  :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot.is-ringing :is(.gm-live-dot-label, .gm-live-dot-orb) {
+    display: none !important;
+  }
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot.is-ringing {
+    background: #0f766e !important;
+    border-color: #0f766e !important;
+  }
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot.is-ringing svg {
+    color: #ffffff !important;
+    stroke: #ffffff !important;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot.is-ringing {
+      animation: gmPromptCallRing 1.4s ease-out infinite !important;
+    }
+  }
+  @keyframes gmPromptCallRing {
+    0% { box-shadow: 0 0 0 0 rgba(94, 234, 212, 0.45); }
+    70% { box-shadow: 0 0 0 6px rgba(94, 234, 212, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(94, 234, 212, 0); }
+  }
 }

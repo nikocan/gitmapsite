@@ -109,7 +109,7 @@
 <link rel="stylesheet" href="spectrum/serene-studio.css?v=9.52.21">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.52.18">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.52.9">
-<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.58.1">
+<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.60.1">
 <link rel="stylesheet" href="spectrum/mobile-chatgpt-shell.css?v=9.52.1">
 </head>
 <body>
@@ -174,7 +174,7 @@
 <script src="spectrum/oti-build-guide.js?v=9.51.0"></script>
 <script src="spectrum/editorial-showcase.js?v=9.51.0"></script>
 <script src="spectrum/gitmapp-store-page.js?v=9.52.0"></script>
-<script src="spectrum/dot.js?v=9.59.1"></script>
+<script src="spectrum/dot.js?v=9.60.1"></script>
 <script src="spectrum/agent-mcp-actions.js?v=9.37.0"></script>
 <script src="spectrum/antigravity-flow.js?v=9.52.15"></script>
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
@@ -355,8 +355,12 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.60.0";
+const VERSION="9.60.1";
 const CHANGELOG=[
+ {v:"9.60.1",date:"2026-12-21",items:[
+  "Prompt alanındaki Oti arama düğmesi düzeltildi (spectrum/seven-tools.js, spectrum/oti-workspace.css): bağlanırken düğmenin içine “Aranıyor…” yazısı ve büyük halka eklenip düğmeden taşıyordu. Artık yalnız telefon ikonu ve düğmenin içinde kalan hafif bir nabız halkası görünüyor; aramayı iptal etmek için aynı düğmeye dokunulur.",
+  "Oti görüşmesi sırasında kullanılamayan dikte mikrofonu artık soluk biçimde durmuyor, gizleniyor. Yüzen görüşme bildiriminde “Oti aranıyor” yerine “Bağlanıyor” yazıyor."
+ ]},
  {v:"9.60.0",date:"2026-12-21",items:[
   "Sunucu Bağla eklendi (Yayın Merkezi › Hosting & VPS; server/server-connect.mjs, spectrum/server-connect.js): Gitmapp sunucuna SSH ile bağlanıp Docker, otomatik SSL (Caddy), Node.js 22 ve yayın ajanını kendisi kurar, ajanı doğrular ve yayın ayarlarına kaydeder. Artık kurulum betiğini elle çalıştırıp sır kopyalamak gerekmiyor.",
   "Hostinger API anahtarı bağlıysa VPS'ler listelenir ve Gitmapp erişim anahtarı Hostinger üzerinden VPS'e otomatik eklenir. Başka sunucularda tek satırlık anahtar komutu bir kez çalıştırılır; şifre Gitmapp'e gitmez, özel anahtar şifreli saklanır, sunucu kimliği ilk bağlantıda kaydedilip sonraki bağlantılarda denetlenir.",
@@ -2398,7 +2402,7 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=9.52.21"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.58.1"></script>
+<script src="spectrum/seven-tools.js?v=9.60.1"></script>
 <script src="spectrum/studio-delivery.js?v=9.52.13"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
