@@ -109,7 +109,7 @@
 <link rel="stylesheet" href="spectrum/serene-studio.css?v=9.52.21">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.52.18">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.52.9">
-<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.58.1">
+<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.62.1">
 <link rel="stylesheet" href="spectrum/mobile-chatgpt-shell.css?v=9.52.1">
 <link rel="stylesheet" href="spectrum/studio-focus.css?v=9.61.0">
 </head>
@@ -175,7 +175,7 @@
 <script src="spectrum/oti-build-guide.js?v=9.51.0"></script>
 <script src="spectrum/editorial-showcase.js?v=9.51.0"></script>
 <script src="spectrum/gitmapp-store-page.js?v=9.52.0"></script>
-<script src="spectrum/dot.js?v=9.61.0"></script>
+<script src="spectrum/dot.js?v=9.62.1"></script>
 <script src="spectrum/agent-mcp-actions.js?v=9.37.0"></script>
 <script src="spectrum/antigravity-flow.js?v=9.61.0"></script>
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
@@ -358,8 +358,12 @@ const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.Admin
 // Sol alt çalışma ortamı etiketi: proje kimliği (app:xxx) yerine proje adı, depo için kısa ad gösterilir (K10).
 const envPillLabel=(repo,apps)=>{const r=String(repo||"");if(!r)return "Gitmapp Bulut · Hazır";if(r.startsWith("app:")){const id=r.slice(4);const hit=(Array.isArray(apps)?apps:(apps?.items||[])).find(a=>a.id===id);return hit?.title?"Gitmapp Bulut · "+hit.title:"Gitmapp Bulut · Proje"}return r.split("/").pop()};
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.62.0";
+const VERSION="9.62.1";
 const CHANGELOG=[
+ {v:"9.62.1",date:"2026-12-21",items:[
+  "Prompt alanındaki Oti arama düğmesi düzeltildi (spectrum/seven-tools.js, spectrum/oti-workspace.css): bağlanırken düğmenin içine “Aranıyor…” yazısı ve büyük halka eklenip düğmeden taşıyordu. Artık yalnız telefon ikonu ve düğmenin içinde kalan hafif bir nabız halkası görünüyor; aramayı iptal etmek için aynı düğmeye dokunulur.",
+  "Oti görüşmesi sırasında kullanılamayan dikte mikrofonu artık soluk biçimde durmuyor, gizleniyor. Yüzen görüşme bildiriminde “Oti aranıyor” yerine “Bağlanıyor” yazıyor."
+ ]},
  {v:"9.62.0",date:"2026-12-21",items:[
   "Stüdyo artık tek sayfalık vitrin üretmiyor (server/delivery-shape.mjs): plan, yapılacaklar ve üretim istemlerindeki 'tek dosyalık HTML' yönlendirmesi kaldırıldı. Ürünler en az 4 ayrı sayfalı (site için 3) gerçek uygulama olarak kuruluyor: menü bağlantıları aynı sayfada kaydırma yerine gerçek sayfa rotası (#/musteriler gibi), geri tuşu ve doğrudan bağlantı çalışıyor, kayıt detay sayfası ve giriş korumalı ayrı yönetim sayfası var.",
   "Backend zorunlu: veriler GitmappDB koleksiyonlarına yazılıyor, ilk açılış kayıtları da backend'e ekleniyor; localStorage yalnız bağlantı koptuğunda yedek. Plan artık 'yerel kayıt sistemi' adımı yazmıyor, sayfaları ve veri modelini (koleksiyonlar) açıkça listeliyor.",
@@ -2418,7 +2422,7 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=9.61.0"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.62.0"></script>
+<script src="spectrum/seven-tools.js?v=9.62.1"></script>
 <script src="spectrum/studio-delivery.js?v=9.52.13"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>

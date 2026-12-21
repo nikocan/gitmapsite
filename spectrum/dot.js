@@ -5095,14 +5095,14 @@
         const showMiniOrb = isRingingLive || callActive || workingNow || badgeCount > 0;
         if (!showMiniOrb) return html`<${React.Fragment}>${outputAudio}<//>`;
         return html`<${React.Fragment}>${outputAudio}<div class="gm-dot-orb-wrap gm-aurora-orb-wrap" data-oti-working=${workingNow} data-oti-live=${callActive ? "true" : "false"} data-oti-ringing=${isRingingLive ? "true" : "false"}>
-          ${isRingingLive && html`<div class="gm-dot-mini-call-controls is-ringing" role="status" aria-live="polite" aria-label="Oti aranıyor">
+          ${isRingingLive && html`<div class="gm-dot-mini-call-controls is-ringing" role="status" aria-live="polite" aria-label="Oti’ye bağlanıyor">
             <span class="gm-mini-3d-phone-wrap" aria-hidden="true">
               <span class="gm-mini-3d-ripples"></span>
               <span class="gm-mini-3d-ripples r2"></span>
               <span class="gm-mini-3d-phone"><${CallIcon} kind="phone" size=${15}/></span>
             </span>
             <span class="gm-mini-call-meta">
-              <strong class="gm-shimmer-text">Oti aranıyor…</strong>
+              <strong class="gm-shimmer-text">Bağlanıyor…</strong>
               <small>${greetPreview}</small>
             </span>
             <button type="button" class="gm-dot-mini-act is-end" aria-label="Aramayı iptal et" title="Aramayı iptal et" onClick=${() => stopVoice()}><${CallIcon} kind="end" size=${15}/></button>
@@ -5114,12 +5114,12 @@
             <button type="button" class=${"gm-dot-mini-act" + (muted ? " is-muted" : "")} aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu sessize al"} title=${muted ? "Mikrofonu aç (M)" : "Mikrofonu sessize al (M)"} onClick=${toggleCallMic}><${CallIcon} kind=${muted ? "mic-off" : "mic"} size=${15}/></button>
             <button type="button" class="gm-dot-mini-act is-end" aria-label="Görüşmeyi bitir" title="Görüşmeyi bitir" onClick=${() => stopVoice()}><${CallIcon} kind="end" size=${15}/></button>
           </div>`}
-          <button type="button" class="gm-dot-mini-orb gm-aurora-mini" data-mood=${isRingingLive ? "connecting" : mood} data-voice-provider=${orbProvider || undefined} data-voice-fallback=${voiceFallback ? voiceFallback.from + "->" + voiceFallback.to : undefined} aria-label=${`${assistantName} · ${isRingingLive ? "Aranıyor" : phaseLabel}${callActive && !muted ? " · Mikrofon açık" : ""}${voiceFallback ? " · Yedek motor: " + VOICE_PROVIDERS[voiceFallback.to] : ""}`} title=${`${assistantName} · ${isRingingLive ? "Aranıyor" : phaseLabel}${voiceFallback ? " · Yedek motor: " + VOICE_PROVIDERS[voiceFallback.to] : ""}`}
+          <button type="button" class="gm-dot-mini-orb gm-aurora-mini" data-mood=${isRingingLive ? "connecting" : mood} data-voice-provider=${orbProvider || undefined} data-voice-fallback=${voiceFallback ? voiceFallback.from + "->" + voiceFallback.to : undefined} aria-label=${`${assistantName} · ${isRingingLive ? "Bağlanıyor" : phaseLabel}${callActive && !muted ? " · Mikrofon açık" : ""}${voiceFallback ? " · Yedek motor: " + VOICE_PROVIDERS[voiceFallback.to] : ""}`} title=${`${assistantName} · ${isRingingLive ? "Bağlanıyor" : phaseLabel}${voiceFallback ? " · Yedek motor: " + VOICE_PROVIDERS[voiceFallback.to] : ""}`}
             style=${!isNarrowMob && orbPos?{top:"auto",right:"min("+orbPos.right+"px,calc(100% - 64px))",bottom:"min("+orbPos.bottom+"px,calc(var(--app-h) - 64px))"}:undefined}
             onPointerDown=${onOrbPointerDown}
             onClick=${() => { if (orbDragRef.current) { orbDragRef.current = false; return; } if (isRingingLive || callActive) stopVoice(); else handleMicClick(); }}>
             ${voiceFallback && html`<span class="gm-mini-switch-dot" aria-hidden="true"></span>`}
-            <${Orb} state=${isRingingLive ? "connecting" : mood} level=${orbLevel} size=${isNarrowMob?40:52} provider=${orbProvider} fallback=${orbFallback} switchSeq=${orbSwitchSeq}/><span class="gm-dot-mini-label">${isRingingLive ? "Aranıyor…" : callActive ? formatCallTime(callElapsed) + " · " + phaseLabel : phase}</span>
+            <${Orb} state=${isRingingLive ? "connecting" : mood} level=${orbLevel} size=${isNarrowMob?40:52} provider=${orbProvider} fallback=${orbFallback} switchSeq=${orbSwitchSeq}/><span class="gm-dot-mini-label">${isRingingLive ? "Bağlanıyor…" : callActive ? formatCallTime(callElapsed) + " · " + phaseLabel : phase}</span>
             ${badgeCount > 0 && html`<span class="gm-dot-mini-badge">${badgeCount}</span>`}
           </button>
         </div><//>`;
@@ -5386,13 +5386,13 @@
               <div class="gm-call-3d-screen">
                 <span class="gm-call-3d-kicker">Sesli Arama</span>
                 <${Orb} state="starting" level=${0.55} size=${112} provider=${orbProvider} fallback=${orbFallback} switchSeq=${orbSwitchSeq}/>
-                <strong class="gm-call-3d-title gm-shimmer-text">Oti aranıyor…</strong>
+                <strong class="gm-call-3d-title gm-shimmer-text">Oti’ye bağlanıyor…</strong>
                 <small class="gm-call-3d-sub">${greetPreview}</small>
               </div>
             </div>
           </div>` : html`<${Orb} state=${mood} level=${orbLevel} size=${168} provider=${orbProvider} fallback=${orbFallback} switchSeq=${orbSwitchSeq}/>`}
           <div class="gm-aurora-status-row">
-            <h3 class=${"gm-aurora-status" + (isRingingView ? " gm-shimmer-text" : "")} role="status">${isRingingView ? "Aranıyor…" : phaseLabel}</h3>
+            <h3 class=${"gm-aurora-status" + (isRingingView ? " gm-shimmer-text" : "")} role="status">${isRingingView ? "Bağlanıyor…" : phaseLabel}</h3>
             ${callActive && html`<time class="gm-aurora-timer" aria-label="Görüşme süresi">${formatCallTime(callElapsed)}</time>`}
           </div>
           ${voiceFallback && html`<div class=${"gm-voice-switch-badge" + (voiceFallback.fresh ? " is-fresh" : "")} role="status" title=${`${VOICE_PROVIDERS[voiceFallback.from]} bağlanamadı; otomatik olarak ${VOICE_PROVIDERS[voiceFallback.to]} motoruna geçildi`}>
