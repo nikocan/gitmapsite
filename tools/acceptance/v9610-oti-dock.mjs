@@ -26,7 +26,8 @@ const open = async (vp) => {
   const pg = await ctx.newPage(); const errs = []; pg.on("pageerror", e => errs.push(e.message.slice(0, 160)));
   await pg.addInitScript(([t, id]) => {
     localStorage.setItem("gms_tok", JSON.stringify(t)); localStorage.setItem("gms_seenVer", JSON.stringify("999"));
-    if (!localStorage.getItem("gms_otiDock")) localStorage.setItem("gms_sessions:" + id, JSON.stringify([
+    if (!localStorage.getItem("gms_otiDock")) localStorage.setItem("gms_otiDock", JSON.stringify({ open: false }));
+    if (!localStorage.getItem("gms_sessions:" + id)) localStorage.setItem("gms_sessions:" + id, JSON.stringify([
       { key: "s-kozmetik", kind: "dev", projectName: "Kozmetik Üretim ERP", name: "Kozmetik üretimi", prompt: "kozmetik üretimi hammadde stok parti takibi", status: "running", git: { source: "gitmapp", name: "oti/kozmetik-uretim-erp-in5i" }, at: Date.now() - 60000, u: Date.now() },
       { key: "s-koz-2", kind: "dev", projectName: "Kozmetik Üretim ERP", name: "Kozmetik üretimi yapıyorum", status: "done", at: Date.now() - 120000, u: Date.now() - 120000 },
       { key: "s-koz-3", kind: "dev", projectName: "Kozmetik Üretim ERP", name: "Kozmetik üretimi yapıyorum", status: "done", at: Date.now() - 180000, u: Date.now() - 180000 },
@@ -41,7 +42,7 @@ const open = async (vp) => {
 
 { // Masaüstü
   const [ctx, pg, errs] = await open({ width: 1440, height: 900 });
-  ok(await pg.locator(".gm-top-tabs").count() === 0, "1440 üstte Sohbet/Geliştir sekmesi yok (tek akış)");
+  ok(await pg.locator(".gm-top-tab").count() === 0, "1440 üstte Sohbet/Geliştir sekmesi yok (tek akış)");
   ok(await pg.locator(".sv3-mod-ico svg.gm-icon").count() >= 8 && await pg.locator(".gm-app-icon").count() === 0, "1440 sol menü sade simgelerle (renkli zemin + ince çizgi)");
   await pg.screenshot({ path: SHOTS + "/1440-sidebar.png", clip: { x: 0, y: 0, width: 360, height: 900 } });
   ok(await pg.locator(".od-fab").count() === 0, "1440 üst çubukta Oti küresi varken ikinci bir küre çıkmıyor");
@@ -78,9 +79,8 @@ const open = async (vp) => {
 }
 { // Telefon
   const [ctx, pg, errs] = await open({ width: 390, height: 844 });
-  const mobileOrb = pg.locator(".gm-dot-trigger:visible, .od-fab:visible").first();
-  ok(await mobileOrb.count() === 1, "390 Oti'ye tek giriş noktası görünür");
-  await mobileOrb.click(); await pg.waitForTimeout(700);
+  ok(await pg.locator(".od-fab:visible").count() === 0, "390 yüzen küre istem kutusunun üstüne binmiyor");
+  await pg.evaluate(() => dispatchEvent(new CustomEvent("gm:oti-dock", { detail: { open: true } }))); await pg.waitForTimeout(700);
   ok(/is-sheet/.test(await pg.locator(".od-panel").getAttribute("class")), "390 Oti alttan açılan sayfa olarak açıldı");
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "390 yatay taşma yok");
   const sendBox = await pg.locator(".od-send").boundingBox();

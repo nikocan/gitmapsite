@@ -80,8 +80,8 @@ test("v9.64.0 statik sözleşme: prompt düğmesi, Keşfet/Anasayfa vitrini, Oti
   assert.match(dockCss, /\.od-panel\{[^}]*z-index:95/);
 
   // 4) index.html & dot.js entegrasyon
-  assert.match(html, /const VERSION="9\.64\.0";/);
-  assert.match(html, /\{v:"9\.64\.0",date:"2026-12-21",items:\[/);
+  assert.match(html, /const VERSION="9\.65\.0";/);
+  assert.match(html, /\{v:"9\.65\.0",date:"2026-12-21",items:\[/);
   assert.doesNotMatch(html, /setTimeout\(\(\)=>dispatchEvent\(new CustomEvent\("gm:live-action",\{detail:\{action:"minimize-panel"\}\}\),900\)\)/);
   assert.match(html, /onCall=\$\{\(\)=>\{window\.GitmappDotAudio\?\.unlock\?\.\(\);openDot\("call",null,\{inlineCall:true,autoVoice:true\}\)\}\}/);
   assert.match(html, /if\(window\.GitmappOtiDock&&mode!=="admin"\)\{if\(!workspaceReady\)\{window\.__gmPendingOtiDock=!window\.__gmPendingOtiDock;return\}dispatchEvent\(new CustomEvent\("gm:oti-dock",\{detail:\{\}\}\)\);return\}/);

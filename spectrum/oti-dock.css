@@ -164,3 +164,23 @@ html[data-theme="light"]{
 .thread-dupe-toggle:focus-visible{outline:0;background:rgba(255,79,139,.28);box-shadow:0 0 12px rgba(255,79,139,.35)}
 .thread-dupe{padding-left:14px;opacity:.86;animation:od-msg .25s var(--od-ease) both}
 @media (prefers-reduced-motion:reduce){.od-voice,.od-voice-wave i,.thread-dupe{animation:none!important}}
+
+/* --- Açık uygulamada yeni sürüm bildirimi (her ekranda, sade) --- */
+.gm-upd-pill{position:fixed;z-index:80;left:50%;bottom:calc(16px + var(--safe-b,0px));transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;border-radius:999px;
+  background:rgba(24,16,26,.88);color:#f6eef4;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 14px 40px rgba(10,0,18,.45);font:500 13px/1.3 system-ui,sans-serif;animation:od-msg .4s var(--od-ease) both}
+.gm-upd-pill button{min-height:36px;border:0;border-radius:999px;padding:0 14px;background:linear-gradient(135deg,var(--od-accent),var(--od-accent-2));color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer}
+.gm-upd-pill .gm-upd-x{min-width:36px;padding:0;background:transparent;color:#c6b6c2;display:grid;place-items:center}
+.gm-upd-pill button:focus-visible{outline:0;box-shadow:0 0 14px rgba(255,79,139,.5)}
+html[data-theme="light"] .gm-upd-pill{background:rgba(255,250,252,.92);color:#241621}
+
+/* --- Oti sağa yapışıkken içerik ona yer açar (üst üste binme yok) --- */
+html[data-oti-dock="right"] #root .app.work-shell{padding-right:calc(var(--od-w,384px) + 24px);transition:padding-right .45s var(--od-ease)}
+html[data-oti-dock="right"] .od-panel.is-right:not(.is-expanded){top:68px!important;height:calc(var(--app-h,100dvh) - 80px);max-height:none}
+@media (prefers-reduced-motion:reduce){html[data-oti-dock="right"] #root .app.work-shell{transition:none}}
+/* Üst çubuk: sekmeler kalkınca orta sütun boş kalır, sağ grup sola kaymaz */
+.work-bar .gm-top-spacer{display:block;min-width:0;pointer-events:none}
+.work-bar .gm-wb-left{min-width:0;overflow:hidden}
+/* Telefonda yüzen küre istem kutusunun gönder/arama düğmesinin üstüne biniyordu: telefonda Oti'ye menüdeki "Sohbet (Oti)" ile girilir */
+@media (max-width:640px){.od-fab{display:none!important}}
+/* Genel textarea kuralları katmanlarda !important ile geliyor; Oti yazma alanı sade kalsın diye en güçlü katmanda sıfırlanır */
+@layer tokens{.od-panel .od-composer textarea{background:transparent!important;border:0!important;box-shadow:none!important;outline:0!important;border-radius:0!important;padding:7px 0!important;min-height:24px!important}}

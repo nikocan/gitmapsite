@@ -54,7 +54,7 @@
 <link rel="stylesheet" href="spectrum/home.css?v=9.50.7">
 <link rel="stylesheet" href="spectrum/sidebar.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/workspace.css?v=9.43.1">
-<link rel="stylesheet" href="catalog/prompt-composer.css?v=9.64.0">
+<link rel="stylesheet" href="catalog/prompt-composer.css?v=9.65.0">
 <link rel="stylesheet" href="next-design/studio.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=9.50.13">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=9.52.18">
@@ -67,7 +67,7 @@
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/touch-gestures.css?v=9.50.11">
 <link rel="stylesheet" href="spectrum/element-tools.css?v=9.52.9">
-<link rel="stylesheet" href="spectrum/antigravity-flow.css?v=9.64.0">
+<link rel="stylesheet" href="spectrum/antigravity-flow.css?v=9.65.0">
 <link rel="stylesheet" href="spectrum/studio-flow-stage.css?v=9.50.0">
 <link rel="stylesheet" href="spectrum/gemini-harmony.css?v=7.5.0">
 <link rel="stylesheet" href="spectrum/antigravity-workbench.css?v=9.52.9">
@@ -106,12 +106,12 @@
 <link rel="stylesheet" href="spectrum/unified.css?v=9.50.11">
 <link rel="stylesheet" href="spectrum/gitmapp-sahne.css?v=9.22.0">
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.50.10">
-<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.64.0">
+<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.65.0">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.52.18">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.62.1">
-<link rel="stylesheet" href="spectrum/oti-dock.css?v=9.64.0">
-<link rel="stylesheet" href="spectrum/mobile-chatgpt-shell.css?v=9.64.0">
+<link rel="stylesheet" href="spectrum/oti-dock.css?v=9.65.0">
+<link rel="stylesheet" href="spectrum/mobile-chatgpt-shell.css?v=9.65.0">
 <link rel="stylesheet" href="spectrum/studio-focus.css?v=9.61.0">
 </head>
 <body>
@@ -166,7 +166,7 @@
 <script src="spectrum/work-panel.js?v=9.24.0"></script>
 <script src="spectrum/oti-flow.js?v=9.36.0"></script>
 <script src="spectrum/studio-web-intent.js?v=9.52.18"></script>
-<script src="spectrum/right-web-panel.js?v=9.52.21"></script>
+<script src="spectrum/right-web-panel.js?v=9.64.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=9.27.0"></script>
 <script src="spectrum/multi-repo.js?v=9.61.0"></script>
 <script src="spectrum/studio-controls.js?v=8.5.1"></script>
@@ -175,8 +175,8 @@
 <script src="spectrum/dot-guardian.js?v=9.61.0"></script>
 <script src="spectrum/oti-build-guide.js?v=9.51.0"></script>
 <script src="spectrum/editorial-showcase.js?v=9.51.0"></script>
-<script src="spectrum/gitmapp-store-page.js?v=9.64.0"></script>
-<script src="spectrum/dot.js?v=9.64.0"></script>
+<script src="spectrum/gitmapp-store-page.js?v=9.65.0"></script>
+<script src="spectrum/dot.js?v=9.65.0"></script>
 <script src="spectrum/agent-mcp-actions.js?v=9.37.0"></script>
 <script src="spectrum/antigravity-flow.js?v=9.61.0"></script>
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
@@ -202,7 +202,7 @@
 <script src="spectrum/welcome-auth.js?v=9.34.0"></script>
 <script src="spectrum/studio-flow-stage.js?v=9.25.0"></script>
 <script src="spectrum/antigravity-workbench.js?v=9.63.0"></script>
-<script src="spectrum/oti-dock.js?v=9.64.0"></script>
+<script src="spectrum/oti-dock.js?v=9.65.0"></script>
 <script src="spectrum/project-workspace.js?v=9.52.24"></script>
 <script src="spectrum/antigravity-chrome.js?v=9.63.0"></script>
 <script src="spectrum/top-menu-drawer.js?v=9.59.1"></script>
@@ -361,13 +361,21 @@ const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.Admin
 // Sol alt çalışma ortamı etiketi: proje kimliği (app:xxx) yerine proje adı, depo için kısa ad gösterilir (K10).
 const envPillLabel=(repo,apps)=>{const r=String(repo||"");if(!r)return "Gitmapp Bulut · Hazır";if(r.startsWith("app:")){const id=r.slice(4);const hit=(Array.isArray(apps)?apps:(apps?.items||[])).find(a=>a.id===id);return hit?.title?"Gitmapp Bulut · "+hit.title:"Gitmapp Bulut · Proje"}return r.split("/").pop()};
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.64.0";
+const VERSION="9.65.0";
 const CHANGELOG=[
- {v:"9.64.0",date:"2026-12-21",items:[
-  "Prompt gönder/durdur düğmesi yenilendi: Safari/iPad'de simgeyi bölen pasta dilimi halkası kaldırıldı; yerine uygulama yüzeyi ve vurgu rengiyle uyumlu zarif yuvarlak düğme ve ince döner halka getirildi.",
-  "Keşfet sadeleştirildi ve anasayfa zenginleştirildi: Keşfet'teki resimsiz 'Sana özel fikirler' bölümü Otomasyon sayfasına taşındı; Keşfet doğrudan tanıtım filmi ve görsel vitrinle açılır. Anasayfada prompt alanının altına tanıtım filmi ve öne çıkan vitrin bölümleri eklendi.",
+ {v:"9.65.0",date:"2026-12-21",items:[
+  "Prompt gönder/durdur düğmesi yenilendi: Safari/iPad'de simgeyi bölen pasta dilimi halkası ve çift mavi-pembe halka kaldırıldı; yerine uygulama yüzeyi ve vurgu rengiyle uyumlu zarif yuvarlak düğme ve ince döner halka getirildi.",
+  "Keşfet sadeleştirildi ve anasayfa zenginleştirildi: Keşfet'teki resimsiz 'Sana özel fikirler' bölümü Otomasyon sayfasına taşındı; Keşfet doğrudan tanıtım filmi ve görsel vitrinle açılır. Anasayfada prompt alanının altına tanıtım filmi ve öne çıkan vitrin bölümleri eklendi; tanıtım videosu yalnız ekranda göründüğünde oynatılır.",
   "Oti yan penceresi düzeltildi: büyüt düğmesi artık boş sohbet açmak yerine aynı sohbeti ve tüm mesajları yerinde genişletir. Mesajlardaki kalın/kod/liste biçimlendirmesi düzgün görünür, yinelenen tamamlanma notları ve ikinci yüzen küre kaldırıldı.",
   "Kesintisiz Oti açma/kapama ve sesli görüşme: üst çubuktaki Oti küresi görüşme sürerken bile görüşmeyi kesmeden pencereyi açıp kapatır; sesli konuşma satırları Oti penceresine aktarılır ve sayfa/menü geçişlerinde ses korunur."
+ ]},
+ {v:"9.64.0",date:"2026-12-21",items:[
+  "Oti yan sohbet artık masaüstünde ilk açılışta sağda açık gelir ve çalışma alanı ona yer açar: Oti önizlemenin, istem kutusunun ya da üst çubuğun üstüne binmez. Kapatırsan tercihin hatırlanır.",
+  "Sağ tarafta tek yuva: Oti ile Teknik Alan / Web Yakalama paneli aynı anda açılmaz; birini açınca diğeri kapanır. Önizleme açıkken dar ekranda Oti küreye iner, önizleme kapanınca geri gelir. Sağ paneldeki ayrı 'Yan sohbet' sekmesi kaldırıldı, yan sohbet Oti'dir.",
+  "İstem kutusunun üstündeki sesli görüşme çubuğu kaldırıldı: sesli görüşme yalnız Oti penceresinde görünür (canlı dalga, süre, mikrofon, ses, bitir).",
+  "Düzeltme: Sohbet/Geliştir sekmeleri kalkınca üst çubuktaki Oti küresi proje adının üstüne biniyordu; sağ grup yeniden sağa hizalandı.",
+  "Düzeltme: telefonda yüzen Oti küresi istem kutusunun gönder ve arama düğmelerinin üstüne biniyordu; telefonda Oti'ye menüdeki 'Sohbet (Oti)' ile girilir.",
+  "Açık duran uygulamada yeni sürüm yayınlanınca her ekranda altta küçük 'Yeni sürüm hazır · Yenile' bildirimi çıkar; açık çalışma kaydedilmeden yenilenmez. (Masaüstü uygulamasında eski görünümün kalmasının nedeni buydu.)"
  ]},
  {v:"9.63.0",date:"2026-12-21",items:[
   "Oti'yi tam ekranda aç: Oti yan penceresindeki genişlet düğmesi sohbeti tam sayfa açar; telefonda alt menüdeki 'Sohbet (Oti)' doğrudan tam sayfa sohbete gider. Oturum yüklenirken üst küreye basarsan tıklama kaybolmaz, hazır olunca Oti penceresi açılır.",
@@ -2450,9 +2458,9 @@ function deployProfile(repo,pkg){
 <script src="spectrum/studio-delivery.js?v=9.52.13"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
-<script src="spectrum/seven-studio.js?v=9.63.0"></script>
+<script src="spectrum/seven-studio.js?v=9.64.0"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.7"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.64.0"></script>
+<script src="spectrum/seven-pages.js?v=9.65.0"></script>
 <script>
 const getPublishCenterMod=()=>_lazyMods.publishCenter||(_lazyMods.publishCenter=window.GitmappPublishCenter?window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog}):null);
 const PublishCenter=lazyView("publish-center",()=>getPublishCenterMod()?.PublishCenter,"Yayın Merkezi yükleniyor…");
@@ -4242,7 +4250,7 @@ ${(mobile||compact||!!navQuery.trim())&&html`<button class="thread-create" type=
     ${!adminBar&&html`<${MultiRepoTopBarPill} auth=${auth} myApps=${myApps} api=${api} multiRepoState=${multiRepoState} activeBranch=${workspaceContext?.branch||startEnv.branch||""} activeWorkTitle=${referenceHome?(startEnv.repo?"":"Yeni çalışma"):(workspaceContext?.title||chats?.project?.title||"")} onSelectActiveRepo=${info=>{setStartEnv({repo:info.repo||info.full_name||"",defaultBranch:info.defaultBranch||info.default_branch||"main",branch:info.branch||info.defaultBranch||"main"})}} onConnectGithub=${()=>setGhTok(true)}/>`}
     ${!adminBar&&view==="ana"&&!cp&&html`<${SevenTheme} appearance=${appearance}/>`}
    </div>
-   ${barTabs.length>0&&html`<nav class="gm-top-tabs" role="tablist" aria-label="Ana görünüm">${barTabs.map(tab=>html`<button key=${tab.id} type="button" role="tab" data-mode=${tab.id} aria-label=${tab.label} title=${tab.label} aria-selected=${tab.active} class=${"gm-top-tab"+(tab.active?" is-active":"")} onClick=${tab.onClick}>${tab.icon&&html`<${Icon} n=${tab.icon} s=${18}/>`}<span>${tab.label}</span></button>`)}</nav>`}
+   ${barTabs.length===0&&html`<span class="gm-top-tabs gm-top-spacer" aria-hidden="true"></span>`}${barTabs.length>0&&html`<nav class="gm-top-tabs" role="tablist" aria-label="Ana görünüm">${barTabs.map(tab=>html`<button key=${tab.id} type="button" role="tab" data-mode=${tab.id} aria-label=${tab.label} title=${tab.label} aria-selected=${tab.active} class=${"gm-top-tab"+(tab.active?" is-active":"")} onClick=${tab.onClick}>${tab.icon&&html`<${Icon} n=${tab.icon} s=${18}/>`}<span>${tab.label}</span></button>`)}</nav>`}
    <div class="gm-wb-right">
     ${adminBar&&html`<${SevenTheme} appearance=${appearance}/>`}
     <div id="dot-controls" class="gm-live-assistant-bar" role="group" aria-label="Oti">
@@ -4511,6 +4519,7 @@ ${(mobile||compact||!!navQuery.trim())&&html`<button class="thread-create" type=
 
 
   ${gh&&html`<${GhImport} key=${gh.n} url=${gh.url} auto=${gh.auto} review=${gh.review} close=${()=>setGh(null)} auth=${auth} openAuth=${openAuth} toast=${toast} models=${models} go=${navGo} onStudio=${o=>{if(gh.projectIntent!=null&&!projectActive(gh.projectIntent))return;if(beginProjectChange()===null)return;setCur(null);setCp(false);setIncoming(o);setView("studio")}}/>`}
+  ${newBuild&&view!=="guncel"&&html`<div class="gm-upd-pill" role="status"><${Icon} n="refresh" s=${14}/><span>Yeni sürüm hazır · v${newBuild}</span><button type="button" onClick=${doUpdate}>Yenile</button><button type="button" class="gm-upd-x" aria-label="Güncelleme bildirimini kapat" onClick=${()=>setNewBuild(null)}><${Icon} n="x" s=${13}/></button></div>`}
   ${newBuild&&view==="guncel"&&html`<section class="upd-bar" role="status"><${Icon} n="download" s=${15}/><span>Yeni sürüm hazır: <b>v${newBuild}</b></span><button type="button" class="btn s" onClick=${doUpdate}>Şimdi yenile</button><button type="button" class="ib" aria-label="Güncelleme bilgisini kapat" onClick=${()=>setNewBuild(null)}><${Icon} n="x" s=${14}/></button></section>`}
   ${stOpen&&html`<${SettingsPanel} tab0=${stOpen} auth=${auth} toast=${toast} go=${navGo} health=${health} myApps=${myApps} onOpenFeedback=${()=>{setStOpen(null);setFbOpen(true)}} close=${()=>setStOpen(null)}/>`}
   <${FeedbackDialog} open=${fbOpen} contextView=${cp?"chat":view} appTitle=${chats?.project?.title||startEnv?.repo||""} sessionId=${SID} onClose=${()=>setFbOpen(false)}/>
