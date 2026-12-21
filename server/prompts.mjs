@@ -208,6 +208,10 @@ export function scopeRule(kind) {
     : "\n- KAPSAM: Yalnızca istenen ürünü yap; yukarıda listelenmeyen iletişim düğmesi, form ya da sosyal medya öğesi ekleme.";
 }
 
+export function isThinkingModel(model = "") {
+  return /gpt-?[5-9]|\bo[134](-|$)|gemini-(?:2\.5|[34])|reason|think|r1\b/i.test(String(model || ""));
+}
+
 // Yanıt uzunluğu (max_tokens): yetersiz bütçe yanıtın yarıda kesilmesine, oyun motoru gibi dosyanın sonundaki
 // kodun hiç gelmemesine yol açar. Kullanıcının ayrıntı ayarı tabandır; burada yalnızca yukarı yuvarlanır.
 export function buildBudget(base, { model = "", strong = false, cur = "", patch = false, kind = "app" } = {}) {
@@ -215,9 +219,14 @@ export function buildBudget(base, { model = "", strong = false, cur = "", patch 
   if (patch) n = Math.max(n, 10000);
   else if (cur) n = Math.max(n, strong ? 24000 : 16000, Math.ceil(cur.length / 2.6) + 6000);
   else n = Math.max(n, strong ? 24000 : 16000, kind === "game" && strong ? 26000 : 0);
-  // Akıl yürüten modeller (gpt-5/6+, o-serisi, düşünen modeller) bütçenin bir kısmını görünmeyen düşünmeye harcar
-  if (/gpt-?[5-9]|\bo[134](-|$)|reason|think|r1\b/i.test(model)) n += 8000;
-  return Math.min(n, 40000);
+  // Akıl yürüten modeller (gpt-5/6+, o-serisi, Gemini 2.5/3/4 ve diğer düşünen modeller) bütçenin bir kısmını görünmeyen düşünmeye harcar
+  if (isThinkingModel(model)) n += 12000;
+  const maxCap = /gemini-4-(?:carbon|hydrogen|helium|argon)/i.test(String(model || "")) ? 32000 : 40000;
+  return Math.min(n, maxCap);
+}
+
+export function repairBudget(model = "") {
+  return isThinkingModel(model) ? 20000 : 8000;
 }
 
 // Kullanıcıya göre anlatım: deneyimli → kısa ve teknik; yeni başlayan → sade, nedenli, adım adım.

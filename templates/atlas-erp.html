@@ -1,0 +1,2221 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="light">
+<head>
+<script data-gm-standalone-shim>(function(){
+if(window.GitmappDB&&window.GitmappAuth&&window.GitmappOrg&&window.GitmappFn&&window.GitmappBilling&&window.GitmappStorage&&window.GitmappCron)return;
+var _mem={};
+function sGet(k,fb){try{var v=localStorage.getItem(k);return v?JSON.parse(v):fb}catch(e){return Object.prototype.hasOwnProperty.call(_mem,k)?_mem[k]:fb}}
+function sSet(k,v){_mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+var _cols=sGet("gm_atlas_cols",{});
+var _kv=sGet("gm_atlas_kv",{});
+var _files=sGet("gm_atlas_files",[]);
+var _orgs=sGet("gm_atlas_orgs",[]);
+var _activeOrg=sGet("gm_atlas_active_org",null);
+var _user=sGet("gm_atlas_user",null);
+var _ul=[],_ol=[];
+function emitU(){for(var i=0;i<_ul.length;i++)try{_ul[i](_user)}catch(e){}}
+function emitO(){for(var i=0;i<_ol.length;i++)try{_ol[i](_activeOrg)}catch(e){}}
+if(!window.GitmappAuth){
+ window.GitmappAuth={
+  mode:"standalone",
+  token:function(){return _user?"standalone_tok":null},
+  async register(i){i=i||{};_user={id:"u_"+Date.now(),email:String(i.email||"demo@atlaserp.local"),name:String(i.name||"ERP Yöneticisi"),role:"owner",meta:i.meta||{}};sSet("gm_atlas_user",_user);emitU();return {token:"standalone_tok",user:_user}},
+  async login(i){i=i||{};_user={id:"u_demo",email:String(i.email||"demo@atlaserp.local"),name:String(i.name||"ERP Yöneticisi"),role:"owner",meta:{}};sSet("gm_atlas_user",_user);emitU();return {token:"standalone_tok",user:_user}},
+  async me(){return _user},
+  async updateProfile(p){if(_user&&p&&typeof p==="object"){Object.assign(_user,p);sSet("gm_atlas_user",_user)}return _user},
+  async changePassword(){return {ok:true,token:"standalone_tok",user:_user}},
+  async requestPasswordReset(){return {ok:true,expiresInSec:900,previewCode:"DEMO2026"}},
+  async confirmPasswordReset(){return {ok:true,token:"standalone_tok",user:_user}},
+  async logout(){_user=null;sSet("gm_atlas_user",null);emitU();return true},
+  onChange:function(fn){if(typeof fn==="function")_ul.push(fn);return function(){_ul=_ul.filter(function(x){return x!==fn})}}
+ };
+}
+if(!window.GitmappOrg){
+ window.GitmappOrg={
+  mode:"standalone",
+  active:function(){return _activeOrg},
+  setActive:function(id){_activeOrg=id||null;sSet("gm_atlas_active_org",_activeOrg);emitO();return _activeOrg},
+  async switchTo(id){_activeOrg=id||null;sSet("gm_atlas_active_org",_activeOrg);emitO();return _activeOrg},
+  async list(){return _orgs.slice()},
+  async create(i){i=i||{};var o={id:"org_"+Date.now().toString(36),name:String(i.name||"Yeni Şirket"),slug:String(i.slug||"sirket"),plan:"pro",role:"owner",memberCount:1};_orgs.unshift(o);_activeOrg=o.id;sSet("gm_atlas_orgs",_orgs);sSet("gm_atlas_active_org",_activeOrg);emitO();return {org:o,membership:{orgId:o.id,role:"owner"}}},
+  async members(){return []},
+  async invite(oid,i){i=i||{};return {invite:{code:"inv_"+Math.random().toString(36).slice(2,10),orgId:oid||_activeOrg,email:i.email||null,role:i.role||"member"}}},
+  async invites(){return []},
+  async revokeInvite(){return {ok:true,deleted:true}},
+  async acceptInvite(){return {org:_orgs[0]||null,membership:{role:"member"}}},
+  async updateMemberRole(oid,uid,r){return {ok:true,membership:{orgId:oid||_activeOrg,userId:uid,role:r}}},
+  async removeMember(){return {ok:true,removed:true}},
+  onChange:function(fn){if(typeof fn==="function")_ol.push(fn);return function(){_ol=_ol.filter(function(x){return x!==fn})}}
+ };
+}
+if(!window.GitmappFn){
+ window.GitmappFn={
+  mode:"standalone",
+  url:function(n){return "/_fn/"+encodeURIComponent(String(n||""))},
+  async call(name,body){return {ok:true,simulated:true,route:String(name||""),calculatedAt:new Date().toISOString(),data:body||null}}
+ };
+}
+if(!window.GitmappBilling){
+ window.GitmappBilling={
+  mode:"standalone",
+  async plans(){return [
+   {code:"free",name:"Başlangıç",priceCents:0,currency:"TRY",interval:"month",maxMembers:3,maxRecords:200,maxFnCallsDay:100,features:["Stok & Cari","Temel Fatura"]},
+   {code:"pro",name:"Kurumsal Pro",priceCents:149000,currency:"TRY",interval:"month",maxMembers:25,maxRecords:20000,maxFnCallsDay:5000,features:["Çoklu Şirket","Belge Depo","Cron"]}
+  ]},
+  async status(orgId){return {hasPlans:true,orgId:orgId||_activeOrg,planCode:"pro",usage:{members:3,records:12,fnCallsDay:14},limits:{maxMembers:25,maxRecords:20000,maxFnCallsDay:5000}}},
+  async checkout(planCode){if(planCode&&typeof planCode==="object")planCode=planCode.planCode||planCode.plan;return {ok:true,provider:"standalone",status:"active",planCode:String(planCode||"pro")}},
+  async cancel(){return {ok:true,status:"cancelled"}}
+ };
+}
+if(!window.GitmappStorage){
+ window.GitmappStorage={
+  mode:"standalone",
+  async upload(f,opts){opts=opts||{};var id="fil_"+Date.now().toString(36);var it={id:id,filename:(f&&f.name)||(f&&f.filename)||opts.filename||"belge.pdf",mimeType:(f&&f.type)||(f&&f.mimeType)||opts.mimeType||"application/octet-stream",sizeBytes:(f&&f.size)||1024,visibility:opts.visibility||"org",url:"#",signedUrl:"#signed-"+id,createdAt:Date.now()};_files.unshift(it);sSet("gm_atlas_files",_files);return it},
+  async list(){return _files.slice()},
+  url:function(){return "#"},
+  async signedUrl(id){return {url:"#signed-"+encodeURIComponent(String(id||"")),token:"standalone",expiresAt:Date.now()+900000}},
+  async remove(id){var b=_files.length;_files=_files.filter(function(x){return x.id!==id});sSet("gm_atlas_files",_files);return {ok:true,deleted:_files.length!==b}}
+ };
+}
+if(!window.GitmappCron){
+ window.GitmappCron={
+  mode:"standalone",
+  async jobs(){return []},
+  async run(name){return {ok:true,simulated:true,name:String(name||""),ranAt:new Date().toISOString()}},
+  async runs(){return []}
+ };
+}
+if(!window.GitmappDB){
+ var db={
+  mode:"standalone",
+  auth:window.GitmappAuth,org:window.GitmappOrg,fn:window.GitmappFn,billing:window.GitmappBilling,storage:window.GitmappStorage,cron:window.GitmappCron,
+  async get(k){return Object.prototype.hasOwnProperty.call(_kv,k)?_kv[k]:null},
+  async set(k,v){_kv[k]=v;sSet("gm_atlas_kv",_kv);return true},
+  async remove(k){var h=Object.prototype.hasOwnProperty.call(_kv,k);delete _kv[k];sSet("gm_atlas_kv",_kv);return h},
+  async keys(){return Object.keys(_kv).map(function(k){return {k:k}})},
+  async collections(){return Object.keys(_cols).map(function(n){return {name:n,count:(_cols[n]||[]).length}})},
+  collection(name){
+   var n=String(name||"items");if(!_cols[n])_cols[n]=[];
+   return {
+    async list(){return (_cols[n]||[]).slice()},
+    async get(id){return (_cols[n]||[]).find(function(x){return x.id===id})||null},
+    async create(d){var it=Object.assign({},d||{},{id:"r_"+Date.now()+"_"+Math.random().toString(36).slice(2,6),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});if(!_cols[n])_cols[n]=[];_cols[n].unshift(it);sSet("gm_atlas_cols",_cols);return it},
+    async update(id,p){var list=_cols[n]||[];var i=list.findIndex(function(x){return x.id===id});if(i<0)return null;list[i]=Object.assign({},list[i],p||{},{id:id,updatedAt:new Date().toISOString()});sSet("gm_atlas_cols",_cols);return list[i]},
+    async remove(id){var list=_cols[n]||[];var b=list.length;_cols[n]=list.filter(function(x){return x.id!==id});sSet("gm_atlas_cols",_cols);return _cols[n].length!==b},
+    async clear(){_cols[n]=[];sSet("gm_atlas_cols",_cols);return true}
+   };
+  },
+  privateCollection(name){return db.collection(name)},
+  orgCollection(name){return db.collection(name)}
+ };
+ window.GitmappDB=db;window.GitmappBackend=db;
+}
+})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AtlasERP — Çok Kiracılı Kurumsal ERP</title>
+<style>
+:root{
+  --bg:#f3f5f8;
+  --surface:#ffffff;
+  --surface-2:#edf1f6;
+  --surface-3:#e2e8f0;
+  --text:#111827;
+  --muted:#4b5563;
+  --border:#d5dde8;
+  --accent:#0f4c81;
+  --accent-h:#0b3b66;
+  --accent-soft:#e6eff8;
+  --accent-tx:#ffffff;
+  --ok:#047857;--ok-bg:#e5f5ef;
+  --warn:#b45309;--warn-bg:#fef3df;
+  --err:#b91c1c;--err-bg:#fdecec;
+  --info:#0369a1;--info-bg:#e6f3fb;
+  --sidebar-w:236px;
+  --topbar-h:56px;
+  --status-h:28px;
+  --r:8px;
+  --r-sm:6px;
+  --sh:0 1px 2px rgba(15,23,42,.05);
+  --sh-lg:0 14px 36px rgba(15,23,42,.16);
+}
+[data-theme="dark"]{
+  --bg:#0b1017;
+  --surface:#121924;
+  --surface-2:#192332;
+  --surface-3:#223044;
+  --text:#edf2f7;
+  --muted:#9aa8ba;
+  --border:#263447;
+  --accent:#4ea1e8;
+  --accent-h:#6fb5ef;
+  --accent-soft:#162d44;
+  --accent-tx:#081421;
+  --ok:#34d399;--ok-bg:#102922;
+  --warn:#fbbf24;--warn-bg:#2d2312;
+  --err:#f87171;--err-bg:#31181c;
+  --info:#38bdf8;--info-bg:#112738;
+  --sh:0 1px 2px rgba(0,0,0,.35);
+  --sh-lg:0 16px 40px rgba(0,0,0,.55);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;height:100%;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.45;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+.app{display:flex;height:100vh;width:100%;overflow:hidden}
+.sidebar{width:var(--sidebar-w);flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:40;transition:transform .2s ease}
+.brand{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border);min-height:var(--topbar-h)}
+.brand-mark{width:30px;height:30px;border-radius:7px;background:var(--accent);color:var(--accent-tx);display:grid;place-items:center;font-weight:800;font-size:14px;flex-shrink:0;letter-spacing:-.02em}
+.brand-text{min-width:0}
+.brand-name{font-weight:700;font-size:15px;letter-spacing:-.01em;white-space:nowrap}
+.brand-sub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.org-box{padding:10px 12px;border-bottom:1px solid var(--border)}
+.org-box label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
+.org-select{width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm);padding:7px 8px;font-size:12.5px;font-weight:600;min-height:36px}
+
+.nav{flex:1;overflow-y:auto;padding:8px}
+.nav-grp{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:10px 10px 4px}
+.nav-btn{width:100%;display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid transparent;background:transparent;border-radius:var(--r-sm);color:var(--text);font-weight:500;font-size:13.5px;text-align:left;min-height:40px;margin-bottom:2px;white-space:nowrap}
+.nav-btn:hover{background:var(--surface-2)}
+.nav-btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--border);font-weight:600}
+.nav-ico{width:20px;text-align:center;font-size:14px;flex-shrink:0}
+.nav-badge{margin-left:auto;font-size:11px;font-weight:700;padding:1px 6px;border-radius:999px;background:var(--err-bg);color:var(--err);font-variant-numeric:tabular-nums}
+.nav-badge.info{background:var(--info-bg);color:var(--info)}
+
+.side-foot{padding:10px 12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+.user-chip{display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm);width:100%;text-align:left;min-height:42px}
+.user-av{width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-tx);display:grid;place-items:center;font-weight:700;font-size:12px;flex-shrink:0}
+.user-meta{min-width:0;flex:1}
+.user-name{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-role{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.main-wrap{flex:1;min-width:0;display:flex;flex-direction:column;height:100vh}
+.topbar{height:var(--topbar-h);flex-shrink:0;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;padding:0 16px;z-index:20}
+.menu-btn{display:none;width:40px;height:40px;border:1px solid var(--border);background:var(--surface);border-radius:var(--r-sm);font-size:18px;align-items:center;justify-content:center;flex-shrink:0}
+.top-title{font-size:clamp(15px,2vw,18px);font-weight:700;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mode-pill{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;border:1px solid var(--border);white-space:nowrap;flex-shrink:0}
+.mode-pill.cloud{background:var(--ok-bg);color:var(--ok);border-color:transparent}
+.mode-pill.demo{background:var(--warn-bg);color:var(--warn);border-color:transparent}
+.top-sp{flex:1;min-width:4px}
+.top-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface);color:var(--text);font-weight:600;font-size:13px;min-height:38px;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.btn:hover{background:var(--surface-2)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn-p{background:var(--accent);color:var(--accent-tx);border-color:var(--accent)}
+.btn-p:hover{background:var(--accent-h);border-color:var(--accent-h)}
+.btn-d{background:var(--err-bg);color:var(--err);border-color:var(--border)}
+.btn-d:hover{filter:brightness(.96)}
+.btn-ok{background:var(--ok-bg);color:var(--ok);border-color:var(--border)}
+.btn-sm{padding:5px 9px;font-size:12px;min-height:32px}
+.btn-ico{width:38px;padding:0;font-size:15px}
+
+.view{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+.statusbar{height:var(--status-h);flex-shrink:0;background:var(--surface);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.status-l,.status-r{display:flex;align-items:center;gap:12px;min-width:0;overflow:hidden}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:5px;flex-shrink:0}
+.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:13px 14px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:4px;min-width:0}
+.kpi-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.kpi-lbl{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-val{font-size:clamp(19px,2.2vw,24px);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-sub{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-sub.ok{color:var(--ok)}.kpi-sub.warn{color:var(--warn)}.kpi-sub.err{color:var(--err)}
+
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh);min-width:0;overflow:hidden}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.card-t{font-size:14.5px;font-weight:700;margin:0}
+.card-b{padding:14px}
+
+.banner{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:var(--r);border:1px solid var(--border);background:var(--info-bg);color:var(--info);font-size:12.5px;flex-wrap:wrap}
+.banner.warn{background:var(--warn-bg);color:var(--warn)}
+.banner.err{background:var(--err-bg);color:var(--err)}
+.banner.ok{background:var(--ok-bg);color:var(--ok)}
+
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px}
+.inp,.sel,.txa{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 10px;font-size:13px;min-height:38px;width:100%}
+.inp:focus,.sel:focus,.txa:focus{background:var(--surface);border-color:var(--accent)}
+.txa{min-height:70px;resize:vertical}
+.toolbar .inp{max-width:280px;flex:1;min-width:160px}
+.toolbar .sel{width:auto;min-width:140px}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);padding:0 12px;background:var(--surface);overflow-x:auto}
+.tab{padding:10px 12px;border:1px solid transparent;border-radius:var(--r-sm) var(--r-sm) 0 0;background:transparent;font-weight:600;font-size:13px;color:var(--muted);white-space:nowrap;min-height:42px;position:relative;margin-bottom:-1px}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accent);background:var(--accent-soft);border-color:var(--border) var(--border) transparent var(--border)}
+
+.tbl-wrap{width:100%;overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{position:sticky;top:0;background:var(--surface-2);color:var(--muted);font-weight:700;font-size:11.5px;text-transform:uppercase;letter-spacing:.035em;text-align:left;padding:9px 12px;border-bottom:1px solid var(--border);white-space:nowrap;user-select:none}
+.tbl th.sort{cursor:pointer}
+.tbl th.sort:hover{color:var(--text)}
+.tbl th.num,.tbl td.num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.tbl tbody tr:last-child td{border-bottom:none}
+.tbl tbody tr:hover{background:var(--surface-2)}
+.row-acts{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap}
+
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.b-ok{background:var(--ok-bg);color:var(--ok)}
+.b-warn{background:var(--warn-bg);color:var(--warn)}
+.b-err{background:var(--err-bg);color:var(--err)}
+.b-info{background:var(--info-bg);color:var(--info)}
+.b-mut{background:var(--surface-2);color:var(--muted)}
+
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field.full{grid-column:1/-1}
+.field label{font-size:12px;font-weight:600;color:var(--muted)}
+.field .req{color:var(--err)}
+.ferr{font-size:11.5px;color:var(--err);min-height:14px}
+
+.prog{height:8px;border-radius:999px;background:var(--surface-3);overflow:hidden;border:1px solid var(--border)}
+.prog > i{display:block;height:100%;background:var(--accent);transition:width .25s}
+.prog.warn > i{background:var(--warn)}
+.prog.err > i{background:var(--err)}
+
+.empty{padding:32px 16px;text-align:center;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:8px}
+.empty-ico{font-size:28px;opacity:.7}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
+.num{font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.row-sb{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.stack{display:flex;flex-direction:column;gap:10px}
+.sep{height:1px;background:var(--border);margin:6px 0}
+
+.list-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid var(--border)}
+.list-item:last-child{border-bottom:none}
+.list-meta{min-width:0}
+.list-title{font-weight:600;font-size:13px}
+.list-sub{font-size:12px;color:var(--muted)}
+
+.modal-bg{position:fixed;inset:0;background:rgba(10,15,25,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:80}
+.modal-bg.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:10px;width:100%;max-width:600px;max-height:92vh;display:flex;flex-direction:column;box-shadow:var(--sh-lg);overflow:hidden}
+.modal.lg{max-width:780px}
+.modal-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;border-bottom:1px solid var(--border)}
+.modal-t{font-size:15.5px;font-weight:700;margin:0}
+.modal-b{padding:16px;overflow-y:auto;flex:1}
+.modal-f{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--border);background:var(--surface-2)}
+
+.line-row{display:grid;grid-template-columns:2fr .8fr 1fr 1fr auto;gap:6px;align-items:end;padding:8px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm)}
+.totals-box{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm);padding:10px 12px;display:flex;flex-direction:column;gap:4px;max-width:300px;margin-left:auto}
+.totals-box div{display:flex;justify-content:space-between;font-size:13px;font-variant-numeric:tabular-nums}
+.totals-box .gt{font-size:15px;font-weight:700;border-top:1px solid var(--border);padding-top:6px;margin-top:4px;color:var(--accent)}
+
+.cmd-list{display:flex;flex-direction:column;gap:4px;margin-top:10px;max-height:300px;overflow-y:auto}
+.cmd-item{display:flex;align-items:center;justify-content:space-between;padding:9px 10px;border-radius:var(--r-sm);border:1px solid transparent;background:transparent;width:100%;text-align:left}
+.cmd-item:hover,.cmd-item:focus{background:var(--accent-soft);color:var(--accent);border-color:var(--border)}
+
+.toast-wrap{position:fixed;right:14px;bottom:38px;display:flex;flex-direction:column;gap:8px;z-index:100;max-width:340px;width:calc(100% - 28px)}
+.toast{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:10px 12px;box-shadow:var(--sh-lg);display:flex;align-items:flex-start;gap:8px;font-size:12.5px}
+.toast.ok{background:var(--ok-bg);color:var(--ok)}
+.toast.err{background:var(--err-bg);color:var(--err)}
+.toast.warn{background:var(--warn-bg);color:var(--warn)}
+
+.side-backdrop{display:none;position:fixed;inset:0;background:rgba(10,15,25,.45);z-index:35}
+.side-backdrop.open{display:block}
+
+.plan-card{border:1px solid var(--border);border-radius:var(--r);padding:14px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
+.plan-card.active{border-color:var(--accent);background:var(--accent-soft)}
+.plan-price{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+
+@media (max-width:1080px){
+  .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:900px){
+  .sidebar{position:fixed;left:0;top:0;bottom:0;transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .menu-btn{display:inline-flex}
+  .hide-md{display:none!important}
+  .grid-2,.grid-3{grid-template-columns:1fr}
+}
+@media (max-width:680px){
+  .view{padding:12px}
+  .topbar{padding:0 10px;gap:6px}
+  .mode-pill{display:none}
+  .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .kpi{padding:10px}
+  .kpi-val{font-size:17px}
+  .form-grid{grid-template-columns:1fr}
+  .line-row{grid-template-columns:1fr 1fr;gap:6px}
+  .line-row .l-prod{grid-column:1/-1}
+  .tbl thead{display:none}
+  .tbl,.tbl tbody,.tbl tr,.tbl td{display:block;width:100%}
+  .tbl tr{border-bottom:1px solid var(--border);padding:8px 10px}
+  .tbl td{border:none;padding:4px 2px;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:right}
+  .tbl td::before{content:attr(data-label);font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;text-align:left;flex-shrink:0}
+  .tbl td.num{text-align:right}
+  .row-acts{justify-content:flex-end}
+  .status-r{display:none}
+  .toolbar .inp{max-width:none;min-width:0;width:100%}
+  .toolbar .sel{flex:1;min-width:120px}
+}
+@media print{
+  .sidebar,.topbar,.statusbar,.toolbar,.row-acts,.btn,.toast-wrap{display:none!important}
+  .app,.main-wrap,.view{height:auto;overflow:visible;display:block}
+}
+</style>
+<style data-gm-heal-overflow="1">html,body{max-width:100%;overflow-x:clip}img,svg,video,canvas{max-width:100%}</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Ana menü">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">A</div>
+      <div class="brand-text">
+        <div class="brand-name">AtlasERP</div>
+        <div class="brand-sub">Kurumsal SaaS Suite</div>
+      </div>
+    </div>
+    <div class="org-box">
+      <label for="orgSwitcher">Aktif Şirket</label>
+      <select id="orgSwitcher" class="org-select" aria-label="Aktif organizasyon seç"></select>
+    </div>
+    <nav class="nav" id="sideNav"></nav>
+    <div class="side-foot">
+      <button type="button" class="user-chip" data-act="open-auth" id="userChip" aria-label="Hesap ve oturum yönetimi">
+        <span class="user-av" id="userAv">D</span>
+        <span class="user-meta">
+          <span class="user-name" id="userName">Demo Yönetici</span>
+          <span class="user-role" id="userRole">Oturum aç / Kayıt ol</span>
+        </span>
+      </button>
+    </div>
+  </aside>
+  <div class="side-backdrop" id="sideBackdrop" data-act="close-nav"></div>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <button type="button" class="menu-btn" data-act="toggle-nav" aria-label="Menüyü aç veya kapat">☰</button>
+      <div class="top-title" id="topTitle">Genel Bakış</div>
+      <span class="mode-pill demo" id="modePill">Yerel Demo</span>
+      <div class="top-sp"></div>
+      <div class="top-actions">
+        <button type="button" class="btn btn-sm hide-md" data-act="open-cmd" aria-label="Komut paletini aç (Ctrl+K)">⌘ Ara <span class="muted small">Ctrl+K</span></button>
+        <button type="button" class="btn btn-ico" data-act="open-cmd" title="Ara (Ctrl+K)" aria-label="Ara" id="mobSearchBtn" style="display:none">⌕</button>
+        <button type="button" class="btn btn-sm hide-md" data-act="export-json" title="Tüm veriyi JSON olarak indir">⭳ Yedek</button>
+        <button type="button" class="btn btn-ico" data-act="toggle-theme" id="themeBtn" aria-label="Temayı değiştir" title="Açık / Koyu Tema">☾</button>
+      </div>
+    </header>
+
+    <main class="view" id="view" tabindex="-1"></main>
+
+    <footer class="statusbar" role="status" aria-live="polite">
+      <div class="status-l">
+        <span><i class="dot warn" id="stDot"></i><span id="stConn">Yerel demo yedeği aktif</span></span>
+        <span id="stOrg">Marmara Endüstriyel A.Ş.</span>
+      </div>
+      <div class="status-r">
+        <span id="stStats">0 ürün · 0 cari · 0 sipariş</span>
+        <span>Ctrl+K Komut · Alt+1..8 Modül</span>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalBg" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal" id="modalBox">
+    <div class="modal-h">
+      <h2 class="modal-t" id="modalTitle">İşlem</h2>
+      <button type="button" class="btn btn-ico btn-sm" data-act="close-modal" aria-label="Pencereyi kapat">✕</button>
+    </div>
+    <div class="modal-b" id="modalBody"></div>
+    <div class="modal-f" id="modalFoot"></div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+<input type="file" id="jsonImportInput" accept="application/json,.json" hidden>
+
+<script>
+(function(){
+"use strict";
+
+/* 1) Sandbox-safe Storage (try/catch localStorage + Memory fallback) */
+var memStore = {};
+var SafeStore = {
+  get: function(k, defVal){
+    try{
+      var v = window.localStorage.getItem(k);
+      if(v !== null && v !== undefined) return JSON.parse(v);
+    }catch(e){}
+    if(Object.prototype.hasOwnProperty.call(memStore, k)){
+      try{ return JSON.parse(memStore[k]); }catch(e2){}
+    }
+    return defVal;
+  },
+  set: function(k, val){
+    var s = JSON.stringify(val);
+    memStore[k] = s;
+    try{ window.localStorage.setItem(k, s); return true; }catch(e){ return false; }
+  },
+  del: function(k){
+    delete memStore[k];
+    try{ window.localStorage.removeItem(k); }catch(e){}
+  }
+};
+
+/* 2) Helpers & Turkish Validations */
+var nfTL = new Intl.NumberFormat("tr-TR", { style:"currency", currency:"TRY", minimumFractionDigits:2, maximumFractionDigits:2 });
+var nfNum = new Intl.NumberFormat("tr-TR");
+function fmtTL(n){ var x = Number(n); return nfTL.format(isFinite(x) ? x : 0); }
+function fmtNum(n){ var x = Number(n); return nfNum.format(isFinite(x) ? x : 0); }
+function fmtDate(iso){
+  if(!iso) return "-";
+  var d = new Date(iso);
+  if(isNaN(d.getTime())) return String(iso);
+  var dd = String(d.getDate()).padStart(2, "0");
+  var mm = String(d.getMonth()+1).padStart(2, "0");
+  return dd + "." + mm + "." + d.getFullYear();
+}
+function fmtDateTime(iso){
+  if(!iso) return "-";
+  var d = new Date(iso);
+  if(isNaN(d.getTime())) return String(iso);
+  return fmtDate(iso) + " " + String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
+}
+function uid(p){ return (p||"id") + "_" + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function esc(s){
+  return String(s === null || s === undefined ? "" : s)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function validateTCKN(val){
+  var s = String(val||"").trim();
+  if(!/^[1-9]\d{10}$/.test(s)) return false;
+  var d = s.split("").map(Number);
+  var odd = d[0]+d[2]+d[4]+d[6]+d[8];
+  var even = d[1]+d[3]+d[5]+d[7];
+  var c10 = ((odd * 7) - even) % 10;
+  if(c10 < 0) c10 += 10;
+  if(c10 !== d[9]) return false;
+  var sum10 = 0; for(var i=0;i<10;i++) sum10 += d[i];
+  return (sum10 % 10) === d[10];
+}
+function validateVKN(val){
+  var s = String(val||"").trim();
+  if(!/^\d{10}$/.test(s)) return false;
+  var sum = 0;
+  for(var i=0;i<9;i++){
+    var tmp = (Number(s[i]) + 9 - i) % 10;
+    var pow = Math.pow(2, 9 - i);
+    var v = (tmp * pow) % 9;
+    if(tmp !== 0 && v === 0) v = 9;
+    sum += v;
+  }
+  var last = (10 - (sum % 10)) % 10;
+  return last === Number(s[9]);
+}
+function validateTaxId(val){
+  var s = String(val||"").replace(/\s+/g,"");
+  if(s.length === 10) return { ok: validateVKN(s), kind:"VKN", err: "Geçersiz VKN (GİB kontrol hanesi uyuşmuyor)" };
+  if(s.length === 11) return { ok: validateTCKN(s), kind:"TCKN", err: "Geçersiz TCKN (11 hane algoritma kontrolü başarısız)" };
+  return { ok:false, kind:"", err:"VKN 10 hane veya TCKN 11 hane olmalıdır" };
+}
+function csvEscape(v){
+  var s = String(v === null || v === undefined ? "" : v);
+  if(/[",\n;]/.test(s)) return "\"" + s.replace(/"/g,"\"\"") + "\"";
+  return s;
+}
+function downloadBlob(content, filename, mime){
+  try{
+    var b = new Blob([content], { type: mime || "application/json;charset=utf-8" });
+    var u = URL.createObjectURL(b);
+    var a = document.createElement("a");
+    a.href = u; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(u); }, 500);
+    return true;
+  }catch(e){ toast("İndirme başlatılamadı", "err"); return false; }
+}
+function fmtBytes(b){
+  var n = Number(b)||0;
+  if(n < 1024) return n + " B";
+  if(n < 1048576) return (n/1024).toFixed(1) + " KB";
+  return (n/1048576).toFixed(2) + " MB";
+}
+
+/* 3) Realistic Turkish Demo Seed Data */
+function nowISO(daysAgo){
+  var d = new Date(); d.setDate(d.getDate() - (daysAgo||0));
+  return d.toISOString();
+}
+function makeSeed(){
+  return {
+    products: [
+      { id:"p1", sku:"ELK-1001", name:"Endüstriyel PLC Modülü S7", shelf:"A-01-02", stock:14, critical:10, price:18450, unit:"Adet", category:"Otomasyon", updatedAt:nowISO(1) },
+      { id:"p2", sku:"SNS-2040", name:"Lazer Mesafe Sensörü 20m", shelf:"A-02-04", stock:6, critical:12, price:6200, unit:"Adet", category:"Sensör", updatedAt:nowISO(2) },
+      { id:"p3", sku:"KBL-3015", name:"Zırhlı Veri Kablosu Cat6A (100m)", shelf:"B-01-01", stock:32, critical:8, price:4150, unit:"Top", category:"Kablolama", updatedAt:nowISO(3) },
+      { id:"p4", sku:"GUC-4088", name:"24V 10A DIN Ray Güç Kaynağı", shelf:"B-03-02", stock:4, critical:10, price:2890, unit:"Adet", category:"Enerji", updatedAt:nowISO(1) },
+      { id:"p5", sku:"MTR-5020", name:"Fırçasız Servo Motor 1.5kW", shelf:"C-01-03", stock:19, critical:6, price:24600, unit:"Adet", category:"Tahrik", updatedAt:nowISO(4) },
+      { id:"p6", sku:"PNO-6004", name:"IP65 Sac Dağıtım Panosu 80x60", shelf:"C-04-01", stock:5, critical:5, price:7400, unit:"Adet", category:"Pano", updatedAt:nowISO(2) },
+      { id:"p7", sku:"HMI-7010", name:"10 İnç Dokunmatik Operatör Paneli", shelf:"A-03-01", stock:11, critical:4, price:15900, unit:"Adet", category:"Otomasyon", updatedAt:nowISO(5) }
+    ],
+    movements: [
+      { id:"mv1", productId:"p1", sku:"ELK-1001", productName:"Endüstriyel PLC Modülü S7", type:"giris", qty:20, note:"Tedarikçi alım irsaliyesi #IRS-402", date:nowISO(6) },
+      { id:"mv2", productId:"p2", sku:"SNS-2040", productName:"Lazer Mesafe Sensörü 20m", type:"cikis", qty:8, note:"FTR-2025-1001 sevkiyatı", date:nowISO(3) },
+      { id:"mv3", productId:"p4", sku:"GUC-4088", productName:"24V 10A DIN Ray Güç Kaynağı", type:"cikis", qty:6, note:"Üretim hattı çıkışı", date:nowISO(2) }
+    ],
+    customers: [
+      { id:"c1", name:"Anadolu Otomasyon ve Makina A.Ş.", taxId:"1234567890", type:"musteri", balance:142800, phone:"0216 444 10 20", email:"satinalma@anadoluotomasyon.example", city:"İstanbul", updatedAt:nowISO(1) },
+      { id:"c2", name:"Ege Enerji Çözümleri Ltd. Şti.", taxId:"6290345721", type:"musteri", balance:54240, phone:"0232 310 44 18", email:"finans@egeenerji.example", city:"İzmir", updatedAt:nowISO(2) },
+      { id:"c3", name:"Başkent Çelik ve Pano Sanayi", taxId:"4120558319", type:"tedarikci", balance:-38500, phone:"0312 220 90 11", email:"siparis@baskentcelik.example", city:"Ankara", updatedAt:nowISO(4) },
+      { id:"c4", name:"Kuzey Sensör Elektronik İth.", taxId:"7340921840", type:"tedarikci", balance:-19400, phone:"0262 641 75 05", email:"depo@kuzeysensor.example", city:"Kocaeli", updatedAt:nowISO(3) },
+      { id:"c5", name:"Konya Tarım Teknolojileri A.Ş.", taxId:"10000000146", type:"musteri", balance:0, phone:"0332 345 60 70", email:"muhasebe@konyatarim.example", city:"Konya", updatedAt:nowISO(5) }
+    ],
+    orders: [
+      {
+        id:"o1", orderNo:"SIP-2025-1001", customerId:"c1", customerName:"Anadolu Otomasyon ve Makina A.Ş.",
+        status:"faturalandi", date:nowISO(5), invoiceId:"inv1", note:"Acil fabrika bakım sevkiyatı",
+        items:[
+          { productId:"p1", sku:"ELK-1001", name:"Endüstriyel PLC Modülü S7", qty:4, price:18450 },
+          { productId:"p2", sku:"SNS-2040", name:"Lazer Mesafe Sensörü 20m", qty:5, price:6200 }
+        ],
+        subtotal:104800, vat:20960, total:125760
+      },
+      {
+        id:"o2", orderNo:"SIP-2025-1002", customerId:"c2", customerName:"Ege Enerji Çözümleri Ltd. Şti.",
+        status:"onayli", date:nowISO(2), invoiceId:null, note:"Kısmi teslimat kabul edilir",
+        items:[
+          { productId:"p5", sku:"MTR-5020", name:"Fırçasız Servo Motor 1.5kW", qty:2, price:24600 },
+          { productId:"p4", sku:"GUC-4088", name:"24V 10A DIN Ray Güç Kaynağı", qty:3, price:2890 }
+        ],
+        subtotal:57870, vat:11574, total:69444
+      },
+      {
+        id:"o3", orderNo:"SIP-2025-1003", customerId:"c5", customerName:"Konya Tarım Teknolojileri A.Ş.",
+        status:"taslak", date:nowISO(0), invoiceId:null, note:"Teklif onayı bekleniyor",
+        items:[
+          { productId:"p7", sku:"HMI-7010", name:"10 İnç Dokunmatik Operatör Paneli", qty:2, price:15900 },
+          { productId:"p3", sku:"KBL-3015", name:"Zırhlı Veri Kablosu Cat6A (100m)", qty:4, price:4150 }
+        ],
+        subtotal:48400, vat:9680, total:58080
+      }
+    ],
+    invoices: [
+      {
+        id:"inv1", invoiceNo:"FTR-2025-1001", orderId:"o1", orderNo:"SIP-2025-1001",
+        customerId:"c1", customerName:"Anadolu Otomasyon ve Makina A.Ş.",
+        date:nowISO(4), dueDate:nowISO(-26), status:"kesildi",
+        items:[
+          { productId:"p1", sku:"ELK-1001", name:"Endüstriyel PLC Modülü S7", qty:4, price:18450 },
+          { productId:"p2", sku:"SNS-2040", name:"Lazer Mesafe Sensörü 20m", qty:5, price:6200 }
+        ],
+        subtotal:104800, vat:20960, total:125760
+      }
+    ],
+    orgs: [
+      { id:"org_demo_1", name:"Marmara Endüstriyel A.Ş.", slug:"marmara-endustriyel", role:"owner" },
+      { id:"org_demo_2", name:"Ege Lojistik Şube Ltd.", slug:"ege-lojistik", role:"admin" }
+    ],
+    members: [
+      { userId:"u1", name:"Selin Kaya", email:"selin@marmara.example", role:"owner" },
+      { userId:"u2", name:"Kerem Demir", email:"kerem@marmara.example", role:"admin" },
+      { userId:"u3", name:"Zeynep Arslan", email:"zeynep@marmara.example", role:"member" }
+    ],
+    invites: [
+      { code:"INV-84K2", email:"muhasebe@marmara.example", role:"member", createdAt:nowISO(2) }
+    ],
+    plans: [
+      { code:"starter", name:"Başlangıç", price:1490, desc:"Küçük ekipler için temel stok ve cari yönetimi.", limits:{ products:100, users:3, storageMB:500 } },
+      { code:"pro", name:"Kurumsal Pro", price:3990, desc:"Çok şubeli ERP, KDV mutabakatı ve Cron otomasyonu.", limits:{ products:2000, users:25, storageMB:5120 } },
+      { code:"enterprise", name:"Holding", price:9500, desc:"Sınırsız organizasyon, öncelikli API ve özel SLA.", limits:{ products:50000, users:250, storageMB:51200 } }
+    ],
+    billing: { planCode:"pro", status:"active", usage:{ products:7, users:3, storageMB:12 } },
+    files: [
+      { id:"f1", filename:"IRS-2025-402_Sevk_Irsaliyesi.pdf", mimeType:"application/pdf", size:248320, visibility:"org", createdAt:nowISO(3), signedUrl:"#demo-file-f1" },
+      { id:"f2", filename:"FTR-2025-1001_E_Fatura.pdf", mimeType:"application/pdf", size:184960, visibility:"org", createdAt:nowISO(4), signedUrl:"#demo-file-f2" }
+    ],
+    cronJobs: [
+      { name:"gunluk-ciro-ozeti", label:"Günlük Ciro & KDV Özeti", schedule:"Her gün 23:30", desc:"Açık sipariş, kesilen fatura ve KDV toplamını özetler." },
+      { name:"kritik-stok-kontrol", label:"Kritik Stok Kontrolü", schedule:"Her 4 saatte bir", desc:"Kritik eşiğin altındaki ürünleri tespit edip raporlar." },
+      { name:"vadesi-yaklasan-cari", label:"Vadesi Yaklaşan Faturalar", schedule:"Hafta içi 08:30", desc:"Ödenmemiş faturalar ve cari alacak dengesini tarar." }
+    ],
+    cronRuns: [
+      { id:"r1", name:"kritik-stok-kontrol", status:"ok", summary:"2 kritik ürün tespit edildi (SNS-2040, GUC-4088).", runAt:nowISO(0) },
+      { id:"r2", name:"gunluk-ciro-ozeti", status:"ok", summary:"Kesilen fatura: 125.760,00 TL · Bekleyen onaylı: 69.444,00 TL.", runAt:nowISO(1) }
+    ]
+  };
+}
+
+/* 4) Central State (separates UI preferences from business data) */
+var KEYS = {
+  prefs: "atlaserp_prefs_v1",
+  data: "atlaserp_demo_v1",
+  activeOrg: "atlaserp_active_org_v1"
+};
+var savedPrefs = SafeStore.get(KEYS.prefs, { theme:"light", route:"dashboard" });
+var State = {
+  route: savedPrefs.route || "dashboard",
+  theme: savedPrefs.theme || "light",
+  cloud: { db:false, auth:false, org:false, fn:false, billing:false, storage:false, cron:false },
+  user: null,
+  orgs: [],
+  activeOrgId: SafeStore.get(KEYS.activeOrg, "org_demo_1"),
+  members: [],
+  invites: [],
+  products: [],
+  movements: [],
+  customers: [],
+  orders: [],
+  invoices: [],
+  plans: [],
+  billing: null,
+  files: [],
+  cronJobs: [],
+  cronRuns: [],
+  fnSummary: null,
+  quotaAlert: null,
+  orderTab: "orders",
+  filters: {
+    prodQ:"", prodStatus:"all", prodSort:"name", prodDir:1,
+    custQ:"", custType:"all", custSort:"name", custDir:1,
+    ordQ:"", ordStatus:"all",
+    fileQ:""
+  },
+  selectedOrderId: null,
+  busy: false
+};
+
+function savePrefs(){
+  SafeStore.set(KEYS.prefs, { theme: State.theme, route: State.route });
+}
+function persistDemo(){
+  var snap = {
+    products: State.products, movements: State.movements, customers: State.customers,
+    orders: State.orders, invoices: State.invoices, orgs: State.orgs,
+    members: State.members, invites: State.invites, plans: State.plans,
+    billing: State.billing, files: State.files, cronJobs: State.cronJobs, cronRuns: State.cronRuns
+  };
+  SafeStore.set(KEYS.data, snap);
+}
+function activeOrgObj(){
+  return State.orgs.find(function(o){ return o.id === State.activeOrgId; }) || State.orgs[0] || { id:"org_demo_1", name:"Marmara Endüstriyel A.Ş.", role:"owner" };
+}
+function isCloudConnected(){
+  return !!(State.cloud.db && State.user);
+}
+
+/* 5) Unified DataService wrapping ALL 7 Gitmapp APIs */
+var DataService = {
+  col: function(name){
+    try{
+      if(window.GitmappDB && typeof window.GitmappDB.collection === "function"){
+        return window.GitmappDB.collection(name);
+      }
+    }catch(e){}
+    return null;
+  },
+
+  detect: function(){
+    State.cloud.db = !!(window.GitmappDB && typeof window.GitmappDB.collection === "function");
+    State.cloud.auth = !!(window.GitmappAuth && typeof window.GitmappAuth.me === "function");
+    State.cloud.org = !!(window.GitmappOrg && typeof window.GitmappOrg.list === "function");
+    State.cloud.fn = !!(window.GitmappFn && typeof window.GitmappFn.call === "function");
+    State.cloud.billing = !!(window.GitmappBilling && typeof window.GitmappBilling.plans === "function");
+    State.cloud.storage = !!(window.GitmappStorage && typeof window.GitmappStorage.list === "function");
+    State.cloud.cron = !!(window.GitmappCron && typeof window.GitmappCron.jobs === "function");
+  },
+
+  bootstrap: async function(){
+    this.detect();
+    var demo = SafeStore.get(KEYS.data, null);
+    if(!demo || !Array.isArray(demo.products)){
+      demo = makeSeed();
+      SafeStore.set(KEYS.data, demo);
+    }
+    State.products = demo.products;
+    State.movements = demo.movements || [];
+    State.customers = demo.customers;
+    State.orders = demo.orders;
+    State.invoices = demo.invoices;
+    State.orgs = demo.orgs;
+    State.members = demo.members;
+    State.invites = demo.invites;
+    State.plans = demo.plans;
+    State.billing = demo.billing;
+    State.files = demo.files;
+    State.cronJobs = demo.cronJobs;
+    State.cronRuns = demo.cronRuns;
+
+    if(State.cloud.auth){
+      try{
+        var me = await window.GitmappAuth.me();
+        if(me && me.email){ State.user = me; }
+      }catch(e){}
+    }
+    if(State.cloud.org && State.user){
+      try{
+        var orgs = await window.GitmappOrg.list();
+        if(Array.isArray(orgs) && orgs.length){
+          State.orgs = orgs;
+          var act = typeof window.GitmappOrg.active === "function" ? window.GitmappOrg.active() : null;
+          State.activeOrgId = (act && act.id) ? act.id : orgs[0].id;
+          SafeStore.set(KEYS.activeOrg, State.activeOrgId);
+        }
+        await this.refreshOrgMeta();
+      }catch(e){}
+    }
+    if(State.cloud.db && State.user){
+      await this.syncCollections();
+    }
+    if(State.cloud.billing && State.user){
+      await this.refreshBilling();
+    }
+    if(State.cloud.storage && State.user){
+      await this.refreshFiles();
+    }
+    if(State.cloud.cron && State.user){
+      await this.refreshCron();
+    }
+  },
+
+  syncCollections: async function(){
+    if(!State.cloud.db || !State.user) return false;
+    try{
+      var pCol = this.col("org_products");
+      var cCol = this.col("org_customers");
+      var oCol = this.col("org_orders");
+      var iCol = this.col("org_invoices");
+      var res = await Promise.all([
+        pCol.list({ limit:500 }),
+        cCol.list({ limit:500 }),
+        oCol.list({ limit:500 }),
+        iCol.list({ limit:500 })
+      ]);
+      if(Array.isArray(res[0])) State.products = res[0];
+      if(Array.isArray(res[1])) State.customers = res[1];
+      if(Array.isArray(res[2])) State.orders = res[2];
+      if(Array.isArray(res[3])) State.invoices = res[3];
+      return true;
+    }catch(e){
+      if(e && e.status === 402){ State.quotaAlert = "Plan kotası aşıldı. Lütfen Abonelik & Kota ekranından planınızı yükseltin."; }
+      return false;
+    }
+  },
+
+  /* Generic CRUD with GitmappDB first, SafeStore fallback */
+  saveRecord: async function(colName, stateArrKey, record, isEdit){
+    var arr = State[stateArrKey];
+    var cloudOk = false;
+    if(State.cloud.db && State.user){
+      try{
+        var c = this.col(colName);
+        if(isEdit && record.id){
+          var upd = await c.update(record.id, record);
+          if(upd && upd.id) record = Object.assign({}, record, upd);
+        }else{
+          var payload = Object.assign({}, record); delete payload.id;
+          var cr = await c.create(payload);
+          if(cr && cr.id) record = Object.assign({}, record, cr);
+        }
+        cloudOk = true;
+      }catch(e){
+        if(e && (e.status === 402 || e.code === "QUOTA_EXCEEDED" || String(e.message||"").indexOf("402") >= 0)){
+          State.quotaAlert = "Sunucu HTTP 402 QUOTA_EXCEEDED: Aktif plan limitine ulaştınız. Lütfen planınızı yükseltin.";
+          toast(State.quotaAlert, "err");
+          throw e;
+        }
+        if(e && e.status === 403){
+          toast("Bu işlem için yetkiniz yok (403).", "err");
+          throw e;
+        }
+      }
+    }
+    if(!record.id) record.id = uid(stateArrKey.slice(0,3));
+    record.updatedAt = new Date().toISOString();
+    var idx = arr.findIndex(function(x){ return x.id === record.id; });
+    if(idx >= 0) arr[idx] = record; else arr.unshift(record);
+    persistDemo();
+    return { record: record, cloud: cloudOk };
+  },
+
+  removeRecord: async function(colName, stateArrKey, id){
+    if(State.cloud.db && State.user){
+      try{
+        await this.col(colName).remove(id);
+      }catch(e){
+        if(e && e.status === 403){ toast("Silme yetkiniz yok (403).", "err"); throw e; }
+      }
+    }
+    State[stateArrKey] = State[stateArrKey].filter(function(x){ return x.id !== id; });
+    persistDemo();
+    return true;
+  },
+
+  /* 4) Auth & Org */
+  refreshOrgMeta: async function(){
+    if(!State.cloud.org || !State.user) return;
+    try{
+      var m = await window.GitmappOrg.members(State.activeOrgId);
+      if(Array.isArray(m)) State.members = m;
+    }catch(e){}
+    try{
+      var iv = await window.GitmappOrg.invites(State.activeOrgId);
+      if(Array.isArray(iv)) State.invites = iv;
+    }catch(e){}
+  },
+
+  /* 5) Billing & Custom Server Fn */
+  refreshBilling: async function(){
+    if(!State.cloud.billing) return;
+    try{
+      var pl = await window.GitmappBilling.plans();
+      if(Array.isArray(pl) && pl.length) State.plans = pl;
+    }catch(e){}
+    if(State.user){
+      try{
+        var st = await window.GitmappBilling.status(State.activeOrgId);
+        if(st && st.planCode) State.billing = st;
+      }catch(e){}
+    }
+  },
+
+  calcReconciliation: async function(){
+    var orgId = State.activeOrgId;
+    var payload = {
+      orgId: orgId,
+      period: new Date().toISOString().slice(0,7),
+      ordersCount: State.orders.length,
+      invoicesCount: State.invoices.length
+    };
+    if(State.cloud.fn && State.user){
+      try{
+        var res = await window.GitmappFn.call("kdv-mutabakat", payload, { orgId: orgId, method: "POST" });
+        if(res && typeof res === "object"){
+          State.fnSummary = Object.assign({ source:"cloud", at:new Date().toISOString() }, res);
+          return State.fnSummary;
+        }
+      }catch(e){
+        if(e && e.status === 402){
+          State.quotaAlert = "HTTP 402 QUOTA_EXCEEDED: Mutabakat API kotanız doldu.";
+          toast(State.quotaAlert, "err");
+        }
+      }
+    }
+    var invoicedSub = 0, invoicedVat = 0, invoicedTot = 0, paidTot = 0, openTot = 0;
+    State.invoices.forEach(function(inv){
+      invoicedSub += Number(inv.subtotal)||0;
+      invoicedVat += Number(inv.vat)||0;
+      invoicedTot += Number(inv.total)||0;
+      if(inv.status === "odendi") paidTot += Number(inv.total)||0;
+      else openTot += Number(inv.total)||0;
+    });
+    var draftTot = State.orders.filter(function(o){ return o.status !== "faturalandi"; })
+      .reduce(function(a,o){ return a + (Number(o.total)||0); }, 0);
+    var recPos = 0, payNeg = 0;
+    State.customers.forEach(function(c){
+      var b = Number(c.balance)||0;
+      if(b >= 0) recPos += b; else payNeg += Math.abs(b);
+    });
+    State.fnSummary = {
+      source: "local-calc",
+      at: new Date().toISOString(),
+      period: payload.period,
+      matrah: invoicedSub,
+      hesaplananKDV: invoicedVat,
+      faturalananToplam: invoicedTot,
+      tahsilEdilen: paidTot,
+      acikFatura: openTot,
+      bekleyenSiparis: draftTot,
+      cariAlacak: recPos,
+      cariBorc: payNeg,
+      netCari: recPos - payNeg
+    };
+    return State.fnSummary;
+  },
+
+  /* 6) Storage */
+  refreshFiles: async function(){
+    if(!State.cloud.storage || !State.user) return;
+    try{
+      var list = await window.GitmappStorage.list({ orgId: State.activeOrgId });
+      if(Array.isArray(list)) State.files = list;
+    }catch(e){}
+  },
+
+  /* 7) Cron */
+  refreshCron: async function(){
+    if(!State.cloud.cron || !State.user) return;
+    try{
+      var jobs = await window.GitmappCron.jobs(State.activeOrgId);
+      if(Array.isArray(jobs) && jobs.length) State.cronJobs = jobs;
+    }catch(e){}
+    try{
+      var runs = await window.GitmappCron.runs({ orgId: State.activeOrgId });
+      if(Array.isArray(runs)) State.cronRuns = runs;
+    }catch(e){}
+  }
+};
+
+/* 6) Navigation Definition */
+var NAV = [
+  { id:"dashboard", grp:"Genel", ico:"◫", lbl:"Genel Bakış", key:"1" },
+  { id:"products", grp:"Operasyon", ico:"▦", lbl:"Stok & Depo", key:"2" },
+  { id:"customers", grp:"Operasyon", ico:"◈", lbl:"Cari Hesaplar", key:"3" },
+  { id:"orders", grp:"Operasyon", ico:"▤", lbl:"Sipariş & Fatura", key:"4" },
+  { id:"org", grp:"Yönetim", ico:"◎", lbl:"Kimlik & Şirket", key:"5" },
+  { id:"billing", grp:"Yönetim", ico:"⬡", lbl:"API & Plan Kotası", key:"6" },
+  { id:"storage", grp:"Altyapı", ico:"◰", lbl:"Belge & İrsaliye", key:"7" },
+  { id:"cron", grp:"Altyapı", ico:"⟳", lbl:"Otomatik Görevler", key:"8" }
+];
+
+/* 7) Toast & Modal UI Helpers */
+function toast(msg, kind){
+  var wrap = document.getElementById("toastWrap");
+  var el = document.createElement("div");
+  el.className = "toast " + (kind || "");
+  var icon = kind === "ok" ? "✓" : (kind === "err" ? "✕" : (kind === "warn" ? "!" : "i"));
+  el.innerHTML = "<strong>" + icon + "</strong><span>" + esc(msg) + "</span>";
+  wrap.appendChild(el);
+  setTimeout(function(){ el.remove(); }, 4200);
+}
+function openModal(title, bodyHtml, footHtml, large){
+  var bg = document.getElementById("modalBg");
+  var box = document.getElementById("modalBox");
+  box.className = large ? "modal lg" : "modal";
+  document.getElementById("modalTitle").textContent = title;
+  document.getElementById("modalBody").innerHTML = bodyHtml;
+  document.getElementById("modalFoot").innerHTML = footHtml || "";
+  bg.classList.add("open");
+  var first = box.querySelector("input,select,textarea,button:not([data-act='close-modal'])");
+  if(first) setTimeout(function(){ first.focus(); }, 30);
+}
+function closeModal(){
+  document.getElementById("modalBg").classList.remove("open");
+}
+
+/* 8) Computed KPIs */
+function computeMetrics(){
+  var stockVal = 0, critCount = 0;
+  State.products.forEach(function(p){
+    var st = Number(p.stock)||0;
+    var pr = Number(p.price)||0;
+    if(st > 0) stockVal += st * pr;
+    if(st <= (Number(p.critical)||0)) critCount++;
+  });
+  var invoicedTotal = 0, openInvTotal = 0, draftOrders = 0, approvedOrders = 0;
+  State.invoices.forEach(function(i){
+    invoicedTotal += Number(i.total)||0;
+    if(i.status !== "odendi") openInvTotal += Number(i.total)||0;
+  });
+  State.orders.forEach(function(o){
+    if(o.status === "taslak") draftOrders++;
+    if(o.status === "onayli") approvedOrders++;
+  });
+  var recv = 0, pay = 0;
+  State.customers.forEach(function(c){
+    var b = Number(c.balance)||0;
+    if(b >= 0) recv += b; else pay += Math.abs(b);
+  });
+  return { stockVal:stockVal, critCount:critCount, invoicedTotal:invoicedTotal, openInvTotal:openInvTotal, draftOrders:draftOrders, approvedOrders:approvedOrders, recv:recv, pay:pay };
+}
+
+/* 9) Shell Render */
+function renderShell(){
+  var m = computeMetrics();
+  document.documentElement.setAttribute("data-theme", State.theme);
+  document.getElementById("themeBtn").textContent = State.theme === "dark" ? "☀" : "☾";
+
+  var navEl = document.getElementById("sideNav");
+  var lastGrp = "", html = "";
+  NAV.forEach(function(item){
+    if(item.grp !== lastGrp){
+      html += `<div class="nav-grp">${esc(item.grp)}</div>`;
+      lastGrp = item.grp;
+    }
+    var badge = "";
+    if(item.id === "products" && m.critCount > 0) badge = `<span class="nav-badge" title="Kritik stok">${m.critCount}</span>`;
+    if(item.id === "orders" && (m.draftOrders + m.approvedOrders) > 0) badge = `<span class="nav-badge info">${m.draftOrders + m.approvedOrders}</span>`;
+    html += `<button type="button" class="nav-btn${State.route===item.id?" active":""}" data-act="go" data-route="${item.id}" aria-current="${State.route===item.id?"page":"false"}">
+      <span class="nav-ico" aria-hidden="true">${item.ico}</span><span>${esc(item.lbl)}</span>${badge}
+    </button>`;
+  });
+  navEl.innerHTML = html;
+
+  var orgSel = document.getElementById("orgSwitcher");
+  orgSel.innerHTML = State.orgs.map(function(o){
+    return `<option value="${esc(o.id)}"${o.id===State.activeOrgId?" selected":""}>${esc(o.name)}</option>`;
+  }).join("");
+
+  var activeItem = NAV.find(function(n){ return n.id === State.route; }) || NAV[0];
+  document.getElementById("topTitle").textContent = activeItem.lbl;
+
+  var cloud = isCloudConnected();
+  var pill = document.getElementById("modePill");
+  pill.className = "mode-pill " + (cloud ? "cloud" : "demo");
+  pill.textContent = cloud ? "Bulut Aktif" : "Yerel Demo";
+
+  document.getElementById("stDot").className = "dot " + (cloud ? "ok" : "warn");
+  document.getElementById("stConn").textContent = cloud ? "Gitmapp Bulut SQLite bağlı" : "Yerel demo yedeği (oturum dışı)";
+  document.getElementById("stOrg").textContent = activeOrgObj().name;
+  document.getElementById("stStats").textContent = `${State.products.length} ürün · ${State.customers.length} cari · ${State.orders.length} sipariş · ${State.invoices.length} fatura`;
+
+  var u = State.user;
+  document.getElementById("userAv").textContent = u ? String(u.name||u.email||"K").slice(0,1).toUpperCase() : "D";
+  document.getElementById("userName").textContent = u ? (u.name || u.email) : "Demo Yönetici";
+  document.getElementById("userRole").textContent = u ? u.email : "Oturum aç / Kayıt ol";
+}
+
+function quotaBannerHtml(){
+  if(!State.quotaAlert) return "";
+  return `<div class="banner err" role="alert">
+    <span>⚠ ${esc(State.quotaAlert)}</span>
+    <div class="row">
+      <button type="button" class="btn btn-sm" data-act="go" data-route="billing">Planı Yükselt</button>
+      <button type="button" class="btn btn-sm" data-act="dismiss-quota">Kapat</button>
+    </div>
+  </div>`;
+}
+
+/* 10) Views */
+function renderView(){
+  var el = document.getElementById("view");
+  var out = quotaBannerHtml();
+  switch(State.route){
+    case "dashboard": out += viewDashboard(); break;
+    case "products": out += viewProducts(); break;
+    case "customers": out += viewCustomers(); break;
+    case "orders": out += viewOrders(); break;
+    case "org": out += viewOrg(); break;
+    case "billing": out += viewBilling(); break;
+    case "storage": out += viewStorage(); break;
+    case "cron": out += viewCron(); break;
+    default: out += viewDashboard();
+  }
+  el.innerHTML = out;
+}
+
+function viewDashboard(){
+  var m = computeMetrics();
+  var crit = State.products.filter(function(p){ return Number(p.stock) <= Number(p.critical); });
+  var pending = State.orders.filter(function(o){ return o.status !== "faturalandi"; });
+  var cloudNote = isCloudConnected() ? "" :
+    `<div class="banner warn">
+      <span>ℹ Şu an <strong>Yerel Demo</strong> verileriyle çalışıyorsunuz. Tüm ekleme/düzenleme/silme işlemleri güvenli bellekte ve tarayıcı yedeğinde saklanır; buluta senkronize etmek için oturum açın.</span>
+      <button type="button" class="btn btn-sm" data-act="open-auth">Giriş / Kayıt</button>
+    </div>`;
+  return `
+    ${cloudNote}
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-top"><span class="kpi-lbl">Toplam Stok Değeri</span><span>▦</span></div><div class="kpi-val">${fmtTL(m.stockVal)}</div><div class="kpi-sub">${State.products.length} aktif SKU</div></div>
+      <div class="kpi"><div class="kpi-top"><span class="kpi-lbl">Faturalanan Ciro</span><span>▤</span></div><div class="kpi-val">${fmtTL(m.invoicedTotal)}</div><div class="kpi-sub info">Açık fatura: ${fmtTL(m.openInvTotal)}</div></div>
+      <div class="kpi"><div class="kpi-top"><span class="kpi-lbl">Kritik Stok Uyarısı</span><span>!</span></div><div class="kpi-val">${m.critCount}</div><div class="kpi-sub ${m.critCount>0?"err":"ok"}">${m.critCount>0?"Tedarik planlaması gerekiyor":"Tüm ürünler yeterli seviyede"}</div></div>
+      <div class="kpi"><div class="kpi-top"><span class="kpi-lbl">Cari Alacak / Borç</span><span>◈</span></div><div class="kpi-val">${fmtTL(m.recv - m.pay)}</div><div class="kpi-sub">Alacak ${fmtTL(m.recv)} · Borç ${fmtTL(m.pay)}</div></div>
+    </div>
+
+    <div class="row">
+      <button type="button" class="btn btn-p" data-act="new-order">+ Yeni Sipariş</button>
+      <button type="button" class="btn" data-act="new-product">+ Yeni Ürün</button>
+      <button type="button" class="btn" data-act="new-customer">+ Yeni Cari</button>
+      <button type="button" class="btn" data-act="run-reconcile">⇄ KDV & Mutabakat Özeti</button>
+      <button type="button" class="btn" data-act="export-json">⭳ JSON Yedek</button>
+      <button type="button" class="btn" data-act="import-json">⭱ Yedek Yükle</button>
+    </div>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-h"><h3 class="card-t">Kritik Stok İstisnaları</h3><button type="button" class="btn btn-sm" data-act="go" data-route="products">Stoka Git</button></div>
+        ${crit.length ? crit.map(function(p){
+          return `<div class="list-item">
+            <div class="list-meta"><div class="list-title">${esc(p.name)}</div><div class="list-sub">${esc(p.sku)} · Raf ${esc(p.shelf)} · Eşik: ${fmtNum(p.critical)}</div></div>
+            <div class="row"><span class="badge b-err">${fmtNum(p.stock)} ${esc(p.unit||"Adet")}</span><button type="button" class="btn btn-sm" data-act="stock-move" data-id="${esc(p.id)}">Giriş Yap</button></div>
+          </div>`;
+        }).join("") : `<div class="empty"><div class="empty-ico">✓</div><div>Kritik eşiğin altında ürün yok.</div></div>`}
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3 class="card-t">Bekleyen Siparişler</h3><button type="button" class="btn btn-sm" data-act="go" data-route="orders">Tüm Siparişler</button></div>
+        ${pending.length ? pending.slice(0,5).map(function(o){
+          var stCls = o.status==="onayli" ? "b-info" : "b-warn";
+          var stLbl = o.status==="onayli" ? "Onaylı" : "Taslak";
+          return `<div class="list-item">
+            <div class="list-meta"><div class="list-title">${esc(o.orderNo)} · ${esc(o.customerName)}</div><div class="list-sub">${fmtDate(o.date)} · ${o.items.length} kalem</div></div>
+            <div class="row"><span class="num small"><strong>${fmtTL(o.total)}</strong></span><span class="badge ${stCls}">${stLbl}</span></div>
+          </div>`;
+        }).join("") : `<div class="empty"><div class="empty-ico">▤</div><div>Bekleyen sipariş bulunmuyor.</div></div>`}
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-h"><h3 class="card-t">Son Stok Hareketleri</h3><span class="muted small">API: GitmappDB.collection("org_products")</span></div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Tarih</th><th>SKU</th><th>Ürün</th><th>İşlem</th><th class="num">Miktar</th><th>Açıklama</th></tr></thead>
+          <tbody>
+            ${State.movements.length ? State.movements.slice(0,6).map(function(mv){
+              return `<tr>
+                <td data-label="Tarih">${fmtDateTime(mv.date)}</td>
+                <td data-label="SKU" class="mono">${esc(mv.sku)}</td>
+                <td data-label="Ürün">${esc(mv.productName)}</td>
+                <td data-label="İşlem"><span class="badge ${mv.type==="giris"?"b-ok":"b-warn"}">${mv.type==="giris"?"Giriş":"Çıkış"}</span></td>
+                <td data-label="Miktar" class="num">${mv.type==="giris"?"+":"-"}${fmtNum(mv.qty)}</td>
+                <td data-label="Açıklama" class="muted">${esc(mv.note)}</td>
+              </tr>`;
+            }).join("") : `<tr><td colspan="6"><div class="empty">Kayıtlı stok hareketi yok.</div></td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  `;
+}
+
+function viewProducts(){
+  var f = State.filters;
+  var q = f.prodQ.trim().toLowerCase();
+  var list = State.products.filter(function(p){
+    var matchQ = !q || [p.sku,p.name,p.shelf,p.category].join(" ").toLowerCase().indexOf(q) >= 0;
+    var isCrit = Number(p.stock) <= Number(p.critical);
+    var matchS = f.prodStatus === "all" || (f.prodStatus === "crit" ? isCrit : !isCrit);
+    return matchQ && matchS;
+  }).slice().sort(function(a,b){
+    var k = f.prodSort, va = a[k], vb = b[k];
+    if(k === "stock" || k === "price" || k === "critical") return ((Number(va)||0)-(Number(vb)||0))*f.prodDir;
+    return String(va||"").localeCompare(String(vb||""),"tr")*f.prodDir;
+  });
+  var totalVal = list.reduce(function(s,p){ return s + Math.max(0,Number(p.stock)||0)*(Number(p.price)||0); },0);
+  var arrow = function(k){ return f.prodSort===k ? (f.prodDir>0?" ↑":" ↓") : ""; };
+
+  return `
+    <div class="toolbar">
+      <input class="inp" type="search" id="prodSearch" placeholder="SKU, ürün adı, raf veya kategori ara..." value="${esc(f.prodQ)}" aria-label="Ürün ara">
+      <select class="sel" id="prodStatus" aria-label="Stok durumu filtresi">
+        <option value="all"${f.prodStatus==="all"?" selected":""}>Tümü (${State.products.length})</option>
+        <option value="crit"${f.prodStatus==="crit"?" selected":""}>Kritik Stok</option>
+        <option value="ok"${f.prodStatus==="ok"?" selected":""}>Normal Stok</option>
+      </select>
+      <button type="button" class="btn" data-act="export-products-csv">CSV İndir</button>
+      <button type="button" class="btn btn-p" data-act="new-product">+ Yeni Ürün</button>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h3 class="card-t">Stok Kartları (${list.length})</h3><span class="small muted num">Liste değeri: <strong>${fmtTL(totalVal)}</strong> · <span class="mono">org_products</span></span></div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th class="sort" data-act="sort-prod" data-k="sku">SKU${arrow("sku")}</th>
+              <th class="sort" data-act="sort-prod" data-k="name">Ürün Adı${arrow("name")}</th>
+              <th>Raf</th>
+              <th class="sort num" data-act="sort-prod" data-k="stock">Stok${arrow("stock")}</th>
+              <th class="num">Kritik Eşik</th>
+              <th class="sort num" data-act="sort-prod" data-k="price">Birim Fiyat${arrow("price")}</th>
+              <th>Durum</th>
+              <th style="text-align:right">İşlemler</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${list.length ? list.map(function(p){
+              var isCrit = Number(p.stock) <= Number(p.critical);
+              var isNeg = Number(p.stock) < 0;
+              return `<tr>
+                <td data-label="SKU" class="mono"><strong>${esc(p.sku)}</strong></td>
+                <td data-label="Ürün">${esc(p.name)}<div class="small muted">${esc(p.category||"Genel")}</div></td>
+                <td data-label="Raf" class="mono">${esc(p.shelf)}</td>
+                <td data-label="Stok" class="num"><strong>${fmtNum(p.stock)}</strong> ${esc(p.unit||"Adet")}</td>
+                <td data-label="Kritik Eşik" class="num muted">${fmtNum(p.critical)}</td>
+                <td data-label="Birim Fiyat" class="num">${fmtTL(p.price)}</td>
+                <td data-label="Durum"><span class="badge ${isNeg?"b-err":(isCrit?"b-warn":"b-ok")}">${isNeg?"Eksi Stok":(isCrit?"Kritik":"Yeterli")}</span></td>
+                <td data-label="İşlemler">
+                  <div class="row-acts">
+                    <button type="button" class="btn btn-sm" data-act="stock-move" data-id="${esc(p.id)}" title="Giriş/Çıkış hareketi">⇅ Hareket</button>
+                    <button type="button" class="btn btn-sm" data-act="edit-product" data-id="${esc(p.id)}">Düzenle</button>
+                    <button type="button" class="btn btn-sm btn-d" data-act="del-product" data-id="${esc(p.id)}" aria-label="Sil">Sil</button>
+                  </div>
+                </td>
+              </tr>`;
+            }).join("") : `<tr><td colspan="8"><div class="empty"><div class="empty-ico">▦</div><div>Filtreye uygun ürün bulunamadı.</div></div></td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function viewCustomers(){
+  var f = State.filters;
+  var q = f.custQ.trim().toLowerCase();
+  var list = State.customers.filter(function(c){
+    var matchQ = !q || [c.name,c.taxId,c.email,c.phone,c.city].join(" ").toLowerCase().indexOf(q) >= 0;
+    var matchT = f.custType === "all" || c.type === f.custType;
+    return matchQ && matchT;
+  }).slice().sort(function(a,b){
+    var k = f.custSort, va = a[k], vb = b[k];
+    if(k === "balance") return ((Number(va)||0)-(Number(vb)||0))*f.custDir;
+    return String(va||"").localeCompare(String(vb||""),"tr")*f.custDir;
+  });
+  var arrow = function(k){ return f.custSort===k ? (f.custDir>0?" ↑":" ↓") : ""; };
+
+  return `
+    <div class="toolbar">
+      <input class="inp" type="search" id="custSearch" placeholder="Ünvan, VKN/TCKN, şehir veya e-posta ara..." value="${esc(f.custQ)}" aria-label="Cari ara">
+      <select class="sel" id="custType" aria-label="Cari tipi filtresi">
+        <option value="all"${f.custType==="all"?" selected":""}>Tümü (${State.customers.length})</option>
+        <option value="musteri"${f.custType==="musteri"?" selected":""}>Müşteriler</option>
+        <option value="tedarikci"${f.custType==="tedarikci"?" selected":""}>Tedarikçiler</option>
+      </select>
+      <button type="button" class="btn btn-p" data-act="new-customer">+ Yeni Cari</button>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h3 class="card-t">Cari Hesaplar (${list.length})</h3><span class="small muted mono">org_customers</span></div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th class="sort" data-act="sort-cust" data-k="name">Ünvan${arrow("name")}</th>
+              <th>VKN / TCKN</th>
+              <th>Tip</th>
+              <th>İletişim</th>
+              <th class="sort num" data-act="sort-cust" data-k="balance">Bakiye${arrow("balance")}</th>
+              <th style="text-align:right">İşlemler</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${list.length ? list.map(function(c){
+              var b = Number(c.balance)||0;
+              var bCls = b > 0 ? "b-ok" : (b < 0 ? "b-err" : "b-mut");
+              var bLbl = b > 0 ? "Alacak" : (b < 0 ? "Borç" : "Kapalı");
+              return `<tr>
+                <td data-label="Ünvan"><strong>${esc(c.name)}</strong><div class="small muted">${esc(c.city||"-")}</div></td>
+                <td data-label="VKN / TCKN" class="mono">${esc(c.taxId)}</td>
+                <td data-label="Tip"><span class="badge ${c.type==="musteri"?"b-info":"b-warn"}">${c.type==="musteri"?"Müşteri":"Tedarikçi"}</span></td>
+                <td data-label="İletişim" class="small">${esc(c.phone||"-")}<div class="muted">${esc(c.email||"")}</div></td>
+                <td data-label="Bakiye" class="num"><strong>${fmtTL(b)}</strong><div><span class="badge ${bCls}">${bLbl}</span></div></td>
+                <td data-label="İşlemler">
+                  <div class="row-acts">
+                    <button type="button" class="btn btn-sm" data-act="edit-customer" data-id="${esc(c.id)}">Düzenle</button>
+                    <button type="button" class="btn btn-sm btn-d" data-act="del-customer" data-id="${esc(c.id)}">Sil</button>
+                  </div>
+                </td>
+              </tr>`;
+            }).join("") : `<tr><td colspan="6"><div class="empty"><div class="empty-ico">◈</div><div>Kayıtlı cari hesap bulunamadı.</div></div></td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function viewOrders(){
+  var f = State.filters;
+  var q = f.ordQ.trim().toLowerCase();
+  var orders = State.orders.filter(function(o){
+    var mQ = !q || [o.orderNo,o.customerName,o.note].join(" ").toLowerCase().indexOf(q) >= 0;
+    var mS = f.ordStatus === "all" || o.status === f.ordStatus;
+    return mQ && mS;
+  });
+  var invoices = State.invoices.filter(function(i){
+    return !q || [i.invoiceNo,i.orderNo,i.customerName].join(" ").toLowerCase().indexOf(q) >= 0;
+  });
+  var stBadge = function(st){
+    if(st==="faturalandi") return `<span class="badge b-ok">Faturalandı</span>`;
+    if(st==="onayli") return `<span class="badge b-info">Onaylı</span>`;
+    return `<span class="badge b-warn">Taslak</span>`;
+  };
+
+  return `
+    <div class="toolbar">
+      <input class="inp" type="search" id="ordSearch" placeholder="Sipariş/fatura no veya müşteri ara..." value="${esc(f.ordQ)}" aria-label="Sipariş veya fatura ara">
+      ${State.orderTab==="orders" ? `
+      <select class="sel" id="ordStatus" aria-label="Sipariş durumu filtresi">
+        <option value="all"${f.ordStatus==="all"?" selected":""}>Tüm Durumlar</option>
+        <option value="taslak"${f.ordStatus==="taslak"?" selected":""}>Taslak</option>
+        <option value="onayli"${f.ordStatus==="onayli"?" selected":""}>Onaylı</option>
+        <option value="faturalandi"${f.ordStatus==="faturalandi"?" selected":""}>Faturalandı</option>
+      </select>` : ""}
+      <button type="button" class="btn btn-p" data-act="new-order">+ Yeni Sipariş (%20 KDV)</button>
+    </div>
+
+    <div class="card">
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab${State.orderTab==="orders"?" active":""}" data-act="order-tab" data-tab="orders" role="tab">Siparişler (${State.orders.length})</button>
+        <button type="button" class="tab${State.orderTab==="invoices"?" active":""}" data-act="order-tab" data-tab="invoices" role="tab">Faturalar (${State.invoices.length})</button>
+      </div>
+      ${State.orderTab==="orders" ? `
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Sipariş No</th><th>Tarih</th><th>Müşteri</th><th class="num">Ara Toplam</th><th class="num">KDV (%20)</th><th class="num">Genel Toplam</th><th>Durum</th><th style="text-align:right">İşlemler</th></tr></thead>
+          <tbody>
+            ${orders.length ? orders.map(function(o){
+              return `<tr>
+                <td data-label="Sipariş No" class="mono"><strong>${esc(o.orderNo)}</strong></td>
+                <td data-label="Tarih">${fmtDate(o.date)}</td>
+                <td data-label="Müşteri">${esc(o.customerName)}<div class="small muted">${(o.items||[]).length} kalem</div></td>
+                <td data-label="Ara Toplam" class="num">${fmtTL(o.subtotal)}</td>
+                <td data-label="KDV %20" class="num muted">${fmtTL(o.vat)}</td>
+                <td data-label="Toplam" class="num"><strong>${fmtTL(o.total)}</strong></td>
+                <td data-label="Durum">${stBadge(o.status)}</td>
+                <td data-label="İşlemler">
+                  <div class="row-acts">
+                    <button type="button" class="btn btn-sm" data-act="view-order" data-id="${esc(o.id)}">Detay</button>
+                    ${o.status==="taslak" ? `<button type="button" class="btn btn-sm" data-act="approve-order" data-id="${esc(o.id)}">Onayla</button>` : ""}
+                    ${o.status==="onayli" ? `<button type="button" class="btn btn-sm btn-ok" data-act="invoice-order" data-id="${esc(o.id)}">Faturalandır</button>` : ""}
+                    ${o.status!=="faturalandi" ? `<button type="button" class="btn btn-sm btn-d" data-act="del-order" data-id="${esc(o.id)}">Sil</button>` : ""}
+                  </div>
+                </td>
+              </tr>`;
+            }).join("") : `<tr><td colspan="8"><div class="empty">Sipariş bulunamadı.</div></td></tr>`}
+          </tbody>
+        </table>
+      </div>` : `
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Fatura No</th><th>Tarih</th><th>Vade</th><th>Müşteri</th><th class="num">KDV (%20)</th><th class="num">Toplam</th><th>Durum</th><th style="text-align:right">İşlemler</th></tr></thead>
+          <tbody>
+            ${invoices.length ? invoices.map(function(inv){
+              return `<tr>
+                <td data-label="Fatura No" class="mono"><strong>${esc(inv.invoiceNo)}</strong><div class="small muted">${esc(inv.orderNo||"")}</div></td>
+                <td data-label="Tarih">${fmtDate(inv.date)}</td>
+                <td data-label="Vade">${fmtDate(inv.dueDate)}</td>
+                <td data-label="Müşteri">${esc(inv.customerName)}</td>
+                <td data-label="KDV %20" class="num muted">${fmtTL(inv.vat)}</td>
+                <td data-label="Toplam" class="num"><strong>${fmtTL(inv.total)}</strong></td>
+                <td data-label="Durum"><span class="badge ${inv.status==="odendi"?"b-ok":"b-info"}">${inv.status==="odendi"?"Ödendi":"Kesildi"}</span></td>
+                <td data-label="İşlemler">
+                  <div class="row-acts">
+                    <button type="button" class="btn btn-sm" data-act="view-invoice" data-id="${esc(inv.id)}">Detay</button>
+                    ${inv.status!=="odendi" ? `<button type="button" class="btn btn-sm btn-ok" data-act="pay-invoice" data-id="${esc(inv.id)}">Tahsil Edildi</button>` : ""}
+                  </div>
+                </td>
+              </tr>`;
+            }).join("") : `<tr><td colspan="8"><div class="empty">Kayıtlı fatura bulunamadı.</div></td></tr>`}
+          </tbody>
+        </table>
+      </div>`}
+    </div>
+  `;
+}
+
+function viewOrg(){
+  var org = activeOrgObj();
+  var u = State.user;
+  return `
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-h"><h3 class="card-t">Aktif Oturum & Kimlik</h3><span class="badge ${u?"b-ok":"b-warn"}">${u?"Bulut Oturumu":"Yerel Demo"}</span></div>
+        <div class="card-b stack">
+          <div class="row-sb"><span class="muted small">Kullanıcı</span><strong>${esc(u ? (u.name || u.email) : "Demo Yönetici")}</strong></div>
+          <div class="row-sb"><span class="muted small">E-posta</span><span class="mono">${esc(u ? u.email : "demo@atlaserp.local")}</span></div>
+          <div class="row-sb"><span class="muted small">Aktif Şirket</span><strong>${esc(org.name)}</strong></div>
+          <div class="row-sb"><span class="muted small">Yetki Rolü</span><span class="badge b-info">${esc(org.role || "owner")}</span></div>
+          <div class="sep"></div>
+          <div class="row">
+            ${u ? `<button type="button" class="btn btn-d" data-act="logout">Çıkış Yap</button>` : `<button type="button" class="btn btn-p" data-act="open-auth">Giriş Yap / Kayıt Ol</button>`}
+            <button type="button" class="btn" data-act="new-org">+ Yeni Şirket</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3 class="card-t">Şirketler / Organizasyonlar (${State.orgs.length})</h3><span class="small muted mono">GitmappOrg</span></div>
+        <div>
+          ${State.orgs.map(function(o){
+            var act = o.id === State.activeOrgId;
+            return `<div class="list-item">
+              <div class="list-meta"><div class="list-title">${esc(o.name)}</div><div class="list-sub mono">${esc(o.slug || o.id)} · Rol: ${esc(o.role || "member")}</div></div>
+              ${act ? `<span class="badge b-ok">Aktif</span>` : `<button type="button" class="btn btn-sm" data-act="switch-org" data-id="${esc(o.id)}">Geçiş Yap</button>`}
+            </div>`;
+          }).join("")}
+        </div>
+      </section>
+    </div>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-h"><h3 class="card-t">Ekip Üyeleri (${State.members.length})</h3><button type="button" class="btn btn-sm btn-p" data-act="invite-member">+ Üye Davet Et</button></div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Ad Soyad</th><th>E-posta</th><th>Rol</th><th style="text-align:right">İşlem</th></tr></thead>
+            <tbody>
+              ${State.members.map(function(mb){
+                return `<tr>
+                  <td data-label="Ad Soyad"><strong>${esc(mb.name || "-")}</strong></td>
+                  <td data-label="E-posta" class="mono">${esc(mb.email)}</td>
+                  <td data-label="Rol"><span class="badge ${mb.role==="owner"?"b-info":(mb.role==="admin"?"b-ok":"b-mut")}">${esc(mb.role)}</span></td>
+                  <td data-label="İşlem"><div class="row-acts">${mb.role!=="owner" ? `<button type="button" class="btn btn-sm btn-d" data-act="del-member" data-id="${esc(mb.userId || mb.email)}">Çıkar</button>` : `<span class="small muted">Kurucu</span>`}</div></td>
+                </tr>`;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3 class="card-t">Bekleyen Davetler (${State.invites.length})</h3></div>
+        ${State.invites.length ? State.invites.map(function(iv){
+          return `<div class="list-item">
+            <div class="list-meta"><div class="list-title">${esc(iv.email)}</div><div class="list-sub mono">Kod: ${esc(iv.code)} · Rol: ${esc(iv.role)} · ${fmtDate(iv.createdAt)}</div></div>
+            <button type="button" class="btn btn-sm btn-d" data-act="del-invite" data-code="${esc(iv.code)}">İptal</button>
+          </div>`;
+        }).join("") : `<div class="empty"><div class="empty-ico">◎</div><div>Bekleyen davet bulunmuyor.</div></div>`}
+      </section>
+    </div>
+  `;
+}
+
+function viewBilling(){
+  var b = State.billing || { planCode:"pro", status:"active", usage:{ products:State.products.length, users:State.members.length, storageMB:12 } };
+  var curPlan = State.plans.find(function(p){ return p.code === b.planCode; }) || State.plans[0] || { code:"pro", name:"Kurumsal Pro", limits:{ products:2000, users:25, storageMB:5120 } };
+  var prodUsed = State.products.length;
+  var prodLim = (curPlan.limits && curPlan.limits.products) || 100;
+  var userUsed = State.members.length;
+  var userLim = (curPlan.limits && curPlan.limits.users) || 3;
+  var stUsed = Math.max(1, Math.round(State.files.reduce(function(a,f){ return a + (Number(f.size)||0); }, 0) / 1048576));
+  var stLim = (curPlan.limits && curPlan.limits.storageMB) || 500;
+  var pct = function(u,l){ return Math.min(100, Math.round((u / Math.max(1,l)) * 100)); };
+  var cls = function(p){ return p >= 90 ? "err" : (p >= 70 ? "warn" : ""); };
+  var rec = State.fnSummary;
+
+  return `
+    <div class="card">
+      <div class="card-h"><h3 class="card-t">Kullanım & Plan Kotası (${esc(curPlan.name)})</h3><span class="badge b-ok">${esc(b.status || "active")}</span></div>
+      <div class="card-b grid-3">
+        <div class="stack">
+          <div class="row-sb"><span class="small muted">Stok Kartları</span><strong class="num">${prodUsed} / ${fmtNum(prodLim)}</strong></div>
+          <div class="prog ${cls(pct(prodUsed,prodLim))}"><i style="width:${pct(prodUsed,prodLim)}%"></i></div>
+        </div>
+        <div class="stack">
+          <div class="row-sb"><span class="small muted">Ekip Üyeleri</span><strong class="num">${userUsed} / ${fmtNum(userLim)}</strong></div>
+          <div class="prog ${cls(pct(userUsed,userLim))}"><i style="width:${pct(userUsed,userLim)}%"></i></div>
+        </div>
+        <div class="stack">
+          <div class="row-sb"><span class="small muted">Belge Depolama</span><strong class="num">${stUsed} MB / ${fmtNum(stLim)} MB</strong></div>
+          <div class="prog ${cls(pct(stUsed,stLim))}"><i style="width:${pct(stUsed,stLim)}%"></i></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      ${State.plans.map(function(pl){
+        var active = pl.code === b.planCode;
+        return `<div class="plan-card${active?" active":""}">
+          <div class="row-sb"><strong>${esc(pl.name)}</strong>${active ? `<span class="badge b-ok">Aktif Plan</span>` : ""}</div>
+          <div class="plan-price">${fmtTL(pl.price)} <span class="small muted">/ ay</span></div>
+          <div class="small muted">${esc(pl.desc || "")}</div>
+          <div class="sep"></div>
+          <div class="small">• ${fmtNum(pl.limits.products)} ürün kartı</div>
+          <div class="small">• ${fmtNum(pl.limits.users)} ekip kullanıcısı</div>
+          <div class="small">• ${fmtNum(pl.limits.storageMB)} MB bulut depolama</div>
+          <button type="button" class="btn ${active?"":"btn-p"}" data-act="select-plan" data-code="${esc(pl.code)}"${active?" disabled":""}>${active?"Mevcut Plan":"Bu Plana Geç"}</button>
+        </div>`;
+      }).join("")}
+    </div>
+
+    <section class="card">
+      <div class="card-h">
+        <h3 class="card-t">KDV & Mutabakat Servisi (<span class="mono">GitmappFn</span>)</h3>
+        <button type="button" class="btn btn-p btn-sm" data-act="run-reconcile">⇄ Mutabakat Hesapla</button>
+      </div>
+      <div class="card-b">
+        ${rec ? `
+          <div class="grid-3">
+            <div class="kpi"><span class="kpi-lbl">Matrah</span><div class="kpi-val">${fmtTL(rec.matrah)}</div><span class="kpi-sub">Dönem: ${esc(rec.period || "-")}</span></div>
+            <div class="kpi"><span class="kpi-lbl">Hesaplanan KDV (%20)</span><div class="kpi-val">${fmtTL(rec.hesaplananKDV)}</div><span class="kpi-sub">Kaynak: ${esc(rec.source || "local")}</span></div>
+            <div class="kpi"><span class="kpi-lbl">Faturalanan Toplam</span><div class="kpi-val">${fmtTL(rec.faturalananToplam)}</div><span class="kpi-sub">Açık: ${fmtTL(rec.acikFatura)}</span></div>
+          </div>
+          <div class="row-sb small muted" style="margin-top:10px">
+            <span>Tahsil Edilen: <strong>${fmtTL(rec.tahsilEdilen)}</strong> · Bekleyen Sipariş: <strong>${fmtTL(rec.bekleyenSiparis)}</strong></span>
+            <span>Net Cari: <strong>${fmtTL(rec.netCari)}</strong> · Son çalışma: ${fmtDateTime(rec.at)}</span>
+          </div>
+        ` : `<div class="empty"><div class="empty-ico">⬡</div><div>Dönem KDV ve cari mutabakat özetini üretmek için "Mutabakat Hesapla" düğmesine tıklayın.</div></div>`}
+      </div>
+    </section>
+  `;
+}
+
+function viewStorage(){
+  var q = (State.filters.fileQ || "").trim().toLowerCase();
+  var list = State.files.filter(function(f){
+    return !q || [f.filename, f.mimeType, f.visibility].join(" ").toLowerCase().indexOf(q) >= 0;
+  });
+  return `
+    <div class="toolbar">
+      <input class="inp" type="search" id="fileSearch" placeholder="Dosya adı veya MIME türü ara..." value="${esc(State.filters.fileQ || "")}" aria-label="Belge ara">
+      <input type="file" id="fileUploadInput" hidden>
+      <button type="button" class="btn btn-p" data-act="upload-file">⭱ Belge Yükle</button>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h3 class="card-t">Belgeler & İrsaliyeler (${list.length})</h3><span class="small muted mono">GitmappStorage</span></div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Dosya Adı</th><th>Tür</th><th class="num">Boyut</th><th>Erişim</th><th>Tarih</th><th style="text-align:right">İşlemler</th></tr></thead>
+          <tbody>
+            ${list.length ? list.map(function(f){
+              return `<tr>
+                <td data-label="Dosya Adı"><strong>${esc(f.filename)}</strong></td>
+                <td data-label="Tür" class="mono small muted">${esc(f.mimeType || "application/octet-stream")}</td>
+                <td data-label="Boyut" class="num">${fmtBytes(f.size)}</td>
+                <td data-label="Erişim"><span class="badge b-info">${esc(f.visibility || "org")}</span></td>
+                <td data-label="Tarih">${fmtDateTime(f.createdAt)}</td>
+                <td data-label="İşlemler">
+                  <div class="row-acts">
+                    <button type="button" class="btn btn-sm" data-act="download-file" data-id="${esc(f.id)}">İndir / Aç</button>
+                    <button type="button" class="btn btn-sm btn-d" data-act="del-file" data-id="${esc(f.id)}">Sil</button>
+                  </div>
+                </td>
+              </tr>`;
+            }).join("") : `<tr><td colspan="6"><div class="empty"><div class="empty-ico">◰</div><div>Henüz belge yüklenmemiş.</div></div></td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function viewCron(){
+  return `
+    <div class="grid-3">
+      ${State.cronJobs.map(function(job){
+        return `<section class="card">
+          <div class="card-h"><h3 class="card-t">${esc(job.label || job.name)}</h3><span class="badge b-info">${esc(job.schedule || "Manuel")}</span></div>
+          <div class="card-b stack">
+            <div class="small muted">${esc(job.desc || "")}</div>
+            <div class="mono small muted">${esc(job.name)}</div>
+            <button type="button" class="btn btn-sm btn-p" data-act="run-cron" data-name="${esc(job.name)}">▶ Şimdi Çalıştır</button>
+          </div>
+        </section>`;
+      }).join("")}
+    </div>
+
+    <section class="card">
+      <div class="card-h"><h3 class="card-t">Çalışma Geçmişi (${State.cronRuns.length})</h3><span class="small muted mono">GitmappCron</span></div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Tarih</th><th>Görev</th><th>Durum</th><th>Özet</th></tr></thead>
+          <tbody>
+            ${State.cronRuns.length ? State.cronRuns.map(function(r){
+              return `<tr>
+                <td data-label="Tarih">${fmtDateTime(r.runAt)}</td>
+                <td data-label="Görev" class="mono"><strong>${esc(r.name)}</strong></td>
+                <td data-label="Durum"><span class="badge ${r.status==="ok"?"b-ok":"b-err"}">${r.status==="ok"?"Başarılı":"Hata"}</span></td>
+                <td data-label="Özet">${esc(r.summary || "")}</td>
+              </tr>`;
+            }).join("") : `<tr><td colspan="4"><div class="empty">Henüz çalışma kaydı yok.</div></td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  `;
+}
+
+/* 11) Modals & CRUD Workflows */
+function render(){
+  renderShell();
+  renderView();
+}
+
+function openProductModal(id){
+  var p = id ? State.products.find(function(x){ return x.id === id; }) : null;
+  var body = `
+    <form id="prodForm" class="form-grid" novalidate>
+      <div class="field"><label>SKU <span class="req">*</span></label><input class="inp" name="sku" value="${esc(p?p.sku:"")}" placeholder="Örn: ELK-1002" required><span class="ferr" data-err="sku"></span></div>
+      <div class="field"><label>Kategori</label><input class="inp" name="category" value="${esc(p?p.category:"Genel")}" placeholder="Otomasyon"></div>
+      <div class="field full"><label>Ürün Adı <span class="req">*</span></label><input class="inp" name="name" value="${esc(p?p.name:"")}" required><span class="ferr" data-err="name"></span></div>
+      <div class="field"><label>Raf Konumu</label><input class="inp" name="shelf" value="${esc(p?p.shelf:"A-01-01")}" placeholder="A-01-01"></div>
+      <div class="field"><label>Birim</label><input class="inp" name="unit" value="${esc(p?p.unit:"Adet")}" placeholder="Adet"></div>
+      <div class="field"><label>Mevcut Stok</label><input class="inp" type="number" step="1" name="stock" value="${esc(p?p.stock:0)}"></div>
+      <div class="field"><label>Kritik Eşik</label><input class="inp" type="number" step="1" name="critical" value="${esc(p?p.critical:5)}"></div>
+      <div class="field full"><label>Birim Fiyat (TL)</label><input class="inp" type="number" step="0.01" min="0" name="price" value="${esc(p?p.price:0)}"></div>
+    </form>
+  `;
+  var foot = `<button type="button" class="btn" data-act="close-modal">Vazgeç</button><button type="button" class="btn btn-p" id="saveProdBtn">${p?"Güncelle":"Kaydet"}</button>`;
+  openModal(p ? "Ürün Kartını Düzenle" : "Yeni Ürün Kartı", body, foot);
+  document.getElementById("saveProdBtn").onclick = async function(){
+    var f = document.getElementById("prodForm");
+    var sku = f.sku.value.trim(), name = f.name.value.trim();
+    f.querySelector('[data-err="sku"]').textContent = sku ? "" : "SKU zorunludur.";
+    f.querySelector('[data-err="name"]').textContent = name ? "" : "Ürün adı zorunludur.";
+    if(!sku || !name) return;
+    var rec = {
+      id: p ? p.id : undefined,
+      sku: sku.toUpperCase(),
+      name: name,
+      category: f.category.value.trim() || "Genel",
+      shelf: f.shelf.value.trim() || "-",
+      unit: f.unit.value.trim() || "Adet",
+      stock: Number(f.stock.value) || 0,
+      critical: Number(f.critical.value) || 0,
+      price: Number(f.price.value) || 0
+    };
+    try{
+      await DataService.saveRecord("org_products", "products", rec, !!p);
+      closeModal(); render(); toast(p ? "Ürün güncellendi." : "Yeni ürün eklendi.", "ok");
+    }catch(e){}
+  };
+}
+
+function openStockMoveModal(id){
+  var p = State.products.find(function(x){ return x.id === id; });
+  if(!p) return;
+  var body = `
+    <div class="banner" style="margin-bottom:12px"><span><strong>${esc(p.name)}</strong> (${esc(p.sku)}) · Mevcut stok: <strong>${fmtNum(p.stock)} ${esc(p.unit||"Adet")}</strong></span></div>
+    <form id="mvForm" class="form-grid">
+      <div class="field"><label>Hareket Tipi</label><select class="sel" name="type"><option value="giris">Stok Girişi (+)</option><option value="cikis">Stok Çıkışı (-)</option></select></div>
+      <div class="field"><label>Miktar</label><input class="inp" type="number" min="1" step="1" name="qty" value="1" required></div>
+      <div class="field full"><label>Açıklama / İrsaliye No</label><input class="inp" name="note" placeholder="Örn: Tedarikçi alım irsaliyesi"></div>
+    </form>
+  `;
+  var foot = `<button type="button" class="btn" data-act="close-modal">Vazgeç</button><button type="button" class="btn btn-p" id="saveMvBtn">Hareketi Kaydet</button>`;
+  openModal("Stok Hareketi", body, foot);
+  document.getElementById("saveMvBtn").onclick = async function(){
+    var f = document.getElementById("mvForm");
+    var qty = Math.max(1, Number(f.qty.value) || 0);
+    var type = f.type.value;
+    var delta = type === "giris" ? qty : -qty;
+    var updated = Object.assign({}, p, { stock: (Number(p.stock)||0) + delta });
+    try{
+      await DataService.saveRecord("org_products", "products", updated, true);
+      State.movements.unshift({
+        id: uid("mv"), productId: p.id, sku: p.sku, productName: p.name,
+        type: type, qty: qty, note: f.note.value.trim() || (type==="giris"?"Manuel giriş":"Manuel çıkış"),
+        date: new Date().toISOString()
+      });
+      persistDemo(); closeModal(); render();
+      toast("Stok hareketi kaydedildi.", "ok");
+    }catch(e){}
+  };
+}
+
+function openCustomerModal(id){
+  var c = id ? State.customers.find(function(x){ return x.id === id; }) : null;
+  var body = `
+    <form id="custForm" class="form-grid" novalidate>
+      <div class="field full"><label>Ünvan / Ad Soyad <span class="req">*</span></label><input class="inp" name="name" value="${esc(c?c.name:"")}" required><span class="ferr" data-err="name"></span></div>
+      <div class="field"><label>VKN (10 hane) / TCKN (11 hane) <span class="req">*</span></label><input class="inp mono" name="taxId" value="${esc(c?c.taxId:"")}" maxlength="11"><span class="ferr" data-err="taxId"></span></div>
+      <div class="field"><label>Cari Tipi</label><select class="sel" name="type"><option value="musteri"${!c||c.type==="musteri"?" selected":""}>Müşteri</option><option value="tedarikci"${c&&c.type==="tedarikci"?" selected":""}>Tedarikçi</option></select></div>
+      <div class="field"><label>Şehir</label><input class="inp" name="city" value="${esc(c?c.city:"")}"></div>
+      <div class="field"><label>Telefon</label><input class="inp" name="phone" value="${esc(c?c.phone:"")}"></div>
+      <div class="field"><label>E-posta</label><input class="inp" type="email" name="email" value="${esc(c?c.email:"")}"></div>
+      <div class="field"><label>Açılış / Mevcut Bakiye (TL)</label><input class="inp" type="number" step="0.01" name="balance" value="${esc(c?c.balance:0)}"></div>
+    </form>
+  `;
+  var foot = `<button type="button" class="btn" data-act="close-modal">Vazgeç</button><button type="button" class="btn btn-p" id="saveCustBtn">${c?"Güncelle":"Kaydet"}</button>`;
+  openModal(c ? "Cari Kartı Düzenle" : "Yeni Cari Kartı", body, foot);
+  document.getElementById("saveCustBtn").onclick = async function(){
+    var f = document.getElementById("custForm");
+    var name = f.name.value.trim(), taxId = f.taxId.value.replace(/\s+/g,"");
+    var taxCheck = validateTaxId(taxId);
+    f.querySelector('[data-err="name"]').textContent = name ? "" : "Ünvan zorunludur.";
+    f.querySelector('[data-err="taxId"]').textContent = (!taxCheck.ok && !(c && c.taxId === taxId)) ? taxCheck.err : "";
+    if(!name || (!taxCheck.ok && !(c && c.taxId === taxId))) return;
+    var rec = {
+      id: c ? c.id : undefined,
+      name: name, taxId: taxId, type: f.type.value,
+      city: f.city.value.trim(), phone: f.phone.value.trim(),
+      email: f.email.value.trim(), balance: Number(f.balance.value) || 0
+    };
+    try{
+      await DataService.saveRecord("org_customers", "customers", rec, !!c);
+      closeModal(); render(); toast(c ? "Cari güncellendi." : "Yeni cari eklendi.", "ok");
+    }catch(e){}
+  };
+}
+
+function openNewOrderModal(){
+  if(!State.customers.length || !State.products.length){
+    toast("Sipariş için en az bir cari ve bir ürün olmalıdır.", "warn");
+    return;
+  }
+  var lines = [{ productId: State.products[0].id, qty: 1, price: Number(State.products[0].price)||0 }];
+  function prodOpts(selId){
+    return State.products.map(function(p){
+      return `<option value="${esc(p.id)}"${p.id===selId?" selected":""}>${esc(p.sku)} — ${esc(p.name)}</option>`;
+    }).join("");
+  }
+  function renderLines(){
+    var box = document.getElementById("ordLines");
+    if(!box) return;
+    box.innerHTML = lines.map(function(ln, idx){
+      var lineTot = (Number(ln.qty)||0) * (Number(ln.price)||0);
+      return `<div class="line-row" data-idx="${idx}">
+        <div class="field l-prod"><label>Ürün</label><select class="sel ln-prod">${prodOpts(ln.productId)}</select></div>
+        <div class="field"><label>Adet</label><input class="inp ln-qty" type="number" min="1" value="${ln.qty}"></div>
+        <div class="field"><label>Birim (TL)</label><input class="inp ln-price" type="number" step="0.01" min="0" value="${ln.price}"></div>
+        <div class="field"><label>Tutar</label><div class="inp num" style="display:flex;align-items:center;justify-content:flex-end">${fmtTL(lineTot)}</div></div>
+        <button type="button" class="btn btn-sm btn-d ln-del" title="Satırı sil" ${lines.length===1?"disabled":""}>✕</button>
+      </div>`;
+    }).join("");
+    var sub = lines.reduce(function(s,ln){ return s + (Number(ln.qty)||0)*(Number(ln.price)||0); }, 0);
+    var vat = sub * 0.20;
+    document.getElementById("ordSub").textContent = fmtTL(sub);
+    document.getElementById("ordVat").textContent = fmtTL(vat);
+    document.getElementById("ordTot").textContent = fmtTL(sub + vat);
+
+    box.querySelectorAll(".line-row").forEach(function(row){
+      var i = Number(row.getAttribute("data-idx"));
+      row.querySelector(".ln-prod").onchange = function(e){
+        var pr = State.products.find(function(x){ return x.id === e.target.value; });
+        lines[i].productId = e.target.value;
+        if(pr) lines[i].price = Number(pr.price)||0;
+        renderLines();
+      };
+      row.querySelector(".ln-qty").oninput = function(e){
+        lines[i].qty = Math.max(1, Number(e.target.value)||1);
+        renderLines();
+      };
+      row.querySelector(".ln-price").oninput = function(e){
+        lines[i].price = Math.max(0, Number(e.target.value)||0);
+        renderLines();
+      };
+      row.querySelector(".ln-del").onclick = function(){
+        if(lines.length > 1){ lines.splice(i,1); renderLines(); }
+      };
+    });
+  }
+
+  var custOpts = State.customers.map(function(c){
+    return `<option value="${esc(c.id)}">${esc(c.name)}</option>`;
+  }).join("");
+  var body = `
+    <div class="form-grid" style="margin-bottom:12px">
+      <div class="field full"><label>Müşteri / Cari</label><select class="sel" id="ordCust">${custOpts}</select></div>
+      <div class="field full"><label>Not</label><input class="inp" id="ordNote" placeholder="Teslimat veya teklif notu"></div>
+    </div>
+    <div class="row-sb" style="margin-bottom:6px"><strong>Sipariş Kalemleri</strong><button type="button" class="btn btn-sm" id="addOrdLine">+ Satır Ekle</button></div>
+    <div class="stack" id="ordLines"></div>
+    <div class="totals-box" style="margin-top:12px">
+      <div><span>Ara Toplam</span><span id="ordSub">0,00 TL</span></div>
+      <div><span>KDV (%20)</span><span id="ordVat">0,00 TL</span></div>
+      <div class="gt"><span>Genel Toplam</span><span id="ordTot">0,00 TL</span></div>
+    </div>
+  `;
+  var foot = `<button type="button" class="btn" data-act="close-modal">Vazgeç</button><button type="button" class="btn btn-p" id="saveOrdBtn">Siparişi Oluştur</button>`;
+  openModal("Yeni Sipariş (%20 KDV)", body, foot, true);
+  renderLines();
+
+  document.getElementById("addOrdLine").onclick = function(){
+    var p = State.products[0];
+    lines.push({ productId: p.id, qty: 1, price: Number(p.price)||0 });
+    renderLines();
+  };
+  document.getElementById("saveOrdBtn").onclick = async function(){
+    var custId = document.getElementById("ordCust").value;
+    var cust = State.customers.find(function(c){ return c.id === custId; });
+    if(!cust) return;
+    var items = lines.map(function(ln){
+      var p = State.products.find(function(x){ return x.id === ln.productId; }) || { sku:"-", name:"Ürün" };
+      return { productId: ln.productId, sku: p.sku, name: p.name, qty: Number(ln.qty)||1, price: Number(ln.price)||0 };
+    });
+    var sub = items.reduce(function(s,it){ return s + it.qty * it.price; }, 0);
+    var vat = sub * 0.20;
+    var seq = 1001 + State.orders.length;
+    var rec = {
+      orderNo: "SIP-" + new Date().getFullYear() + "-" + seq,
+      customerId: cust.id, customerName: cust.name,
+      status: "taslak", date: new Date().toISOString(), invoiceId: null,
+      note: document.getElementById("ordNote").value.trim(),
+      items: items, subtotal: sub, vat: vat, total: sub + vat
+    };
+    try{
+      await DataService.saveRecord("org_orders", "orders", rec, false);
+      State.route = "orders"; State.orderTab = "orders";
+      closeModal(); render(); toast("Sipariş oluşturuldu.", "ok");
+    }catch(e){}
+  };
+}
+
+function openDocDetailModal(doc, isInvoice){
+  if(!doc) return;
+  var items = doc.items || [];
+  var body = `
+    <div class="grid-2" style="margin-bottom:12px">
+      <div><div class="small muted">${isInvoice?"Fatura No":"Sipariş No"}</div><strong class="mono">${esc(isInvoice?doc.invoiceNo:doc.orderNo)}</strong></div>
+      <div><div class="small muted">Tarih</div><strong>${fmtDateTime(doc.date)}</strong></div>
+      <div><div class="small muted">Müşteri</div><strong>${esc(doc.customerName)}</strong></div>
+      <div><div class="small muted">Durum</div><span class="badge b-info">${esc(doc.status)}</span></div>
+    </div>
+    <div class="tbl-wrap card" style="margin-bottom:12px">
+      <table class="tbl">
+        <thead><tr><th>SKU</th><th>Ürün</th><th class="num">Miktar</th><th class="num">Birim</th><th class="num">Tutar</th></tr></thead>
+        <tbody>
+          ${items.map(function(it){
+            return `<tr><td data-label="SKU" class="mono">${esc(it.sku)}</td><td data-label="Ürün">${esc(it.name)}</td><td data-label="Miktar" class="num">${fmtNum(it.qty)}</td><td data-label="Birim" class="num">${fmtTL(it.price)}</td><td data-label="Tutar" class="num">${fmtTL((Number(it.qty)||0)*(Number(it.price)||0))}</td></tr>`;
+          }).join("")}
+        </tbody>
+      </table>
+    </div>
+    <div class="totals-box">
+      <div><span>Ara Toplam</span><span>${fmtTL(doc.subtotal)}</span></div>
+      <div><span>KDV (%20)</span><span>${fmtTL(doc.vat)}</span></div>
+      <div class="gt"><span>Genel Toplam</span><span>${fmtTL(doc.total)}</span></div>
+    </div>
+  `;
+  var foot = `<button type="button" class="btn" id="printDocBtn">Yazdır</button><button type="button" class="btn btn-p" data-act="close-modal">Kapat</button>`;
+  openModal(isInvoice ? "Fatura Detayı" : "Sipariş Detayı", body, foot, true);
+  document.getElementById("printDocBtn").onclick = function(){ window.print(); };
+}
+
+function openAuthModal(){
+  var body = `
+    <div class="banner warn" style="margin-bottom:12px"><span>${State.cloud.auth ? "GitmappAuth bağlantısı aktif. Hesabınızla buluta senkronize olabilirsiniz." : "Bulut kimlik servisi bağlı değil. Şu an yerel demo modundasınız."}</span></div>
+    <form id="authForm" class="stack">
+      <div class="field"><label>Mod</label><select class="sel" name="mode"><option value="login">Giriş Yap</option><option value="register">Yeni Hesap Oluştur</option></select></div>
+      <div class="field"><label>Ad Soyad (kayıt için)</label><input class="inp" name="name" placeholder="Selin Kaya"></div>
+      <div class="field"><label>E-posta</label><input class="inp" type="email" name="email" placeholder="ad@sirket.com" required></div>
+      <div class="field"><label>Şifre</label><input class="inp" type="password" name="password" required></div>
+    </form>
+  `;
+  var foot = `<button type="button" class="btn" data-act="close-modal">Kapat</button><button type="button" class="btn btn-p" id="authSubmitBtn">Devam Et</button>`;
+  openModal("Hesap ve Oturum", body, foot);
+  document.getElementById("authSubmitBtn").onclick = async function(){
+    var f = document.getElementById("authForm");
+    var email = f.email.value.trim(), pass = f.password.value, name = f.name.value.trim();
+    if(!email || !pass){ toast("E-posta ve şifre gereklidir.", "warn"); return; }
+    if(!State.cloud.auth){
+      toast("Yerel demo modunda oturum simüle edildi.", "ok");
+      State.user = { name: name || email.split("@")[0], email: email };
+      closeModal(); render();
+      return;
+    }
+    try{
+      if(f.mode.value === "register" && typeof window.GitmappAuth.register === "function"){
+        State.user = await window.GitmappAuth.register({ email:email, password:pass, name:name });
+      }else if(typeof window.GitmappAuth.login === "function"){
+        State.user = await window.GitmappAuth.login({ email:email, password:pass });
+      }
+      await DataService.bootstrap();
+      closeModal(); render(); toast("Oturum açıldı.", "ok");
+    }catch(e){ toast("Oturum açılamadı.", "err"); }
+  };
+}
+
+function openCmdModal(){
+  var body = `
+    <input class="inp" id="cmdInp" type="search" placeholder="Modül veya hızlı işlem ara..." aria-label="Komut ara">
+    <div class="cmd-list" id="cmdList"></div>
+  `;
+  openModal("Komut Paleti (Ctrl+K)", body, `<button type="button" class="btn" data-act="close-modal">Kapat</button>`);
+  var items = NAV.map(function(n){ return { lbl: n.ico + " " + n.lbl, sub: "Modül · Alt+" + n.key, fn: function(){ State.route = n.id; savePrefs(); closeModal(); render(); } }; }).concat([
+    { lbl:"+ Yeni Sipariş", sub:"Sipariş oluştur", fn:function(){ closeModal(); openNewOrderModal(); } },
+    { lbl:"+ Yeni Ürün", sub:"Stok kartı ekle", fn:function(){ closeModal(); openProductModal(); } },
+    { lbl:"+ Yeni Cari", sub:"Cari kart ekle", fn:function(){ closeModal(); openCustomerModal(); } },
+    { lbl:"⭳ JSON Yedek İndir", sub:"Tüm yerel veriyi dışa aktar", fn:function(){ closeModal(); exportJSON(); } },
+    { lbl:"☾ / ☀ Tema Değiştir", sub:"Açık / Koyu görünüm", fn:function(){ State.theme = State.theme==="dark"?"light":"dark"; savePrefs(); closeModal(); render(); } }
+  ]);
+  function draw(q){
+    var s = (q||"").toLowerCase();
+    var res = items.filter(function(it){ return !s || (it.lbl + " " + it.sub).toLowerCase().indexOf(s) >= 0; });
+    var box = document.getElementById("cmdList");
+    box.innerHTML = res.map(function(it, i){
+      return `<button type="button" class="cmd-item" data-i="${i}"><span><strong>${esc(it.lbl)}</strong></span><span class="small muted">${esc(it.sub)}</span></button>`;
+    }).join("") || `<div class="empty">Eşleşen komut yok.</div>`;
+    box.querySelectorAll(".cmd-item").forEach(function(btn){
+      btn.onclick = function(){ res[Number(btn.getAttribute("data-i"))].fn(); };
+    });
+  }
+  draw("");
+  document.getElementById("cmdInp").oninput = function(e){ draw(e.target.value); };
+}
+
+function exportJSON(){
+  var data = {
+    exportedAt: new Date().toISOString(),
+    org: activeOrgObj(),
+    products: State.products, movements: State.movements, customers: State.customers,
+    orders: State.orders, invoices: State.invoices, orgs: State.orgs,
+    members: State.members, invites: State.invites, files: State.files, cronRuns: State.cronRuns
+  };
+  downloadBlob(JSON.stringify(data, null, 2), "atlaserp-yedek-" + new Date().toISOString().slice(0,10) + ".json", "application/json;charset=utf-8");
+  toast("JSON yedek indirildi.", "ok");
+}
+
+function exportProductsCSV(){
+  var hdr = ["SKU","Urun Adi","Kategori","Raf","Stok","Kritik Esik","Birim","Birim Fiyat"];
+  var rows = State.products.map(function(p){
+    return [p.sku, p.name, p.category||"", p.shelf||"", p.stock, p.critical, p.unit||"Adet", p.price].map(csvEscape).join(";");
+  });
+  downloadBlob("\ufeff" + hdr.join(";") + "\n" + rows.join("\n"), "atlaserp-stok.csv", "text/csv;charset=utf-8");
+  toast("Stok CSV indirildi.", "ok");
+}
+
+/* 12) Global Event Delegation */
+document.addEventListener("click", async function(e){
+  var el = e.target.closest("[data-act]");
+  if(!el) return;
+  var act = el.getAttribute("data-act");
+  var id = el.getAttribute("data-id");
+
+  switch(act){
+    case "go":
+      State.route = el.getAttribute("data-route");
+      savePrefs();
+      document.getElementById("sidebar").classList.remove("open");
+      document.getElementById("sideBackdrop").classList.remove("open");
+      render();
+      break;
+    case "toggle-nav":
+      document.getElementById("sidebar").classList.toggle("open");
+      document.getElementById("sideBackdrop").classList.toggle("open");
+      break;
+    case "close-nav":
+      document.getElementById("sidebar").classList.remove("open");
+      document.getElementById("sideBackdrop").classList.remove("open");
+      break;
+    case "toggle-theme":
+      State.theme = State.theme === "dark" ? "light" : "dark";
+      savePrefs(); renderShell();
+      break;
+    case "close-modal": closeModal(); break;
+    case "open-auth": openAuthModal(); break;
+    case "open-cmd": openCmdModal(); break;
+    case "dismiss-quota": State.quotaAlert = null; renderView(); break;
+    case "export-json": exportJSON(); break;
+    case "import-json": document.getElementById("jsonImportInput").click(); break;
+    case "export-products-csv": exportProductsCSV(); break;
+
+    case "new-product": openProductModal(); break;
+    case "edit-product": openProductModal(id); break;
+    case "del-product":
+      if(confirm("Bu ürün kartını silmek istiyor musunuz?")){
+        await DataService.removeRecord("org_products", "products", id);
+        render(); toast("Ürün silindi.", "ok");
+      }
+      break;
+    case "stock-move": openStockMoveModal(id); break;
+    case "sort-prod":
+      var pk = el.getAttribute("data-k");
+      if(State.filters.prodSort === pk) State.filters.prodDir *= -1;
+      else { State.filters.prodSort = pk; State.filters.prodDir = 1; }
+      renderView();
+      break;
+
+    case "new-customer": openCustomerModal(); break;
+    case "edit-customer": openCustomerModal(id); break;
+    case "del-customer":
+      if(confirm("Bu cari hesabı silmek istiyor musunuz?")){
+        await DataService.removeRecord("org_customers", "customers", id);
+        render(); toast("Cari silindi.", "ok");
+      }
+      break;
+    case "sort-cust":
+      var ck = el.getAttribute("data-k");
+      if(State.filters.custSort === ck) State.filters.custDir *= -1;
+      else { State.filters.custSort = ck; State.filters.custDir = 1; }
+      renderView();
+      break;
+
+    case "order-tab": State.orderTab = el.getAttribute("data-tab"); renderView(); break;
+    case "new-order": openNewOrderModal(); break;
+    case "view-order": openDocDetailModal(State.orders.find(function(o){ return o.id === id; }), false); break;
+    case "view-invoice": openDocDetailModal(State.invoices.find(function(i){ return i.id === id; }), true); break;
+    case "approve-order":
+      var ao = State.orders.find(function(o){ return o.id === id; });
+      if(ao){
+        ao.status = "onayli";
+        await DataService.saveRecord("org_orders", "orders", ao, true);
+        render(); toast("Sipariş onaylandı.", "ok");
+      }
+      break;
+    case "invoice-order":
+      var io = State.orders.find(function(o){ return o.id === id; });
+      if(io && io.status !== "faturalandi"){
+        var invRec = {
+          invoiceNo: "FTR-" + new Date().getFullYear() + "-" + (1001 + State.invoices.length),
+          orderId: io.id, orderNo: io.orderNo,
+          customerId: io.customerId, customerName: io.customerName,
+          date: new Date().toISOString(),
+          dueDate: new Date(Date.now() + 30*86400000).toISOString(),
+          status: "kesildi", items: io.items,
+          subtotal: io.subtotal, vat: io.vat, total: io.total
+        };
+        var savedInv = await DataService.saveRecord("org_invoices", "invoices", invRec, false);
+        io.status = "faturalandi"; io.invoiceId = savedInv.record.id;
+        await DataService.saveRecord("org_orders", "orders", io, true);
+        (io.items || []).forEach(function(it){
+          var pr = State.products.find(function(p){ return p.id === it.productId; });
+          if(pr){
+            pr.stock = (Number(pr.stock)||0) - (Number(it.qty)||0);
+            State.movements.unshift({ id: uid("mv"), productId: pr.id, sku: pr.sku, productName: pr.name, type:"cikis", qty: it.qty, note: invRec.invoiceNo + " sevkiyatı", date: new Date().toISOString() });
+          }
+        });
+        var cust = State.customers.find(function(c){ return c.id === io.customerId; });
+        if(cust) cust.balance = (Number(cust.balance)||0) + (Number(io.total)||0);
+        persistDemo(); render(); toast("Fatura kesildi ve stok/cari güncellendi.", "ok");
+      }
+      break;
+    case "pay-invoice":
+      var pi = State.invoices.find(function(i){ return i.id === id; });
+      if(pi){
+        pi.status = "odendi";
+        await DataService.saveRecord("org_invoices", "invoices", pi, true);
+        var pc = State.customers.find(function(c){ return c.id === pi.customerId; });
+        if(pc) pc.balance = (Number(pc.balance)||0) - (Number(pi.total)||0);
+        persistDemo(); render(); toast("Fatura tahsil edildi olarak işaretlendi.", "ok");
+      }
+      break;
+    case "del-order":
+      if(confirm("Bu siparişi silmek istiyor musunuz?")){
+        await DataService.removeRecord("org_orders", "orders", id);
+        render(); toast("Sipariş silindi.", "ok");
+      }
+      break;
+
+    case "run-reconcile":
+      await DataService.calcReconciliation();
+      State.route = "billing"; savePrefs(); render();
+      toast("KDV ve mutabakat özeti güncellendi.", "ok");
+      break;
+    case "select-plan":
+      var code = el.getAttribute("data-code");
+      if(State.billing){ State.billing.planCode = code; persistDemo(); renderView(); toast("Plan güncellendi.", "ok"); }
+      break;
+
+    case "switch-org":
+      State.activeOrgId = id; SafeStore.set(KEYS.activeOrg, id);
+      if(State.cloud.org && typeof window.GitmappOrg.switchTo === "function"){
+        try{ await window.GitmappOrg.switchTo(id); }catch(err){}
+      }
+      render(); toast("Aktif şirket değiştirildi.", "ok");
+      break;
+    case "new-org":
+      var oName = prompt("Yeni şirket / organizasyon adı:");
+      if(oName && oName.trim()){
+        var oId = uid("org");
+        var slug = oName.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+        State.orgs.push({ id: oId, name: oName.trim(), slug: slug || oId, role:"owner" });
+        State.activeOrgId = oId; SafeStore.set(KEYS.activeOrg, oId);
+        persistDemo(); render(); toast("Yeni şirket oluşturuldu.", "ok");
+      }
+      break;
+    case "invite-member":
+      var iMail = prompt("Davet edilecek e-posta adresi:");
+      if(iMail && iMail.indexOf("@") > 0){
+        State.invites.unshift({ code: "INV-" + Math.random().toString(36).slice(2,6).toUpperCase(), email: iMail.trim(), role:"member", createdAt: new Date().toISOString() });
+        persistDemo(); renderView(); toast("Davet oluşturuldu.", "ok");
+      }
+      break;
+    case "del-invite":
+      var ivCode = el.getAttribute("data-code");
+      State.invites = State.invites.filter(function(iv){ return iv.code !== ivCode; });
+      persistDemo(); renderView(); toast("Davet iptal edildi.", "ok");
+      break;
+    case "del-member":
+      if(confirm("Bu üyeyi ekipten çıkarmak istiyor musunuz?")){
+        State.members = State.members.filter(function(mb){ return (mb.userId || mb.email) !== id; });
+        persistDemo(); renderView(); toast("Üye çıkarıldı.", "ok");
+      }
+      break;
+    case "logout":
+      if(State.cloud.auth && typeof window.GitmappAuth.logout === "function"){
+        try{ await window.GitmappAuth.logout(); }catch(err){}
+      }
+      State.user = null; render(); toast("Çıkış yapıldı.", "ok");
+      break;
+
+    case "upload-file":
+      var finp = document.getElementById("fileUploadInput");
+      if(finp) finp.click();
+      break;
+    case "download-file":
+      var df = State.files.find(function(f){ return f.id === id; });
+      if(df) toast("Belge demo bağlantısı: " + df.filename, "ok");
+      break;
+    case "del-file":
+      if(confirm("Bu belgeyi silmek istiyor musunuz?")){
+        State.files = State.files.filter(function(f){ return f.id !== id; });
+        persistDemo(); renderView(); toast("Belge silindi.", "ok");
+      }
+      break;
+
+    case "run-cron":
+      var jName = el.getAttribute("data-name");
+      var summary = "Görev başarıyla çalıştırıldı.";
+      if(jName === "kritik-stok-kontrol"){
+        var critN = State.products.filter(function(p){ return Number(p.stock) <= Number(p.critical); }).length;
+        summary = critN + " kritik stok ürünü tespit edildi.";
+      }else if(jName === "gunluk-ciro-ozeti"){
+        var m = computeMetrics();
+        summary = "Faturalanan: " + fmtTL(m.invoicedTotal) + " · Açık fatura: " + fmtTL(m.openInvTotal);
+      }else if(jName === "vadesi-yaklasan-cari"){
+        var openN = State.invoices.filter(function(i){ return i.status !== "odendi"; }).length;
+        summary = openN + " açık fatura tarandı.";
+      }
+      State.cronRuns.unshift({ id: uid("r"), name: jName, status:"ok", summary: summary, runAt: new Date().toISOString() });
+      persistDemo(); renderView(); toast(summary, "ok");
+      break;
+  }
+});
+
+document.addEventListener("change", function(e){
+  var t = e.target;
+  if(t.id === "orgSwitcher"){
+    State.activeOrgId = t.value; SafeStore.set(KEYS.activeOrg, t.value);
+    render(); toast("Aktif şirket değiştirildi.", "ok");
+  }else if(t.id === "prodStatus"){ State.filters.prodStatus = t.value; renderView(); }
+  else if(t.id === "custType"){ State.filters.custType = t.value; renderView(); }
+  else if(t.id === "ordStatus"){ State.filters.ordStatus = t.value; renderView(); }
+  else if(t.id === "jsonImportInput" && t.files && t.files[0]){
+    var rd = new FileReader();
+    rd.onload = function(){
+      try{
+        var obj = JSON.parse(String(rd.result||"{}"));
+        if(Array.isArray(obj.products)) State.products = obj.products;
+        if(Array.isArray(obj.customers)) State.customers = obj.customers;
+        if(Array.isArray(obj.orders)) State.orders = obj.orders;
+        if(Array.isArray(obj.invoices)) State.invoices = obj.invoices;
+        if(Array.isArray(obj.movements)) State.movements = obj.movements;
+        persistDemo(); render(); toast("JSON yedek geri yüklendi.", "ok");
+      }catch(err){ toast("Geçersiz JSON dosyası.", "err"); }
+      t.value = "";
+    };
+    rd.readAsText(t.files[0]);
+  }else if(t.id === "fileUploadInput" && t.files && t.files[0]){
+    var fl = t.files[0];
+    State.files.unshift({
+      id: uid("f"), filename: fl.name, mimeType: fl.type || "application/octet-stream",
+      size: fl.size || 0, visibility: "org", createdAt: new Date().toISOString(), signedUrl: "#"
+    });
+    persistDemo(); renderView(); toast("Belge yüklendi (yerel liste).", "ok");
+    t.value = "";
+  }
+});
+
+document.addEventListener("input", function(e){
+  var t = e.target;
+  var pos = t.selectionStart;
+  if(t.id === "prodSearch"){ State.filters.prodQ = t.value; renderView(); var el1 = document.getElementById("prodSearch"); if(el1){ el1.focus(); el1.setSelectionRange(pos,pos); } }
+  else if(t.id === "custSearch"){ State.filters.custQ = t.value; renderView(); var el2 = document.getElementById("custSearch"); if(el2){ el2.focus(); el2.setSelectionRange(pos,pos); } }
+  else if(t.id === "ordSearch"){ State.filters.ordQ = t.value; renderView(); var el3 = document.getElementById("ordSearch"); if(el3){ el3.focus(); el3.setSelectionRange(pos,pos); } }
+  else if(t.id === "fileSearch"){ State.filters.fileQ = t.value; renderView(); var el4 = document.getElementById("fileSearch"); if(el4){ el4.focus(); el4.setSelectionRange(pos,pos); } }
+});
+
+document.addEventListener("keydown", function(e){
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k"){
+    e.preventDefault(); openCmdModal();
+  }else if(e.key === "Escape"){
+    closeModal();
+    document.getElementById("sidebar").classList.remove("open");
+    document.getElementById("sideBackdrop").classList.remove("open");
+  }else if(e.altKey && /^[1-8]$/.test(e.key)){
+    var item = NAV.find(function(n){ return n.key === e.key; });
+    if(item){ e.preventDefault(); State.route = item.id; savePrefs(); render(); }
+  }
+});
+
+document.getElementById("modalBg").addEventListener("click", function(e){
+  if(e.target === e.currentTarget) closeModal();
+});
+
+DataService.bootstrap().then(function(){
+  render();
+}).catch(function(){
+  render();
+});
+
+})();
+</script>
+</body>
+</html>
