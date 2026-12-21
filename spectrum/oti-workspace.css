@@ -1678,8 +1678,82 @@ body:has(.ag-disc-modal-bg, .ag-award-modal-bg, dialog[open], [role="dialog"][ar
   -webkit-backdrop-filter: blur(18px);
   box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.55);
 }
+.gm-dot-mini-call-controls.is-ringing {
+  padding: 8px 10px 8px 12px;
+  gap: 10px;
+  border-color: color-mix(in oklab, #5eead4 36%, rgba(255, 255, 255, 0.14));
+  box-shadow: 0 18px 44px -12px rgba(0, 0, 0, 0.62), 0 0 0 1px color-mix(in oklab, #5eead4 18%, transparent);
+}
+.gm-dot-mini-call-controls.is-connected {
+  padding: 5px 8px 5px 10px;
+  gap: 8px;
+  border-color: color-mix(in oklab, #10b981 38%, rgba(255, 255, 255, 0.14));
+}
+.gm-mini-3d-phone-wrap {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  perspective: 240px;
+}
+.gm-mini-3d-ripples {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(94, 234, 212, 0.55);
+  animation: gmMiniCallRipple 1.8s ease-out infinite;
+  pointer-events: none;
+}
+.gm-mini-3d-ripples.r2 { animation-delay: 0.9s; }
+.gm-mini-3d-phone {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 30px;
+  border-radius: 7px;
+  background: linear-gradient(155deg, #1f2937 0%, #0f172a 100%);
+  border: 1px solid rgba(94, 234, 212, 0.5);
+  color: #5eead4;
+  transform-style: preserve-3d;
+  box-shadow: 0 8px 18px -6px rgba(0, 0, 0, 0.7);
+  animation: gmMiniPhoneRing 1.3s ease-in-out infinite;
+}
+.gm-mini-call-meta {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  line-height: 1.2;
+}
+.gm-mini-call-meta strong {
+  font: 620 12.5px/1.2 Inter, system-ui, sans-serif;
+  white-space: nowrap;
+}
+.gm-mini-call-meta small {
+  font: 500 11px/1.2 Inter, system-ui, sans-serif;
+  color: color-mix(in srgb, currentColor 70%, transparent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 165px;
+}
+.gm-mini-connected-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  flex: none;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+  animation: gmLiveDotPulse 1.8s ease-in-out infinite;
+}
+.gm-mini-connected-lbl {
+  font: 620 12px/1 Inter, system-ui, sans-serif;
+  white-space: nowrap;
+}
 @media (min-width: 769px) {
-  body:has(.work-bar .gm-live-assistant-bar .gm-live-mini-btn) .gm-dot-mini-call-controls {
+  body:has(.work-bar .gm-live-assistant-bar .gm-live-mini-btn) .gm-dot-mini-call-controls:not(.is-ringing) {
     display: none !important;
   }
 }
@@ -1711,8 +1785,59 @@ body:has(.ag-disc-modal-bg, .ag-award-modal-bg, dialog[open], [role="dialog"][ar
 .gm-dot-mini-act:active { transform: scale(0.94); }
 .gm-dot-mini-act.is-muted { background: rgba(245, 158, 11, 0.24); color: #fbbf24; }
 .gm-dot-mini-act.is-end { background: linear-gradient(135deg, #dc2626 0%, #e11d48 100%); color: #ffffff; }
+:root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot.is-ringing {
+  width: auto;
+  padding: 0 11px;
+  gap: 6px;
+  border-color: color-mix(in oklab, #5eead4 52%, transparent);
+  box-shadow: 0 0 0 3px rgba(94, 234, 212, 0.18), 0 8px 20px -8px rgba(94, 234, 212, 0.45);
+}
+:root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-mini-mute {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid color-mix(in oklab, var(--spectrum-line, #343a43) 80%, transparent);
+  background: color-mix(in oklab, var(--spectrum-text, #f1f3f5) 8%, var(--spectrum-panel, #1c1e24));
+  color: var(--spectrum-text, #f1f3f5);
+  cursor: pointer;
+}
+:root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-mini-mute.is-muted {
+  background: rgba(245, 158, 11, 0.2);
+  border-color: rgba(245, 158, 11, 0.4);
+  color: #fbbf24;
+}
+.gm-live-trigger.is-ringing {
+  box-shadow: 0 0 0 3px rgba(94, 234, 212, 0.28);
+  animation: gmLiveDotPulse 1.3s ease-in-out infinite;
+}
+.gm-call-glyph-start.is-ringing {
+  animation: gmMiniPhoneRing 1.2s ease-in-out infinite;
+}
+@keyframes gmMiniPhoneRing {
+  0%, 100% { transform: rotateX(8deg) rotateY(-6deg) rotateZ(0deg); }
+  12% { transform: rotateX(10deg) rotateY(-4deg) rotateZ(-10deg); }
+  24% { transform: rotateX(6deg) rotateY(-8deg) rotateZ(10deg); }
+  36% { transform: rotateX(8deg) rotateY(-6deg) rotateZ(-6deg); }
+  48% { transform: rotateX(8deg) rotateY(-6deg) rotateZ(0deg); }
+}
+@keyframes gmMiniCallRipple {
+  0% { opacity: 0.7; transform: scale(0.75); }
+  100% { opacity: 0; transform: scale(1.45); }
+}
+@keyframes gmLiveDotPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.72; transform: scale(0.92); }
+}
 @media (max-width: 820px) {
-  .gm-dot-mini-call-controls { top: calc(var(--top-h, 54px) + 10px); right: 62px; bottom: auto; }
+  .gm-dot-mini-call-controls { top: calc(var(--top-h, 54px) + 10px); right: 12px; left: auto; max-width: calc(100vw - 24px); bottom: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gm-mini-3d-phone, .gm-mini-3d-ripples, .gm-mini-connected-dot, .gm-live-trigger.is-ringing, .gm-call-glyph-start.is-ringing { animation: none; }
+  .gm-mini-3d-ripples { display: none; }
 }
 
 /* Live Call Quick-Action Chips */

@@ -413,7 +413,7 @@ test("v9.49.1 Chrome E2E: iPad yatay/dikey, iPhone ve masaüstünde klavye açı
   await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
   await send("Page.navigate", { url: `${baseUrl}/#ana` });
   await until(`document.querySelector(".gm-dot-trigger") || document.querySelector("[data-oti-chat]")`, "Oti trigger");
-  await js(`(() => { const b = document.querySelector(".gm-dot-trigger"); if (b) b.click(); else dispatchEvent(new CustomEvent("gm:dot-open")); })()`);
+  await js(`dispatchEvent(new CustomEvent("gm:dot-open", { detail: { panel: "chat", layout: "chat" } }))`);
   await until(`document.querySelector("[data-oti-chat] textarea")`, "Oti composer", 8000);
   await wait(200);
   const otiRes = await js(`(async () => {

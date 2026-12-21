@@ -212,24 +212,13 @@ test("v9.52.21 Headless Chrome E2E: icon-only prompt call button and zero visibl
 
     assert.deepEqual(await evalJs(findVisibleStandaloneOti), [], "Desktop home must have zero visible standalone 'Oti' elements");
 
-    // Clicking icon-only button still opens Oti live stage
+    // Clicking icon-only prompt call button stays inline (never opens a separate .oti-conversation page)
     await evalJs('document.querySelector(".gm-prompt-live-dot").click();');
-    await waitFor('!!document.querySelector(".oti-conversation .gm-aurora-hero[data-call-stage]")', "Oti live stage after clicking call button");
-    await wait(300);
-    assert.deepEqual(await evalJs(findVisibleStandaloneOti), [], "Open Oti panel must have zero visible standalone 'Oti' elements");
+    await wait(350);
+    assert.equal(await evalJs('!!document.querySelector(".oti-conversation")'), false, "Clicking .gm-prompt-live-dot must not open a separate .oti-conversation page");
+    assert.deepEqual(await evalJs(findVisibleStandaloneOti), [], "Inline Oti state must have zero visible standalone 'Oti' elements");
 
-    // Open Oti rail drawer and verify top button says Sohbet, not Oti
-    const railToggle = await evalJs('!!document.querySelector(".oti-menu-toggle")');
-    if (railToggle) {
-      await evalJs('document.querySelector(".oti-menu-toggle").click();');
-      await waitFor('!!document.querySelector(".oti-rail")', "Oti rail drawer");
-      assert.deepEqual(await evalJs(findVisibleStandaloneOti), [], "Oti rail drawer must have zero visible standalone 'Oti' elements");
-      await evalJs('document.querySelector(".oti-shade")?.click();');
-    }
-
-    // Close panel and check mobile viewport (390x844)
-    await evalJs('document.querySelector(".oti-head-close")?.click();');
-    await wait(250);
+    // Check mobile viewport (390x844)
     await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await wait(400);
     const mobileState = await evalJs(`(() => {

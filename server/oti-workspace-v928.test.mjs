@@ -96,7 +96,7 @@ test("v9.28.0 Oti 1/2/3-pane workspace & screenshot fixes static contracts", () 
 
   // Studio & DesignScene Claude Code side chat
   assert.ok(studioJs.includes("is-side-chat") && studioJs.includes("Yan Sohbet"));
-  assert.ok(studioJs.includes("Oti 3’lü"));
+  assert.ok(!studioJs.includes("Oti 3’lü"), "Studio Oti 3’lü popup menu entry should stay removed");
   assert.ok(toolsJs.includes("Yan sohbeti aç veya kapat"));
 
   // Keşfet sector dedupe & empty reset
@@ -244,7 +244,7 @@ test("v9.28.0 Headless Chrome E2E: Oti 1/2/3-pane, Studio Yan Sohbet, Contrast &
 
     // 1. Open Oti on Desktop (Dark & Light) and verify 1/2/3-pane workspace + rail anchoring
     await setAppearance("dark");
-    await js("document.querySelector('.gm-live-trigger')?.click()");
+    await js("window.dispatchEvent(new CustomEvent('gm:dot-open', { detail: { panel: 'chat', layout: 'chat' } }))");
     await until("document.querySelector('.oti-conversation[data-oti-chat]')");
     await wait(300);
 

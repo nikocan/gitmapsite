@@ -565,6 +565,7 @@ window.GitmappPublishCenter = function ({
       await api("PATCH", `/api/apps/${encodeURIComponent(a.id)}/channels/contacts/${encodeURIComponent(contactId)}`, { crmStage });
       await openChannelThread(chActiveConvId);
       setNotice({ text: `CRM aşaması güncellendi: ${crmStage}` });
+    });
 
     async function loadAppFiles() {
       if (!auth?.user || !a?.id) return;
@@ -2468,7 +2469,7 @@ window.GitmappPublishCenter = function ({
                             ${busy === "sb-fn-dep" ? "Yayınlanıyor…" : "Edge Function Yayınla"}
                           </button>
                         </div>
-                        {(sbOverview?.functions || []).length > 0 && html`
+                        ${(sbOverview?.functions || []).length > 0 && html`
                           <div style=${{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
                             ${sbOverview.functions.map((f) => html`
                               <button key=${f.slug} type="button" class="btn g s" onClick=${() => copy(`https://${activeSupabaseRef}.supabase.co/functions/v1/${f.slug}`, `${f.slug} URL kopyalandı`)}>
@@ -2484,7 +2485,7 @@ window.GitmappPublishCenter = function ({
                           <h3>4. Supabase Gizli Anahtarları (Yalnız Adlar Görünür)</h3>
                           <span class="pc-badge">${(sbOverview?.secrets || []).length} anahtar</span>
                         </div>
-                        {(sbOverview?.secrets || []).length > 0 && html`
+                        ${(sbOverview?.secrets || []).length > 0 && html`
                           <div style=${{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
                             ${sbOverview.secrets.map((s) => html`<span key=${s.name} class="pc-badge">${s.name}</span>`)}
                           </div>

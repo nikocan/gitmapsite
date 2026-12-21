@@ -70,7 +70,7 @@ test("v9.50.2 static contracts: CallIcon, Oti'yi Ara pill, audio cues, speaker s
 
   // PromptControls icon-only voice call button (v9.52.21)
   assert.ok(!sevenTools.includes(">Oti<"), "PromptControls must not render standalone Oti text");
-  assert.ok(sevenTools.includes(">Canlı<") || sevenTools.includes("Oti Canlı"), "PromptControls should display Canlı when live");
+  assert.ok(sevenTools.includes(">Canlı<") || sevenTools.includes(">Canlı${") || sevenTools.includes("Oti Canlı"), "PromptControls should display Canlı when live");
   assert.ok(sevenTools.includes("gm-live-dot-orb"), "PromptControls should include pulsing live orb");
   assert.ok(sevenTools.includes("gm-call-glyph-start"), "PromptControls should use sculpted phone+wave glyph");
 

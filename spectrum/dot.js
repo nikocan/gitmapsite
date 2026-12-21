@@ -400,7 +400,27 @@
             }));
             return;
           }
-          if (d.toggle && open && !minimized && !d.command && !d.query && !d.canvas && !d.tab && !d.autoVoice && !d.fleetAgentId) {
+          const explicitPanel = Boolean(
+            d.openPanel === true ||
+            d.connection ||
+            d.tab ||
+            d.canvas ||
+            d.command ||
+            d.query ||
+            d.fleetAgentId ||
+            d.panel === "chat" ||
+            d.layout === "chat" ||
+            d.layout === "split" ||
+            (d.autoVoice === false && !d.inlineCall)
+          );
+          const stayInline = Boolean(d.inlineCall === true);
+          const liveState = window.__gmDotLiveState;
+          const voiceBusy = !!(liveState?.ringing || liveState?.ready || liveState?.speechActive || ["connecting", "ready", "listening", "speaking"].includes(liveState?.status));
+          if (d.toggle && stayInline && voiceBusy) {
+            dispatchEvent(new CustomEvent("gm:live-action", { detail: { action: "stop" } }));
+            return;
+          }
+          if (d.toggle && open && !minimized && !explicitPanel) {
             setMinimized(true);
             return;
           }
@@ -410,8 +430,16 @@
           setLiveScreen(studio.describe ? studio.describe() : null);
           trigger.current = d.trigger || document.activeElement;
           const greeting = multiVoice && !open && !d.command ? greetOnOpen() : Promise.resolve();
-          setLaunchOpts({ ...d, autoVoice: d.autoVoice && !(open && window.__gmDotLiveState?.speechActive) && !(open && window.__gmDotLiveState?.ready), dock: d.dock ?? false, greeting });
-          setMinimized(false);
+          const nextAutoVoice = stayInline ? (d.autoVoice !== false) : (d.autoVoice && !(open && liveState?.speechActive) && !(open && liveState?.ready));
+          setLaunchOpts({
+            ...d,
+            inlineCall: stayInline,
+            autoVoice: nextAutoVoice && !(stayInline && voiceBusy),
+            enterCallStage: stayInline ? false : !!d.enterCallStage,
+            dock: d.dock ?? false,
+            greeting
+          });
+          setMinimized(stayInline ? true : false);
           setOpen(true);
           window.GitmappDotAudio?.unlock?.();
           onEvent?.("open");
@@ -421,7 +449,7 @@
           const k = String(event.key || "").toLowerCase();
           if (k === "d") {
             event.preventDefault();
-            reveal({ detail: { toggle: true } });
+            reveal({ detail: { inlineCall: true, autoVoice: true, toggle: true } });
           } else if (k === "g") {
             event.preventDefault();
             if (!adminMode) {
@@ -430,10 +458,10 @@
               }));
               return;
             }
-            reveal({ detail: { persona: "git" } });
+            reveal({ detail: { persona: "git", openPanel: true } });
           } else if (k === "v") {
             event.preventDefault();
-            reveal({ detail: { autoVoice: true } });
+            reveal({ detail: { inlineCall: true, autoVoice: true, toggle: true } });
           }
         };
         const openStageEv = event => openStage(event.detail?.view || "ozet", event.detail || {});
@@ -1020,10 +1048,12 @@
         const activeVoice = !!(callGate.current.active || liveSessionRef.current || voice.current || browserConversationRef.current?.active || speechActive || status !== "closed");
         const busy = !!(activeVoice || audioState.speaking);
         try { window.__gmLiveVoiceActive = activeVoice; } catch { }
+        const isRingingLive = !!(callRinging || status === "connecting" || connectingVoiceProvider);
         const livePayload = {
           open: true,
           minimized: !!minimized,
           status: status === "closed" && browserPhase !== "closed" ? browserPhase : status,
+          ringing: isRingingLive,
           speechActive: !!speechActive,
           muted: !!muted,
           speakerMuted: !!audioState.muted,
@@ -1052,11 +1082,11 @@
         try {
           onLiveStateChange?.(livePayload);
         } catch { }
-      }, [isGit, isAdmin, speechActive, status, audioState.speaking, audioState.muted, audioState.level, liveLevel, minimized, muted, callElapsed, activeFleetAgent, online, browserPhase, voicePaused, navigating, pending, liveScreen?.busy, snapshot?.work?.status, voiceFailed, activeVoiceProvider, activeVoiceModel, voiceFallback]);
+      }, [isGit, isAdmin, speechActive, status, callRinging, connectingVoiceProvider, audioState.speaking, audioState.muted, audioState.level, liveLevel, minimized, muted, callElapsed, activeFleetAgent, online, browserPhase, voicePaused, navigating, pending, liveScreen?.busy, snapshot?.work?.status, voiceFailed, activeVoiceProvider, activeVoiceModel, voiceFallback]);
       useEffect(() => () => {
         if (voiceSwitchTimerRef.current) { clearTimeout(voiceSwitchTimerRef.current); voiceSwitchTimerRef.current = null; }
         try { window.__gmLiveVoiceActive = false; } catch { }
-        const closedPayload = { open: false, minimized: false, status: "closed", speechActive: false, muted: false, ready: false, fleetAgentId: "", voiceFallback: null };
+        const closedPayload = { open: false, minimized: false, status: "closed", ringing: false, speechActive: false, muted: false, ready: false, fleetAgentId: "", voiceFallback: null };
         window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { busy: false, source: "dotPanel" } }));
         try {
           window.__gmDotLiveState = closedPayload;
@@ -1846,6 +1876,7 @@
         if (message) {
           setVoiceFailed(true);
           setError(message);
+          if (minimized) dispatchEvent(new CustomEvent("gm:toast", { detail: message }));
         } else if (wasCallRunning) {
           window.GitmappDotAudio?.cue?.(paused ? "pause" : "call-end");
         }
@@ -4575,7 +4606,18 @@
           if (reqTab === "web") void runWebSearch(launchOpts.query, launchOpts.url || "");
           else setDraft(String(launchOpts.query).slice(0, 4000));
         } else if (launchOpts.autoVoice && status === "closed" && !speechActive) {
-          setLiveMode(true);
+          if (launchOpts.inlineCall) setMinimized?.(true);
+          else setLiveMode(true);
+          if (launchOpts.inlineCall && !anyVoiceEnabled && (!endpoint || snapshot)) {
+            setCallRinging(false);
+            window.GitmappDotAudio?.stopRinging?.();
+            pendingAutoVoiceRef.current = false;
+            dispatchEvent(new CustomEvent("gm:toast", {
+              detail: endpoint ? "Oti ses bağlantısı şu anda hazır değil." : "Sesli Oti araması için giriş yapman gerekiyor."
+            }));
+            clearLaunchOpts?.();
+            return;
+          }
           if ((launchOpts.enterCallStage || launchOpts.autoVoice) && (anyVoiceEnabled || (endpoint && !snapshot))) {
             setCallRinging(true);
             window.GitmappDotAudio?.startRinging?.();
@@ -5046,20 +5088,38 @@
       const phase=pending==="image"?"Görsel oluşturuluyor":webState.loading?"Web araştırılıyor":studio?.busy?(flow?.status||"Stüdyo çalışıyor"):(staleFlow||live?.status||phaseLabel);
       const outputAudio = html`<audio key="oti-output" data-oti-output="true" ref=${audio} autoPlay playsInline></audio>`;
       if (minimized) {
+        const isRingingLive = !!(callRinging || status === "connecting" || connectingVoiceProvider);
+        const greetPreview = window.GitmappDotAudio?.timeGreeting?.()?.split(".")[0] || "Bağlantı kuruluyor";
         const badgeCount = unread + (proposal ? 1 : 0) + (workingNow ? 1 : 0);
         const isNarrowMob = typeof window !== "undefined" && !!window.matchMedia?.("(max-width: 820px)")?.matches;
-        return html`<${React.Fragment}>${outputAudio}<div class="gm-dot-orb-wrap gm-aurora-orb-wrap" data-oti-working=${workingNow} data-oti-live=${callActive ? "true" : "false"}>
-          ${callActive && html`<div class="gm-dot-mini-call-controls" role="group" aria-label="Aktif Oti görüşme kontrolleri">
+        const showMiniOrb = isRingingLive || callActive || workingNow || badgeCount > 0;
+        if (!showMiniOrb) return html`<${React.Fragment}>${outputAudio}<//>`;
+        return html`<${React.Fragment}>${outputAudio}<div class="gm-dot-orb-wrap gm-aurora-orb-wrap" data-oti-working=${workingNow} data-oti-live=${callActive ? "true" : "false"} data-oti-ringing=${isRingingLive ? "true" : "false"}>
+          ${isRingingLive && html`<div class="gm-dot-mini-call-controls is-ringing" role="status" aria-live="polite" aria-label="Oti aranıyor">
+            <span class="gm-mini-3d-phone-wrap" aria-hidden="true">
+              <span class="gm-mini-3d-ripples"></span>
+              <span class="gm-mini-3d-ripples r2"></span>
+              <span class="gm-mini-3d-phone"><${CallIcon} kind="phone" size=${15}/></span>
+            </span>
+            <span class="gm-mini-call-meta">
+              <strong class="gm-shimmer-text">Oti aranıyor…</strong>
+              <small>${greetPreview}</small>
+            </span>
+            <button type="button" class="gm-dot-mini-act is-end" aria-label="Aramayı iptal et" title="Aramayı iptal et" onClick=${() => stopVoice()}><${CallIcon} kind="end" size=${15}/></button>
+          </div>`}
+          ${!isRingingLive && callActive && html`<div class="gm-dot-mini-call-controls is-connected" role="group" aria-label="Aktif Oti görüşme kontrolleri">
+            <span class="gm-mini-connected-dot" aria-hidden="true"></span>
+            <span class="gm-mini-connected-lbl">Bağlı</span>
             <time class="gm-dot-mini-timer" aria-label="Görüşme süresi">${formatCallTime(callElapsed)}</time>
             <button type="button" class=${"gm-dot-mini-act" + (muted ? " is-muted" : "")} aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu sessize al"} title=${muted ? "Mikrofonu aç (M)" : "Mikrofonu sessize al (M)"} onClick=${toggleCallMic}><${CallIcon} kind=${muted ? "mic-off" : "mic"} size=${15}/></button>
             <button type="button" class="gm-dot-mini-act is-end" aria-label="Görüşmeyi bitir" title="Görüşmeyi bitir" onClick=${() => stopVoice()}><${CallIcon} kind="end" size=${15}/></button>
           </div>`}
-          <button type="button" class="gm-dot-mini-orb gm-aurora-mini" data-mood=${mood} data-voice-provider=${orbProvider || undefined} data-voice-fallback=${voiceFallback ? voiceFallback.from + "->" + voiceFallback.to : undefined} aria-label=${`${assistantName} asistanı büyüt · ${phaseLabel}${callActive && !muted ? " · Mikrofon açık" : ""}${voiceFallback ? " · Yedek motor: " + VOICE_PROVIDERS[voiceFallback.to] : ""}`} title=${`${assistantName} · ${phaseLabel}${voiceFallback ? " · Yedek motor: " + VOICE_PROVIDERS[voiceFallback.to] : ""}`}
+          <button type="button" class="gm-dot-mini-orb gm-aurora-mini" data-mood=${isRingingLive ? "connecting" : mood} data-voice-provider=${orbProvider || undefined} data-voice-fallback=${voiceFallback ? voiceFallback.from + "->" + voiceFallback.to : undefined} aria-label=${`${assistantName} · ${isRingingLive ? "Aranıyor" : phaseLabel}${callActive && !muted ? " · Mikrofon açık" : ""}${voiceFallback ? " · Yedek motor: " + VOICE_PROVIDERS[voiceFallback.to] : ""}`} title=${`${assistantName} · ${isRingingLive ? "Aranıyor" : phaseLabel}${voiceFallback ? " · Yedek motor: " + VOICE_PROVIDERS[voiceFallback.to] : ""}`}
             style=${!isNarrowMob && orbPos?{top:"auto",right:"min("+orbPos.right+"px,calc(100% - 64px))",bottom:"min("+orbPos.bottom+"px,calc(var(--app-h) - 64px))"}:undefined}
             onPointerDown=${onOrbPointerDown}
-            onClick=${() => { if (orbDragRef.current) { orbDragRef.current = false; return; } setMinimized?.(false); }}>
+            onClick=${() => { if (orbDragRef.current) { orbDragRef.current = false; return; } if (isRingingLive || callActive) stopVoice(); else handleMicClick(); }}>
             ${voiceFallback && html`<span class="gm-mini-switch-dot" aria-hidden="true"></span>`}
-            <${Orb} state=${mood} level=${orbLevel} size=${isNarrowMob?40:52} provider=${orbProvider} fallback=${orbFallback} switchSeq=${orbSwitchSeq}/><span class="gm-dot-mini-label">${callActive ? formatCallTime(callElapsed) + " · " + phaseLabel : phase}</span>
+            <${Orb} state=${isRingingLive ? "connecting" : mood} level=${orbLevel} size=${isNarrowMob?40:52} provider=${orbProvider} fallback=${orbFallback} switchSeq=${orbSwitchSeq}/><span class="gm-dot-mini-label">${isRingingLive ? "Aranıyor…" : callActive ? formatCallTime(callElapsed) + " · " + phaseLabel : phase}</span>
             ${badgeCount > 0 && html`<span class="gm-dot-mini-badge">${badgeCount}</span>`}
           </button>
         </div><//>`;

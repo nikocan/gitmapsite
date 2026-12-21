@@ -1677,7 +1677,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
      setVersions(v=>[...v.slice(-9),st.html]);setSt(s=>({...s,html:next}));interactionPulse(frameRef.current,"save");toast("Seçilen metin güncellendi");
    }
  }window.addEventListener("message",receive);return ()=>window.removeEventListener("message",receive)},[st.html,veMode,busy]);
- function mic(){window.GitmappDotAudio?.unlock?.();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{autoVoice:true}}))}
+ function mic(){window.GitmappDotAudio?.unlock?.();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{inlineCall:true,autoVoice:true}}))}
  const [dotLive,setDotLive]=useState(()=>window.__gmDotLiveState||null);
  useEffect(()=>{const onLive=e=>setDotLive(e?.detail||null);addEventListener("gm:dot-live-state",onLive);return()=>removeEventListener("gm:dot-live-state",onLive)},[]);
  useEffect(()=>{const onStop=e=>{if(e?.detail?.source==="studio")return;const r=recRef.current;if(r){recRef.current=null;try{r.abort?r.abort():r.stop()}catch{}setListening(false);try{window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false,source:"studio-mic"}}))}catch{}}};addEventListener("gm:voice-stop-all",onStop);return()=>{removeEventListener("gm:voice-stop-all",onStop);if(recRef.current){try{recRef.current.abort?recRef.current.abort():recRef.current.stop()}catch{}recRef.current=null}try{window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false,source:"studio-mic"}}))}catch{}}},[]);
@@ -2966,7 +2966,6 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       </div>
       <div class=${phone?"studio-phone-more":"studio-more-views"}><${ComposerActions} top=${true} icon="more" label="Diğer görünümler ve araçlar" actions=${[
        ...(!phone&&st.html&&!st.gitContext?[["device","Telefonda aç · QR",transferPhone,busy||saving,false]]:[]),
-       ["layers","Oti 3’lü çalışma alanı",()=>{try{sessionStorage.setItem("gmOtiPaneLayout","studio3")}catch{}dispatchEvent(new CustomEvent("gm:dot-open",{detail:{panel:"call",layout:"studio3"}}))},false,false],
        ...(outputTab!=="design"?[["studioEditDesign","Tasarımı düzenle",openDesign,false,false]]:[]),
        ...(outputTab!=="web"?[["studioOpenWeb","Web Yakalama",openWebReference,false,false]]:[]),
        ...(outputTab!=="desk"?[["studioPlanDeploy","Plan ve dağıtım",()=>openDesk("release"),false,false]]:[]),
