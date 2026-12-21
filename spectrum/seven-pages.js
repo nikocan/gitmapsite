@@ -1703,7 +1703,7 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
      <tr><td><${Icon} n="code" s=${16}/> GitHub</td><td>${auth.user.github?html`<span style=${{color:"var(--ok)"}}>@${auth.user.github}</span>`:html`<button type="button" class="btn g s" onClick=${()=>go("baglantilar")}>Bağla</button>`}</td></tr>
      <tr><td><${Icon} n="palette" s=${16}/> Canva (tasarım & MCP)</td><td>${auth.user.canva?html`<span style=${{color:"var(--ok)"}}>Bağlı</span>`:html`<button type="button" class="btn g s" onClick=${()=>go("baglantilar")}>Bağla</button>`}</td></tr>
      </tbody></table></div></div>
-  <p class="sub">${isAdminUser ? "Varsayılan motor Gopilot (Neon Orkestra). İstersen Gemini, OpenAI veya OpenRouter API anahtarını bağlayarak doğrudan kendi hesabından da çalıştırabilirsin; kişisel hesaplar birbirinden bağımsızdır." : "Çalışma alanın Gopilot ile otomatik çalışır."}</p>
+  <p class="sub">${isAdminUser ? "Varsayılan motor Gopilot. İstersen Gemini, OpenAI veya OpenRouter API anahtarını bağlayarak doğrudan kendi hesabından da çalıştırabilirsin; kişisel hesaplar birbirinden bağımsızdır." : "Çalışma alanın Gopilot ile otomatik çalışır."}</p>
   <div class="box gm-account-legal-bar" style=${{display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:10,margin:"10px 0 12px"}}>
    <div style=${{fontSize:13}}><b>Uygulama, Veri &amp; Yasal Haklar</b><div style=${{color:"var(--mut)",fontSize:12}}>GDPR · 6698 KVKK · EU AI Act · Mağaza uyumu</div></div>
    <div style=${{display:"flex",gap:8,flexWrap:"wrap"}}>
