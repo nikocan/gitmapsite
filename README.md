@@ -1855,3 +1855,9 @@ Telefon kamerası ile açılan özel önizlemede hesap oturumu gerekir. Canlı i
 | `server/creator-studio.mjs` | `creator_posts` şeması, `/api/creator/*` rotaları, `safeHook` SSRF korumalı kanca gönderimi ve `bgTasks` üzerinden planlı yayın dağıtımı (`dispatchDue`). | `server/creator-studio.test.mjs`, `server/creator.test.mjs` |
 | `server/github-import.mjs` | `parseGh`, `isPublicImportHost` SSRF korumaları, depo inceleme/paketleme (`ghInspect`, `pubInspect`, `bundleSite`) ve `/api/github/{inspect,import,prototype,convert}` rotaları. | `server/github-import.test.mjs`, `server/github-setup.test.mjs` |
 | `server/personal-agent-mobile-html.mjs` | Kişisel asistan mobil arayüzünün HTML/CSS/SVG/Service Worker şablonları ve yardımcı işlevleri (`server/personal-agent-mobile-app.mjs` 5.456 → 2.026 satır; tüm 5 genel oluşturucu yeniden dışa aktarılır). | `server/personal-agent-mobile-html.test.mjs`, `server/personal-agent-mobile-app.test.mjs` |
+
+### Prompt Oti Arama Düğmesi · 9.62.1
+
+- **Nerede?** `spectrum/seven-tools.js` (prompt `gm-prompt-live-dot` bağlanma durumu, dikte mikrofonu), `spectrum/oti-workspace.css` (`@layer oti` içinde v9.62.1 bloğu), `spectrum/dot.js` (yüzen görüşme bildirimi metinleri).
+- **Ne yapar?** Oti'ye bağlanırken prompt alanındaki arama düğmesi yalnız telefon ikonu ve düğmenin içinde kalan bir nabız halkası gösterir; "Aranıyor…" yazısı ve taşan halka kaldırıldı. Görüşme sırasında kullanılamayan dikte mikrofonu gizlenir. Not: bu dosyadaki `!important` kuralları `@layer oti` içinde olmalıdır, katman dışında kalan kural katmandakine yenilir.
+- **Testler.** `node tools/acceptance/v9621-oti-call-pill.mjs` (ekranlar `validation/screens/v9621`).
