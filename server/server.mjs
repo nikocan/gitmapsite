@@ -1,3 +1,4 @@
+import { publicText, publicDetail } from "./public-text.mjs";
 import { GPT_MODELS, gptCatalog, chooseGpt, platformConnection, GEMINI_BASE, OPENAI_BASE, OPENROUTER_BASE, geminiKey, openAIKey, openRouterKey, geminiBase, openAIBase, openRouterBase, isUsableTextModel } from "./studio-gpt.mjs";
 import { isAntigravityCarbon, isSpectrumSol, modelPayload, reasoningSetting, supportsReasoningEffort } from "./model-policy.mjs";
 import { analyzePromptIntent, antigravityBehaviorPrompt, auditArtifactWithSupervisors, buildAntigravityCatalog, healArtifactMarkup, isAntigravityProfileId, registerAntigravityAgent, resolveAntigravityModel } from "./antigravity-agent.mjs";
@@ -631,7 +632,7 @@ async function gptRoute(user, body, kind, opts = {}) {
   });
   const activeEntry = choosePlatformEntry(pool, kind, opts.orchestrationContext?.kind || body.kind || "app", plan.activeModel)
     || choosePlatformEntry(pool, kind, opts.orchestrationContext?.kind || body.kind || "app");
-  need(activeEntry, 503, "Gopilot (Neon Orkestra) için kullanılabilir platform modeli bulunamadı.");
+  need(activeEntry, 503, "Yapay zekâ bağlantısı şu an kullanılamıyor. Biraz sonra yeniden dene.");
   const plannerEntry = plan.plannerModel ? choosePlatformEntry(pool, "plan", opts.orchestrationContext?.kind || body.kind || "app", plan.plannerModel) : null;
   const executorEntry = plan.executorModel ? choosePlatformEntry(pool, kind, opts.orchestrationContext?.kind || body.kind || "app", plan.executorModel) : null;
   const neonProfile = resolveAntigravityModel(NEON_ORCHESTRATOR_ID, poolIds, E)?.profile;
@@ -718,7 +719,10 @@ function observeUsage(rt, usage) {
 }
 const activityFeed = (rt, runId) => rt.activity ||= createActivityFeed({ ...(runId ? { runId } : {}) });
 function activity(rt, id, text, status = "running", tool, extra = null) {
-  return activityFeed(rt).emit(id, { kind: tool ? "tool" : "commentary", status, text, tool, ...(extra && typeof extra === "object" ? extra : {}) });
+  // v9.61 — Kullanıcıya giden etkinlikte model/sağlayıcı adı olmaz (public-text.mjs).
+  const more = extra && typeof extra === "object" ? { ...extra } : {};
+  if ("detail" in more) more.detail = publicDetail(more.detail);
+  return activityFeed(rt).emit(id, { kind: tool ? "tool" : "commentary", status, text: publicText(text), tool, ...more });
 }
 async function prepareTask(rt) { const prepare = rt.prepare; if (prepare) { delete rt.prepare; await prepare(); } rt.signal?.throwIfAborted(); }
 const researchForStudio = createStudioResearch();
@@ -998,7 +1002,9 @@ async function rescueEmpty(rt, messages, out, onDelta, signal, onPhase) {
     const prev = { model: rt.model, base: rt.base, key: rt.key, upstream: rt.upstream, servedBy: rt.servedBy, reasoningEffort: rt.reasoningEffort };
     Object.assign(rt, c);
     onPhase && onPhase();
-    activity(rt, "model-rescue", `${prev.model} boş yanıt döndü (bitiş: ${out.finish || "?"}); ${why}.`, "running", "model", { phase: "generate", detail: modelDetail(rt) });
+    // v9.61 — Kullanıcıya model adı gösterilmez; ayrıntı sunucu günlüğünde kalır.
+    console.warn(new Date().toISOString(), "model-rescue:", prev.model, "→", rt.model, "finish=" + (out.finish || "?"), why);
+    activity(rt, "model-rescue", "Yanıt beklenenden kısa geldi; işi kesmeden yeniden deniyorum.", "running", "model", { phase: "generate" });
     try {
       const next = await (await streamChatWith(rt, messages, onDelta, signal))();
       await continueHtml(rt, messages, next, onDelta, signal);
@@ -1506,7 +1512,7 @@ function extractHtml(text, meta) {
   if (i < 0) {
     const said = t.replace(/<!--[\s\S]*?-->/g, "").replace(/\s+/g, " ").trim();
     console.warn(new Date().toISOString(), "html yok:", (meta && meta.model) || "?", "finish=" + ((meta && meta.finish) || "?"), "len=" + t.length, JSON.stringify(said.slice(0, 200)));
-    need(said, 502, "Model (" + ((meta && meta.model) || "?") + ") boş yanıt döndü" + (meta && meta.finish ? " (bitiş: " + meta.finish + ")" : "") + ". Tekrar dene ya da başka bir model seç; kredin düşmedi.");
+    need(said, 502, "Yapay zekâ bu kez kod üretmeden döndü. Aynı isteği yeniden gönderebilirsin; kredin düşmedi.");
     need(false, 502, "Model kod yerine şunu yazdı: «" + said.slice(0, 400) + (said.length > 400 ? "…" : "") + "» · Soruyu yanıtlayıp tekrar gönderebilir ya da isteği netleştirebilirsin; kredin düşmedi.");
   }
   const html = t.slice(i);
@@ -2604,9 +2610,9 @@ route("GET", "/api/me/usage", ({ user }) => {
   const truth = { picked: picked.length, same: picked.filter((r) => normId(r.requested) === normId(r.model)).length };
   const admin = isAdmin(user);
   const safeReason = (reason) => admin ? reason : String(reason || "").replace(/^([a-z-]+):.+$/i, "$1:otomatik");
-  const safeByModel = admin ? byModel : [{ model: "Antigravity · Neon Orkestra", provider: "gitmapp", s: sum(d30).s, n: sum(d30).n, t: byModel.reduce((a, b) => a + (b.t || 0), 0) }];
+  const safeByModel = admin ? byModel : [{ model: "Gopilot", provider: "gitmapp", s: sum(d30).s, n: sum(d30).n, t: byModel.reduce((a, b) => a + (b.t || 0), 0) }];
   const rawUsage = q("SELECT created,kind,provider,model,tokens,credits,requested,served FROM usage WHERE user_id=? ORDER BY id DESC LIMIT 50").all(user.id);
-  const usageRows = admin ? rawUsage : rawUsage.map((r) => ({ ...r, provider: "gitmapp", model: "Antigravity · Neon Orkestra", requested: null, served: null }));
+  const usageRows = admin ? rawUsage : rawUsage.map((r) => ({ ...r, provider: "gitmapp", model: "Gopilot", requested: null, served: null }));
   const rawLog = q("SELECT created,amount,reason FROM credit_log WHERE user_id=? ORDER BY id DESC LIMIT 30").all(user.id);
   const logRows = admin ? rawLog : rawLog.map((r) => ({ ...r, reason: safeReason(r.reason) }));
   return { summary: { today: sum(d0), week: sum(d7), month: sum(d30), byKind, byModel: safeByModel, daily, received: topup, truth: admin ? truth : { picked: 0, same: 0 } }, unlimitedCredits: admin, credits: q("SELECT credits FROM users WHERE id=?").get(user.id).credits ?? 0, usage: usageRows, log: logRows };
@@ -3113,7 +3119,7 @@ function dotGeminiKeys(user, provider = "gitmapp") {
 }
 function resolveGitAdminEngine() {
   const primary = primaryPlatformAccount();
-  return { persona: "git", provider: primary?.upstream || "gemini", model: otiModel(true) || NEON_ORCHESTRATOR_ID, label: "Oti · Gopilot (Neon Orkestra)", fallbackAvailable: fallbackChain().length > 0 };
+  return { persona: "git", provider: primary?.upstream || "gemini", model: otiModel(true) || NEON_ORCHESTRATOR_ID, label: "Oti · Gopilot", fallbackAvailable: fallbackChain().length > 0 };
 }
 const dotChatFn = otiChat;
 const gitAdminChatFn = (user, messages, options = {}) => otiChat(user, messages, {...options, admin: true});
@@ -3821,19 +3827,19 @@ route("GET", "/api/me/ai-live", async ({ user }) => {
   const admin = isAdmin(user);
   if (!admin) {
     const running = [...JOBS.values()].filter((j) => j.uid === user.id && j.status === "running").map((j) => ({ ...jobPublic(j), model: null }));
-    const credits = q("SELECT created,kind,'Antigravity · Neon Orkestra' AS model,credits FROM usage WHERE user_id=? ORDER BY id DESC LIMIT 15").all(user.id);
+    const credits = q("SELECT created,kind,'Gopilot' AS model,credits FROM usage WHERE user_id=? ORDER BY id DESC LIMIT 15").all(user.id);
     return {
       managed: true,
       admin: false,
       unlimitedCredits: false,
-      engine: "Antigravity · Neon Orkestra",
+      engine: "Gopilot",
       routing: {
-        primary: "Neon Orkestra (Otomatik)",
-        displayBrand: "Antigravity",
-        engineName: "Neon Orkestra",
+        primary: "Gopilot (Otomatik)",
+        displayBrand: "Gopilot",
+        engineName: "Gopilot",
         direct: true,
         cache: E.PROMPT_CACHE !== "0",
-        roles: [{ id: "build", label: "Otomatik Üretim Motoru", model: "Neon Orkestra", note: "Arka planda yönetici tarafından otomatik yönetilir" }],
+        roles: [{ id: "build", label: "Otomatik Üretim Motoru", model: "Gopilot", note: "Arka planda yönetici tarafından otomatik yönetilir" }],
         fallbacks: [],
         models: []
       },

@@ -1,0 +1,281 @@
+/* v9.61 — Stüdyo tek odak satırı ve prompt ikonları
+   Kapsam: yalnız kabuk (Stüdyo). Çalışan işin tek göstergesi prompt'un üstündeki .sfx-dock'tur;
+   sohbetteki iş kayıtları dönmez, sade tek satır kalır. Durum renkle anlatılır, sol vurgu çizgisi yok. */
+
+.sfx-dock {
+  --sfx-ink: var(--spectrum-text, #f2f1ed);
+  --sfx-muted: var(--spectrum-muted, #a3a097);
+  --sfx-accent: var(--spectrum-accent, #e3c33c);
+  --sfx-soft: color-mix(in srgb, var(--sfx-accent) 14%, transparent);
+  --sfx-surface: color-mix(in srgb, var(--spectrum-panel, #1b1a19) 86%, transparent);
+  --sfx-line: color-mix(in srgb, var(--sfx-ink) 9%, transparent);
+  position: relative;
+  margin: 0 4px 6px;
+  color: var(--sfx-muted);
+  font: 500 13px/1.35 var(--type, Inter, system-ui, sans-serif);
+}
+:root[data-spectrum="light"] .sfx-dock {
+  --sfx-ink: #181715;
+  --sfx-muted: #5f5b53;
+  --sfx-accent: #a66a00;
+  --sfx-surface: rgba(255, 255, 255, .92);
+  --sfx-line: rgba(24, 23, 21, .08);
+}
+
+.sfx-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 4px 0 8px;
+  min-width: 0;
+}
+
+/* Tek, sade halka — çalışırken döner; başka hiçbir yerde dönen ikon yok */
+.sfx-orb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  color: var(--sfx-accent);
+}
+.sfx-spin {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.8px solid color-mix(in srgb, var(--sfx-accent) 22%, transparent);
+  border-top-color: var(--sfx-accent);
+  animation: sfxSpin .9s linear infinite;
+}
+.sfx-dock[data-work-state="plan"] .sfx-orb,
+.sfx-dock[data-work-state="waiting"] .sfx-orb { color: var(--sfx-muted); }
+@keyframes sfxSpin { to { transform: rotate(1turn); } }
+
+/* Değişen tek cümle: her yeni işte yumuşak geçişle yer değiştirir */
+.sfx-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+.sfx-swap {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--sfx-ink);
+  animation: sfxSwap .32s cubic-bezier(.2, .7, .2, 1);
+}
+@keyframes sfxSwap {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
+
+.sfx-count,
+.sfx-time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--sfx-muted);
+}
+.sfx-count {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--sfx-line);
+  color: var(--sfx-ink);
+}
+
+.sfx-toggle,
+.sfx-act {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 8px 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--sfx-ink);
+  font: 560 12.5px/1 var(--type, Inter, system-ui, sans-serif);
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+}
+.sfx-act { color: var(--sfx-accent); padding: 0 10px; }
+.sfx-toggle:hover,
+.sfx-act:hover { background: var(--sfx-line); }
+.sfx-toggle:focus-visible,
+.sfx-act:focus-visible { outline: none; background: var(--sfx-soft); box-shadow: 0 0 10px 1px var(--sfx-soft); }
+.sfx-toggle svg { transition: transform .2s ease; transform: rotate(180deg); }
+.sfx-toggle[aria-expanded="true"] svg { transform: rotate(0deg); }
+.sfx-toggle[aria-expanded="true"] { background: var(--sfx-line); }
+
+/* Canlı akış — Claude Code gibi alta doğru akar, en son satır görünür kalır */
+.sfx-panel {
+  max-height: min(42vh, 360px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 0 0 6px;
+  padding: 12px 14px 10px;
+  border: 1px solid var(--sfx-line);
+  border-radius: 14px;
+  background: var(--sfx-surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  scrollbar-width: thin;
+  animation: sfxPanel .22s ease;
+}
+@keyframes sfxPanel {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.sfx-stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--sfx-muted);
+}
+.sfx-stages li { display: inline-flex; align-items: center; gap: 5px; }
+.sfx-stages li.is-done { color: var(--sfx-ink); }
+.sfx-stages li.is-active { color: var(--sfx-accent); font-weight: 600; }
+.sfx-task {
+  margin: 0 0 8px;
+  color: var(--sfx-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sfx-empty { margin: 0; font-size: 12.5px; }
+
+/* Sohbetteki iş kayıtları: tek satır, dönmeyen, sade */
+.studio-activity.is-docked { display: none !important; }
+.reasoning-studio.sf-card:not(.is-open) .sf-orb .sf-ring { display: none; }
+.reasoning-studio.sf-card:not(.is-open) .sf-headline.gm-shimmer-text {
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  color: inherit;
+}
+.reasoning-studio.sf-card .sf-toggle svg { transition: transform .2s ease; }
+.reasoning-studio.sf-card .sf-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+/* Prompt içi düğmeler: tek ölçü, tek boşluk, tek görünüm (mikrofon, Oti arama, gönder) */
+.prompt-editor-actions { gap: 6px; }
+.prompt-editor-actions .composer-mic,
+.prompt-editor-actions .gm-prompt-mini-mute,
+.prompt-editor-actions .gm-prompt-live-dot:not(.is-live):not(.is-ringing) {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--spectrum-muted, #a3a097);
+  transition: background-color .15s ease, color .15s ease;
+}
+.prompt-editor-actions .composer-mic:hover:not(:disabled),
+.prompt-editor-actions .gm-prompt-mini-mute:hover,
+.prompt-editor-actions .gm-prompt-live-dot:not(.is-live):not(.is-ringing):hover {
+  background: color-mix(in srgb, var(--spectrum-text, #f2f1ed) 9%, transparent);
+  color: var(--spectrum-text, #f2f1ed);
+}
+.prompt-editor-actions .composer-mic[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--spectrum-accent, #e3c33c) 16%, transparent);
+  color: var(--spectrum-accent, #e3c33c);
+}
+.prompt-editor-actions .composer-mic:focus-visible,
+.prompt-editor-actions .gm-prompt-mini-mute:focus-visible,
+.prompt-editor-actions .gm-prompt-live-dot:focus-visible,
+.prompt-editor-actions .prompt-submit:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--spectrum-accent, #e3c33c) 16%, transparent);
+  box-shadow: 0 0 12px 2px color-mix(in srgb, var(--spectrum-accent, #e3c33c) 30%, transparent);
+}
+.prompt-editor-actions .composer-mic:disabled { opacity: .4; cursor: not-allowed; }
+.prompt-editor-actions .gm-prompt-live-dot svg,
+.prompt-editor-actions .composer-mic svg { width: 16px; height: 16px; }
+
+/* Sesli görüşme çubuğu: düğmeler aynı ölçüde, bitir belirgin ama ölçülü */
+.ag-voice-dock.is-composer-dock .ag-voice-controls { gap: 6px; }
+.ag-voice-dock.is-composer-dock .ag-voice-act {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+}
+
+@media (max-width: 640px) {
+  .sfx-line { gap: 8px; padding-left: 6px; }
+  .sfx-time { display: none; }
+  .sfx-panel { max-height: 46vh; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sfx-spin { animation-duration: 2.4s; }
+  .sfx-swap,
+  .sfx-panel { animation: none; }
+  .sfx-toggle svg,
+  .reasoning-studio.sf-card .sf-toggle svg { transition: none; }
+}
+
+/* Sıradaki mesaj — Claude'daki gibi sohbetin sonunda bekler */
+.gm-queued-msg .studio-message-text { opacity: .72; }
+.gm-queued-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--spectrum-muted, #a3a097);
+}
+.gm-queued-state { color: var(--spectrum-muted, #a3a097); }
+.gm-queued-now {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--spectrum-text, #f2f1ed);
+  font: inherit;
+  cursor: pointer;
+}
+.gm-queued-now:hover { background: color-mix(in srgb, var(--spectrum-text, #f2f1ed) 9%, transparent); }
+.gm-queued-now kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 1px solid color-mix(in srgb, var(--spectrum-text, #f2f1ed) 18%, transparent);
+  border-radius: 5px;
+  font: 500 11px/1 var(--type, Inter, system-ui, sans-serif);
+  color: var(--spectrum-muted, #a3a097);
+}
+.gm-queued-tools { display: inline-flex; gap: 2px; margin-left: 2px; }
+.gm-queued-tools button {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--spectrum-muted, #a3a097);
+  cursor: pointer;
+}
+.gm-queued-tools button:hover { background: color-mix(in srgb, var(--spectrum-text, #f2f1ed) 9%, transparent); color: var(--spectrum-text, #f2f1ed); }
+.gm-queued-now:focus-visible,
+.gm-queued-tools button:focus-visible { outline: none; background: color-mix(in srgb, var(--spectrum-accent, #e3c33c) 16%, transparent); box-shadow: 0 0 10px 1px color-mix(in srgb, var(--spectrum-accent, #e3c33c) 30%, transparent); }
+:root[data-spectrum="light"] .gm-queued-now { color: #181715; }

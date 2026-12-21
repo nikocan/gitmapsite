@@ -702,9 +702,10 @@
       const repoLabel = routing?.detectedRepo || activeRepo || repos[0]?.repo || "";
       const confPct = routing?.confidence ? "%" + Math.round(Number(routing.confidence) * 100) : "";
       const canSwitch = typeof onSwitchRepo === "function" && Array.isArray(repos) && repos.length > 1;
+      const pub = typeof window !== "undefined" && typeof window.gmPublicText === "function" ? window.gmPublicText : (v => v); // v9.61 — model adı gösterilmez
       const tip = [
-        routing?.engine || ENGINE_LABEL,
-        routing?.reason || "",
+        ENGINE_LABEL,
+        routing?.reason ? pub(routing.reason) : "",
         routing?.visualSummary ? "Ekran özeti: " + routing.visualSummary : ""
       ].filter(Boolean).join(" · ");
 
@@ -715,7 +716,7 @@
           : html`<span class="gm-route-main">
               <strong class="gm-route-repo">${repoLabel}</strong>
               <span class="gm-route-meta">${methodBadgeLabel(routing.method)}${confPct ? " " + confPct : ""}</span>
-              ${!compact && routing.reason && html`<span class="gm-route-reason">${clip(routing.reason, 68)}</span>`}
+              ${!compact && routing.reason && html`<span class="gm-route-reason">${clip(pub(routing.reason), 68)}</span>`}
             </span>`}
         ${!analyzing && canSwitch && html`
           <button type="button" class="gm-route-switch-btn" aria-label="Çalışılan depoyu elle değiştir" aria-expanded=${menuOpen} title="Farklı bir seçili depoya geç" onClick=${() => setMenuOpen((v) => !v)}>
@@ -976,7 +977,7 @@
                   ? html`
                       ${routing?.confidence ? html`<${ConfidenceRing} confidence=${routing.confidence}/>` : null}
                       <span class="gm-mrepo-route-badge">${methodBadgeLabel(routing.method)}${routing?.confidence ? " %" + Math.round(Number(routing.confidence) * 100) : ""}</span>
-                      ${routing?.reason && html`<span class="gm-mrepo-active-reason">${clip(routing.reason, 110)}</span>`}
+                      ${routing?.reason && html`<span class="gm-mrepo-active-reason">${clip(typeof window.gmPublicText === "function" ? window.gmPublicText(routing.reason) : routing.reason, 110)}</span>`}
                     `
                   : autoDetectOn
                     ? html`<i class="gm-mrepo-live-dot is-ready" aria-hidden="true"></i><span>Otomatik yönlendirme hazır</span>`

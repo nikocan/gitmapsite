@@ -253,7 +253,7 @@
     const fail = err => finish(err && typeof err === "object" && "message" in err ? err : providerError(String(err || "Ses bağlantısı açılamadı.")));
 
     const deadline = setTimeout(() => {
-      fail(providerError("Gemini ses bağlantısı zamanında kurulamadı. Bağlantını kontrol edip yeniden dene.", "voice_provider_timeout", 504));
+      fail(providerError("Ses bağlantısı zamanında kurulamadı. Bağlantını kontrol edip yeniden dene.", "voice_provider_timeout", 504));
     }, 25000);
 
     const handlePcmFrame = floatSamples => {
@@ -438,7 +438,7 @@
       try { msg = JSON.parse(raw); } catch { return; }
 
       if (msg.error) {
-        fail(providerError("Gemini ses isteği tamamlanamadı. Yeniden deneyebilirsin.", "voice_provider_unavailable"));
+        fail(providerError("Ses isteği tamamlanamadı. Yeniden deneyebilirsin.", "voice_provider_unavailable"));
         return;
       }
 
@@ -587,7 +587,7 @@
       emitState("connecting");
       try {
         if (!root.navigator?.mediaDevices?.getUserMedia || typeof WS !== "function" || !AudioCtx) {
-          throw new Error("Bu cihazda Gemini canlı ses bağlantısı desteklenmiyor. Yazarak devam edebilirsin.");
+          throw new Error("Bu cihazda canlı ses bağlantısı desteklenmiyor. Yazarak devam edebilirsin.");
         }
         stream = await root.navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
@@ -603,10 +603,10 @@
         const answer = await options.connect({ signal: abort.signal, resumptionHandle: options.resumptionHandle || "" });
         if (closed) return;
         if (answer?.provider !== "gemini-live" || typeof answer.token !== "string" || !answer.token.startsWith("auth_tokens/")) {
-          throw providerError("Gemini geçerli bir ses jetonu döndürmedi.", "voice_provider_invalid_response");
+          throw providerError("Ses bağlantısı için geçerli oturum alınamadı.", "voice_provider_invalid_response");
         }
         if (!validWsUrl(answer.wsUrl)) {
-          throw providerError("Gemini ses adresi doğrulanamadı.", "voice_provider_invalid_response");
+          throw providerError("Ses bağlantı adresi doğrulanamadı.", "voice_provider_invalid_response");
         }
         model = String(answer.model || "gemini-4-live").slice(0, 120);
         const socketUrl = answer.wsUrl + (answer.wsUrl.includes("?") ? "&" : "?") + "access_token=" + encodeURIComponent(answer.token);
@@ -619,10 +619,10 @@
           messageChain = messageChain.then(() => processMessage(event?.data)).catch(() => {});
         };
         ws.onerror = () => {
-          if (!closed) fail(providerError("Gemini ses bağlantısı kurulamadı. Yeniden deneyebilirsin.", "voice_provider_unavailable"));
+          if (!closed) fail(providerError("Ses bağlantısı kurulamadı. Yeniden deneyebilirsin.", "voice_provider_unavailable"));
         };
         ws.onclose = () => {
-          if (!closed) fail(providerError("Gemini ses bağlantısı kapandı. Yeniden başlatabilirsin.", "voice_provider_unavailable"));
+          if (!closed) fail(providerError("Ses bağlantısı kapandı. Yeniden başlatabilirsin.", "voice_provider_unavailable"));
         };
       } catch (error) {
         if (!closed) {

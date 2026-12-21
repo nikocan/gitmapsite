@@ -26,7 +26,7 @@ test("active model catalog offers Gemini, OpenAI and OpenRouter accounts with Go
  assert.equal(c.normalizeChoice({provider:"openai",model:"gpt-5.4"}).provider,"openai");
  assert.equal(c.normalizeChoice({provider:"gemini",model:"gemini-2.5-flash"}).provider,"gemini");
  assert.equal(c.modes([])[0].id,"");
- assert.equal(c.modes([])[0].label,"Gopilot (Neon Orkestra)");
+ assert.equal(c.modes([])[0].label,"Gopilot");
  assert.deepEqual(json(c.modes([],"openai")),[]);
 });
 test("image selection comes from the live catalog and stored aliases normalize",()=>{

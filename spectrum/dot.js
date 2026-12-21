@@ -7,7 +7,7 @@
     yayin_hatasi: "Yayın tamamlanamadı", kapali: "Oturum kapalı"
   };
   const active = state => ["calisiyor", "soru"].includes(state);
-  const VOICE_PROVIDERS = { gemini: "Gemini 4 Live", openai: "OpenAI Realtime" };
+  const VOICE_PROVIDERS = { gemini: "Oti sesi", openai: "Yedek ses" }; // v9.61 — kullanıcıya sağlayıcı/model adı gösterilmez
   const voicePreferenceOf = () => "gemini";
   function voiceFailure(error) {
     const code = String(error?.code || ""), scope = error?.scope, status = Number(error?.status) || 0;
@@ -2845,7 +2845,7 @@
           setLiveLevel(0);
           const errorObj = failure && typeof failure === "object" && "message" in failure
             ? failure
-            : new Error(String(failure || "Gemini ses bağlantısı kurulamadı."));
+            : new Error(String(failure || "Ses bağlantısı kurulamadı."));
           failVoiceAttempt("gemini", errorObj, ticket);
         };
         try {
@@ -2877,7 +2877,7 @@
                 resumptionHandle: handle || undefined,
                 zone: Intl.DateTimeFormat().resolvedOptions().timeZone
               }, signal);
-              if (result?.provider !== "gemini-live") throw Object.assign(new Error("Geçersiz Gemini ses yanıtı."), { code: "voice_provider_invalid_response", scope: "provider", status: 502 });
+              if (result?.provider !== "gemini-live") throw Object.assign(new Error("Ses bağlantısı beklenmeyen bir yanıt verdi."), { code: "voice_provider_invalid_response", scope: "provider", status: 502 });
               updateVoiceQuota(result.voiceQuota);
               intent.model = result.model;
               if (!intent.bridge?.scope && Array.isArray(result.history)) mergeMessages(result.history.map(message => ({ ...message, final: true })));
@@ -3553,7 +3553,7 @@
         if (geminiVoiceEnabled) providers.push("gemini");
         if (openaiVoiceEnabled) providers.push("openai");
         if (!providers.length) {
-          const message = "Oti ses bağlantısı hazır değil. Gemini veya OpenAI bağlantını kontrol et ya da yazarak devam et.";
+          const message = "Oti ses bağlantısı hazır değil. Biraz sonra yeniden dene ya da yazarak devam et.";
           stopVoice(message); setVoiceIssue({ kind: "unavailable", message });
           return;
         }
@@ -4841,7 +4841,7 @@
       const orbProvider = activeVoiceProvider || connectingVoiceProvider || "";
       const orbFallback = !!voiceFallback;
       const orbSwitchSeq = voiceFallback?.seq || 0;
-      const activeVoiceLabel = activeVoiceProvider ? VOICE_PROVIDERS[activeVoiceProvider] + (activeVoiceModel ? " · " + activeVoiceModel : "") : "";
+      const activeVoiceLabel = activeVoiceProvider ? VOICE_PROVIDERS[activeVoiceProvider] : "";
       const displayedVoiceIssue = voiceIssue || (liveMode && !callActive && cloudVoiceBlocked && !canResumeVoice ? {
         kind: "quota", message: "Bugünkü bulut sesli görüşme sınırına ulaştın. Yazarak devam edebilirsin."
       } : null);
@@ -4850,9 +4850,9 @@
         : connectingVoiceProvider
           ? (voiceFallback ? "Otomatik yedek · " : "") + VOICE_PROVIDERS[connectingVoiceProvider] + " bağlanıyor…"
           : canResumeVoice ? "Görüşme duraklatıldı. Devam et ile sürdürebilirsin."
-          : geminiVoiceEnabled && openaiVoiceEnabled ? "Gemini 4 Live (yedek: OpenAI Realtime) Başlat ile açılır."
-          : geminiVoiceEnabled ? "Gemini 4 Live sesli görüşmesi Başlat ile açılır."
-          : openaiVoiceEnabled ? "OpenAI sesli görüşmesi Başlat ile açılır."
+          : geminiVoiceEnabled && openaiVoiceEnabled ? "Sesli görüşme Başlat ile açılır; bağlantı kesilirse yedek ses devreye girer."
+          : geminiVoiceEnabled ? "Sesli görüşme Başlat ile açılır."
+          : openaiVoiceEnabled ? "Sesli görüşme Başlat ile açılır."
           : "Canlı ses bağlantısı bu hesap veya cihazda kullanılamıyor.";
       const conn = sysCtx?.capabilities?.connectors;
       const lastLive = sysCtx?.capabilities?.lastHostingerDeploy?.liveUrl;

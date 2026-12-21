@@ -1407,7 +1407,7 @@ const KINDS=[["app","📱","Uygulama"],["site","🌐","Web sitesi"],["game","�
 const shortModel=id=>String(id||"").replace(/^[a-z-]+\//,"");
 // v5.95 — model adı okunur: claude-opus-5-5 → Opus 5.5, gemini-3.5-flash → Gemini 3.5 Flash, gpt-5.5 → GPT-5.5
 const prettyModel=id=>{
- if(/^antigravity\/neon-orchestrator$|^gopilot$/i.test(String(id||"")))return "Gopilot (Neon Orkestra)";
+ if(/^antigravity\/neon-orchestrator$|^gopilot$/i.test(String(id||"")))return "Gopilot";
  if(/^antigravity\//i.test(String(id||""))){const f=window.GitmappAntigravityWorkbench?.formatAntigravityModel?.(id);if(f)return f}
  const s=shortModel(id).replace(/:.*$/,"");if(!s)return "";const cap=w=>w?w[0].toUpperCase()+w.slice(1):w;
  let m=s.match(/^claude-(opus|sonnet|haiku|fable|mythos)-(\d+)(?:[-.](\d+))?/i);if(m)return cap(m[1].toLowerCase())+" "+m[2]+(m[3]?"."+m[3]:"");
@@ -1420,7 +1420,7 @@ const CREDIT_PACKS=[[100,149],[300,399],[1000,1190]];
 const AUTO_MODEL_CHOICE=window.GitmappOpenAIWorkspace.AUTO;
 const DEFAULT_MODEL_CHOICE=AUTO_MODEL_CHOICE;
 function modelAccountName(provider,catalog){
- return ({gemini:"Google Gemini API hesabım",openai:"OpenAI API hesabım",openrouter:"OpenRouter API hesabım",gitmapp:"Gopilot · Neon Orkestra",choose:"Hesap seç",pending:"Hesap bilgisi bekleniyor"})[provider]||catalog?.byok?.find(account=>account.provider===provider)?.label||"Kendi API hesabım";
+ return ({gemini:"Google Gemini API hesabım",openai:"OpenAI API hesabım",openrouter:"OpenRouter API hesabım",gitmapp:"Gopilot",choose:"Hesap seç",pending:"Hesap bilgisi bekleniyor"})[provider]||catalog?.byok?.find(account=>account.provider===provider)?.label||"Kendi API hesabım";
 }
 function modelChoice(models,auth,saved){
  const data=models?.data;
@@ -1533,7 +1533,7 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
  };
  return html`<div class="gpt-choices">
   ${accounts.length>0&&html`<label>Ödeme hesabı<select class="in" aria-label="Ödeme hesabı" value=${provider} onChange=${e=>setProvider(e.target.value)}>
-   <option value="gitmapp">Gopilot (Neon Orkestra)</option>
+   <option value="gitmapp">Gopilot</option>
    ${accounts.map(a=>html`<option key=${a.provider} value=${a.provider}>${modelAccountName(a.provider,data)}</option>`)}
   </select></label>`}
   ${choice.reason&&html`<p role="status">${choice.reason}</p>`}
@@ -1650,8 +1650,8 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
    return html`<section class="model-catalog">
     <${VisualPageHero}
      eyebrow="Yapay Zekâ Motoru · Otomatik Orkestra"
-     title="Antigravity · Neon Orkestra"
-     description="Gitmapp çalışma alanında tüm uygulamalar, web siteleri, oyunlar ve Oti akışları Antigravity · Neon Orkestra motoruyla otomatik olarak yönetilir; el ile model seçmen gerekmez."
+     title="Gopilot"
+     description="Gitmapp çalışma alanında tüm uygulamalar, web siteleri, oyunlar ve Oti akışları Gopilot ile otomatik yönetilir; hiçbir ayar seçmen gerekmez."
      scene="studio-create"
      actions=${html`<button type="button" class="btn" onClick=${()=>go("studio")}>Stüdyo’ya dön</button>`}
      steps=${[
@@ -1703,7 +1703,7 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
      <tr><td><${Icon} n="code" s=${16}/> GitHub</td><td>${auth.user.github?html`<span style=${{color:"var(--ok)"}}>@${auth.user.github}</span>`:html`<button type="button" class="btn g s" onClick=${()=>go("baglantilar")}>Bağla</button>`}</td></tr>
      <tr><td><${Icon} n="palette" s=${16}/> Canva (tasarım & MCP)</td><td>${auth.user.canva?html`<span style=${{color:"var(--ok)"}}>Bağlı</span>`:html`<button type="button" class="btn g s" onClick=${()=>go("baglantilar")}>Bağla</button>`}</td></tr>
      </tbody></table></div></div>
-  <p class="sub">${isAdminUser ? "Varsayılan motor Gopilot (Neon Orkestra). İstersen Gemini, OpenAI veya OpenRouter API anahtarını bağlayarak doğrudan kendi hesabından da çalıştırabilirsin; kişisel hesaplar birbirinden bağımsızdır." : "Çalışma alanın varsayılan olarak Antigravity · Neon Orkestra motoruyla otomatik çalışır."}</p>
+  <p class="sub">${isAdminUser ? "Varsayılan motor Gopilot. İstersen Gemini, OpenAI veya OpenRouter API anahtarını bağlayarak doğrudan kendi hesabından da çalıştırabilirsin; kişisel hesaplar birbirinden bağımsızdır." : "Çalışma alanın Gopilot ile otomatik çalışır."}</p>
   <div class="box gm-account-legal-bar" style=${{display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:10,margin:"10px 0 12px"}}>
    <div style=${{fontSize:13}}><b>Uygulama, Veri &amp; Yasal Haklar</b><div style=${{color:"var(--mut)",fontSize:12}}>GDPR · 6698 KVKK · EU AI Act · Mağaza uyumu</div></div>
    <div style=${{display:"flex",gap:8,flexWrap:"wrap"}}>
@@ -2959,7 +2959,7 @@ function CreditPanel({auth,close,go,flash}){const [d,setD]=useState(null);const 
   <div class="crp-grid">${[["Bu oturum",sess.s,sess.n],["Bugün",S&&S.today.s,S&&S.today.n],["7 gün",S&&S.week.s,S&&S.week.n],["30 gün",S&&S.month.s,S&&S.month.n]].map(([l,s,n])=>html`<div key=${l}><small>${l}</small><b>${s==null?"…":s}</b><span>${n==null?"":n+" işlem"}</span></div>`)}</div>
   ${S&&S.byKind.length>0&&html`<div class="crp-sec">Nereye harcandı (30 gün)</div>${S.byKind.map(k=>html`<div class="crp-bar" key=${k.kind}><span>${KIND_TR[k.kind]||k.kind}</span><i><em style=${{width:(k.s/max*100)+"%"}}></em></i><b>${k.s}</b></div>`)}`}
   <div class="crp-sec">Son işlemler</div>
-  <div class="crp-list">${d?d.usage.slice(0,8).map((u,i)=>html`<div key=${i}><span>${KIND_TR[u.kind]||u.kind}<small>${adminUser?shortModel(u.model||""):"Antigravity · Neon Orkestra"} · ${agoTR(u.created)}</small></span><b>${u.credits?"−"+u.credits:adminUser&&u.provider&&u.provider!=="gitmapp"?"kendi anahtar":"0"}</b></div>`):html`<div><span class="shimmer">Yükleniyor…</span></div>`}${d&&!d.usage.length&&html`<div><span>${adminUser?"Henüz kullanım kaydı yok":"Henüz kredi harcanmadı"}</span></div>`}</div>
+  <div class="crp-list">${d?d.usage.slice(0,8).map((u,i)=>html`<div key=${i}><span>${KIND_TR[u.kind]||u.kind}<small>${adminUser?shortModel(u.model||""):"Gopilot"} · ${agoTR(u.created)}</small></span><b>${u.credits?"−"+u.credits:adminUser&&u.provider&&u.provider!=="gitmapp"?"kendi anahtar":"0"}</b></div>`):html`<div><span class="shimmer">Yükleniyor…</span></div>`}${d&&!d.usage.length&&html`<div><span>${adminUser?"Henüz kullanım kaydı yok":"Henüz kredi harcanmadı"}</span></div>`}</div>
   <div class="crp-f">${!adminUser&&html`<button class="btn s" onClick=${()=>{close();dispatchEvent(new Event("gm:buy"))}}><${Icon} n="plus" s=${14}/> Kredi yükle</button>`}${!adminUser&&html`<button class="btn g s" onClick=${()=>{close();dispatchEvent(new Event("gm:invite"))}}><${Icon} n="gift" s=${14}/> Davet et</button>`}<button class="btn g s" onClick=${()=>{close();go("hesabim")}}><${Icon} n="card" s=${14}/> Geçmiş</button>${adminUser&&html`<button class="btn g s" onClick=${()=>{close();go("modeller")}}><${Icon} n="cpu" s=${14}/> Model fiyatları</button>`}</div>
   <small class="crp-n">${adminUser?"Yönetici hesabında kredi, ses ve geliştirme limitleri uygulanmaz; kullanım kayıtları yalnız gözlem amaçlı tutulur.":"Asistan, önizleme ve GitHub içe aktarma ücretsizdir. Geliştirme, kontrol, plan, tasarım önerisi ve yapay zekâ dönüşümü kredi kullanır."}</small>
  </div></div>`}
