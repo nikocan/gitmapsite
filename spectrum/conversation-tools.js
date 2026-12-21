@@ -15,7 +15,7 @@
   const providerSites = { openai: "https://openai.com", github: "https://github.com", canva: "https://www.canva.com", higgsfield: "https://higgsfield.ai", hostinger: "https://www.hostinger.com", google: "https://www.google.com", drive: "https://drive.google.com" };
   const fold = text => text.toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i");
   const compact = text => String(text || "").replace(/\s+/g, " ").trim();
-  const secret = /\b(?:sk-(?:proj-)?[\w-]{16,}|ghp_[\w-]{20,}|github_pat_[\w-]{20,})(?=$|[^\w-])/g;
+  const secret = /(?:-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----|\b(?:sk-(?:proj-)?[\w-]{16,}|ghp_[\w-]{20,}|github_pat_[\w-]{20,}|sbp_[\w-]{16,}|sb_secret_[\w-]{16,}|gfa_[\w-]{16,}|EAA[A-Za-z0-9]{40,})(?=$|[^\w-]))/g;
 
   function webAddress(value) {
     if (typeof value !== "string" || !/^https?:\/\//i.test(value) || value.length > 2048 || /[\s\\]/.test(value)) return null;

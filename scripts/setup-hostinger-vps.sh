@@ -423,14 +423,52 @@ async function deployApp(payload, emit) {
     const containerPort = ensureDockerfile(appDir, log);
     const hostPort = await allocatePort(appName, state);
     const imageTag = `gitmapp-${appName}:latest`;
+    const nextImageTag = `gitmapp-${appName}:next`;
     const containerName = `gitmapp-${appName}`;
+    const candName = `gitmapp-${appName}-cand`;
     const dataVolume = `gitmapp-data-${appName}`;
 
-    // 4. Docker build & run
-    log(`Docker imajı derleniyor (${imageTag})...`);
-    await runCmd("docker", ["build", "-t", imageTag, appDir], {}, log);
+    // 4. Docker build, candidate health check & safe swap (preserves old container on failure)
+    log(`Docker imajı derleniyor (${nextImageTag})...`);
+    await runCmd("docker", ["build", "-t", nextImageTag, appDir], {}, log);
 
-    log(`Eski konteyner temizleniyor (${containerName})...`);
+    let probePort = hostPort + 100 > 60000 ? 46000 : hostPort + 100;
+    for (let i = 0; i < 40; i++) {
+      if (probePort !== hostPort && await isPortFree(probePort)) break;
+      probePort++;
+    }
+    await runCmd("docker", ["rm", "-f", candName], {}, () => {}).catch(() => {});
+    log(`Aday konteyner sağlık kontrolü için başlatılıyor (127.0.0.1:${probePort})...`);
+    await runCmd(
+      "docker",
+      [
+        "run", "-d",
+        "--name", candName,
+        "--env-file", envPath,
+        "-v", `${dataVolume}:/data`,
+        "-p", `127.0.0.1:${probePort}:${containerPort}`,
+        nextImageTag
+      ],
+      {},
+      log
+    );
+
+    let healthy = false;
+    for (let i = 0; i < 15; i++) {
+      await new Promise((r) => setTimeout(r, 1000));
+      try {
+        const resp = await fetch(`http://127.0.0.1:${probePort}/`, { signal: AbortSignal.timeout(2000) });
+        if (resp.status < 500) { healthy = true; break; }
+      } catch {}
+    }
+    await runCmd("docker", ["rm", "-f", candName], {}, () => {}).catch(() => {});
+    if (!healthy) {
+      throw new Error(`Yeni konteyner 15 sn içinde sağlık kontrolünü geçemedi; önceki çalışan konteyner korundu.`);
+    }
+    log("Aday konteyner sağlık kontrolünü geçti; canlı sürüme geçiliyor...");
+    await runCmd("docker", ["tag", nextImageTag, imageTag], {}, () => {});
+
+    log(`Eski konteyner yenileniyor (${containerName})...`);
     await runCmd("docker", ["rm", "-f", containerName], {}, () => {}).catch(() => {});
 
     log(`Konteyner başlatılıyor (127.0.0.1:${hostPort} -> ${containerPort}, kalıcı veri: ${dataVolume})...`);
@@ -449,10 +487,10 @@ async function deployApp(payload, emit) {
       log
     );
 
-    emit({ type: "step", step: 2, status: "done", title: "Adım 2: Docker Build Tamamlandı", detail: `Konteyner localhost:${hostPort} üzerinde çalışıyor` });
+    emit({ type: "step", step: 2, status: "done", title: "Adım 2: Docker Build & Sağlık Kontrolü Tamamlandı", detail: `Konteyner localhost:${hostPort} üzerinde çalışıyor` });
 
     // 5. Caddy reverse proxy + otomatik Let's Encrypt SSL
-    emit({ type: "step", step: 3, status: "running", title: "Adım 3: SSL Sertifikası ve Domain Bağlanıyor", detail: `${domain} -> localhost:${hostPort}` });
+    emit({ type: "step", step: 3, status: "running", title: "Adım 3: Caddy ve Alan Adı Bağlanıyor", detail: `${domain} -> localhost:${hostPort}` });
     configureCaddy(appName, domain, hostPort);
     log(`Caddy güncellendi ve yeniden yüklendi: https://${domain}`);
 
@@ -467,7 +505,7 @@ async function deployApp(payload, emit) {
     };
     saveState(state);
 
-    emit({ type: "step", step: 3, status: "done", title: "Adım 3: SSL Sertifikası ve Domain Aktif", detail: `https://${domain}` });
+    emit({ type: "step", step: 3, status: "done", title: "Adım 3: Caddy Yönlendirildi (SSL doğrulaması bekleniyor)", detail: `https://${domain}` });
     return { ok: true, appName, domain, port: hostPort, url: `https://${domain}` };
   } finally {
     activeDeploys.delete(appName);

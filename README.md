@@ -17,6 +17,21 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Yayın Doğrulama, Token Şifreleme ve WhatsApp Hazırlığı (v9.59.0)
+
+### Nerede
+- Sunucu & script: `server/hostinger-deploy.mjs`, `scripts/setup-hostinger-vps.sh`, `server/app-channels.mjs`, `server/prompts.mjs`, `server/server.mjs`.
+- İstemci: `spectrum/conversation-tools.js`, `spectrum/publish-center.js`.
+
+### Ne yapar
+- Birleşme sonrası kırılan 4 CI hatasını düzeltir (`publish-center.js` eksik `});` ve iki eksik `$` şablon ifadesi, `app-cron.test.mjs` KV slug uyumu, `prompts.mjs` ifade temizliği, `studio-plan-prompt` K10 etiketi).
+- Sohbet sır filtresini genişletir (`sbp_`, `sb_secret_`, `gfa_`, `EAA...`, PEM SSH anahtarları) ve `users.github_token` değerlerini AES-256-GCM (`enc:`) ile geriye uyumlu olarak şifreler.
+- Hostinger VPS dağıtımında aday konteyner sağlık kontrolü + eski konteyneri koruma ve `Adım 4: Canlı Site & TLS Doğrulaması` (`verifyLiveUrl` + `probeDomainTls`) çalıştırır; uzak düz HTTP ajan bağlantısında uyarı üretir.
+- WhatsApp/Telegram kanallarına `businessContext` (menü/fiyat/saat/adres/SSS), isteğe bağlı `autoDraft` ve monotonik `statuses` (`sent/delivered/read/failed`) kaydı ekler.
+
+### Testler
+- `node --test server/readiness-v9590.test.mjs server/hostinger-deploy.test.mjs server/app-channels.test.mjs server/app-cron.test.mjs server/dot-brain.test.mjs server/studio-plan-prompt-neon-rules.test.mjs server/ui-copy-discipline-v95214.test.mjs`
+
 ## Güvenlik ve Güvenilirlik Sertleştirmeleri (v9.58.0)
 
 ### Nerede
