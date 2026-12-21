@@ -117,7 +117,7 @@ const deferred = () => {
 };
 
 function panelApp(t, { adminMode = false, multiVoice = true, holdSaves = false, holdSpeech = false, providers = { openaiRealtime: true },
-  deviceVoice = false, quota = null, apiOverride = null, geminiError = null, holdGeminiReady = false, holdPeerReady = false, microphoneError = null, microphoneResult = null, bridge = null } = {}) {
+  deviceVoice = false, quota = null, apiOverride = null, geminiError = null, holdGeminiReady = false, holdPeerReady = false, microphoneError = null, microphoneResult = null, bridge = null, phone = false } = {}) {
   let token = "member-session-one", clock = 0, nextTimer = 1, panelAlive = true, disposed = false, speechStops = 0;
   const timers = new Map(), calls = [], sessions = [], peers = [], streams = [], recognizers = [], speeches = [], cues = [], rings = [], startNewCalls = [], storage = new Map();
   const events = new EventTarget(), documentEvents = new EventTarget();
@@ -207,7 +207,8 @@ function panelApp(t, { adminMode = false, multiVoice = true, holdSaves = false, 
     removeEventListener: events.removeEventListener.bind(events),
     dispatchEvent: events.dispatchEvent.bind(events),
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
-    matchMedia: () => ({ matches: false, addEventListener: noop, removeEventListener: noop }),
+    // v9.59.3: tam ekran görüşme sahnesi yalnız telefonda (≤820 px); sahne kontrollerini sınayan testler phone:true kullanır.
+    matchMedia: query => ({ matches: phone && /max-width/.test(String(query)), addEventListener: noop, removeEventListener: noop }),
     setTimeout: (fn, delay) => schedule(fn, delay), clearTimeout: id => timers.delete(id),
     setInterval: (fn, delay) => schedule(fn, delay, delay), clearInterval: id => timers.delete(id),
     requestAnimationFrame: fn => schedule(fn, 16), cancelAnimationFrame: id => timers.delete(id),
@@ -511,7 +512,7 @@ test("One bounded reconnect keeps the logical quota identity and stops on the ne
 });
 
 test("Pause resumes the charged session at daily limit, while Stop discards its identity", async t => {
-  const app = panelApp(t, { quota: { ...exhaustedQuota, used: 39, remaining: 1, blocked: false }, apiOverride: call => call.path === "/api/dot/voice" ? {
+  const app = panelApp(t, { phone: true, quota: { ...exhaustedQuota, used: 39, remaining: 1, blocked: false }, apiOverride: call => call.path === "/api/dot/voice" ? {
     sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", provider: "openai-realtime", voiceQuota: exhaustedQuota } : undefined });
   const first = await app.start(), identity = voiceRequests(app)[0].body;
   labelled(app.view.tree, "Görüşmeyi duraklat").props.onClick(); await app.settle(); assert.equal(first.closed, true);
@@ -793,3 +794,15 @@ test("v9.52.22 live voice guards vague yeni_proje_baslat, requires confirmation,
   assert.equal(voiceState(app), "closed");
 });
 
+
+test("v9.59.3: masaüstünde görüşme başlayınca tam ekran sahne açılmaz; telefonda açılır", async t => {
+  const desktop = panelApp(t);
+  await desktop.start();
+  assert.equal(elements(desktop.view.tree).some(node => String(node.props.class || "").split(/\s+/).includes("gm-aurora-hero")), false, "desktop must not open the full-screen call stage");
+  assert.equal(String(withClass(desktop.view.tree, "gm-dot").props.class).includes("gm-dot-live-mode"), false);
+  await desktop.stop();
+  const phone = panelApp(t, { phone: true });
+  await phone.start();
+  assert.equal(elements(phone.view.tree).filter(node => String(node.props.class || "").split(/\s+/).includes("gm-aurora-hero")).length, 1, "phone keeps the optional call stage");
+  await phone.stop();
+});
