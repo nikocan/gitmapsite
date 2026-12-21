@@ -92,7 +92,7 @@ test("registerAppCron: db_rollup, db_cleanup, fn_route ve tickDueJobs (birim)", 
   assert.equal(remainingTasks.length, 1);
   assert.equal(remainingTasks[0].title, "Yeni");
 
-  const counterRow = db.prepare("SELECT v FROM app_data WHERE slug=? AND k=?").get("pub:demo", "cron_hits");
+  const counterRow = db.prepare("SELECT v FROM app_data WHERE slug=? AND k=?").get("demo", "cron_hits");
   assert.equal(JSON.parse(counterRow.v), 2);
 
   assert.equal(cron.listRuns("app1").length, 3);
