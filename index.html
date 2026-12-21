@@ -176,7 +176,7 @@
 <script src="spectrum/oti-build-guide.js?v=9.51.0"></script>
 <script src="spectrum/editorial-showcase.js?v=9.51.0"></script>
 <script src="spectrum/gitmapp-store-page.js?v=9.52.0"></script>
-<script src="spectrum/dot.js?v=9.62.1"></script>
+<script src="spectrum/dot.js?v=9.63.0"></script>
 <script src="spectrum/agent-mcp-actions.js?v=9.37.0"></script>
 <script src="spectrum/antigravity-flow.js?v=9.61.0"></script>
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
@@ -204,7 +204,7 @@
 <script src="spectrum/antigravity-workbench.js?v=9.63.0"></script>
 <script src="spectrum/oti-dock.js?v=9.63.0"></script>
 <script src="spectrum/project-workspace.js?v=9.52.24"></script>
-<script src="spectrum/antigravity-chrome.js?v=9.52.24"></script>
+<script src="spectrum/antigravity-chrome.js?v=9.63.0"></script>
 <script src="spectrum/top-menu-drawer.js?v=9.59.1"></script>
 <script src="spectrum/antigravity-award-showcase.js?v=9.61.0"></script>
 <script src="spectrum/antigravity-discovery-hub.js?v=9.61.0"></script>
@@ -241,7 +241,7 @@ const ROUTE_BUNDLES={
  "code-workspace":{css:["spectrum/code-workspace.css?v=9.52.9"],js:["spectrum/code-workspace.js?v=9.24.0"]},
  "server-workspace":{css:["spectrum/server-workspace.css?v=9.52.18"],js:["spectrum/server-workspace.js?v=9.52.14"]},
  "github-panel":{css:["spectrum/github-panel.css?v=9.43.1"],js:["spectrum/github-panel.js?v=9.6.0"]},
- "repo-pipeline":{css:["spectrum/repo-pipeline.css?v=9.52.22"],js:["spectrum/repo-pipeline.js?v=9.62.0"]},
+ "repo-pipeline":{css:["spectrum/repo-pipeline.css?v=9.52.22"],js:["spectrum/repo-pipeline.js?v=9.63.0"]},
  "reports":{css:["./skills/reports.css?v=9.52.9"],js:["skills/reports-panel.js?v=9.25.0"]},
  "agent-hub":{css:["./skills/agent-hub.css?v=9.52.9"],js:["skills/agent-templates.js?v=6279","skills/agent-hub.js?v=9.25.0"]},
  "core-agent":{css:["./skills/core.css?v=9.52.9"],js:["skills/gov-panel.js?v=660","skills/core-panel.js?v=9.25.0"]},
@@ -364,6 +364,7 @@ const envPillLabel=(repo,apps)=>{const r=String(repo||"");if(!r)return "Gitmapp 
 const VERSION="9.63.0";
 const CHANGELOG=[
  {v:"9.63.0",date:"2026-12-21",items:[
+  "Oti'yi tam ekranda aç: Oti yan penceresindeki genişlet düğmesi sohbeti tam sayfa açar; telefonda alt menüdeki 'Sohbet (Oti)' doğrudan tam sayfa sohbete gider. Oturum yüklenirken üst küreye basarsan tıklama kaybolmaz, hazır olunca Oti penceresi açılır.",
   "Oti'ye tek giriş: üst çubuktaki Oti küresi artık yan pencereyi açar (sesli aramayı doğrudan başlatmaz); süren çalışma sayısı kürenin üzerinde görünür. Üst küre görünürken ekranda ikinci bir küre çıkmaz.",
   "Sesli görüşme Oti penceresinde: görüşme başlayınca büyük panel küçülür, Oti yan penceresinde canlı ses dalgası, durum (Dinliyorum, Konuşuyor…), süre, mikrofon, Oti sesi ve bitir düğmeleri görünür. Ekranda hiçbir model adı yazmaz.",
   "Sol menüde aynı adlı yinelenen çalışmalar (örn. üç kez 'Kozmetik üretimi yapıyorum') tek satırda toplanır; '+2' ile diğerlerini açabilirsin. Süren ve okunmamış çalışmalar her zaman ayrı görünür. Oti penceresinde her proje tek satırdır.",
@@ -3105,7 +3106,7 @@ function App(){
    e.detail.accepted=true;
    foreground("page");
    setCur(null);setDeck(null);setConnectorDialog(null);
-   if(v==="chat"){chooseWorkspaceMode("chat");return}
+   if(v==="chat"){chooseWorkspaceMode("chat",!!e.detail?.full);return}
    setCp(false);
    if(v==="magaza")setSq(storeRoute("#magaza"));
    if(v==="studio"){chooseWorkspaceMode("code");return}
@@ -4237,7 +4238,7 @@ ${(mobile||compact||!!navQuery.trim())&&html`<button class="thread-create" type=
    <div class="gm-wb-right">
     ${adminBar&&html`<${SevenTheme} appearance=${appearance}/>`}
     <div id="dot-controls" class="gm-live-assistant-bar" role="group" aria-label="Oti">
-     <button type="button" class=${"gm-live-trigger gm-dot-trigger"+(liveAssistant.ringing?" is-ringing":liveAssistant.ready?" is-live":"")} data-role=${mode==="admin"&&isAdm?"admin":"user"} aria-pressed=${!!(liveAssistant.ready||liveAssistant.ringing)} aria-label=${liveAssistant.ringing?"Oti aranıyor · iptal et":liveAssistant.ready?"Oti bağlı · görüşmeyi bitir":"Oti’yi aç"+(otiRunning?" · "+otiRunning+" çalışma sürüyor":"")} title=${liveAssistant.ringing?"Oti aranıyor · iptal et":liveAssistant.ready?"Oti bağlı · bitir (Alt+D)":"Oti · yan sohbet (Alt+O) · sesli arama (Alt+D)"} onClick=${()=>{if(!liveAssistant.ready&&!liveAssistant.ringing&&window.GitmappOtiDock&&mode!=="admin"){dispatchEvent(new CustomEvent("gm:oti-dock",{detail:{}}));return}window.GitmappDotAudio?.unlock?.();openDot("call",null,{toggle:true})}}>${otiRunning>0&&!liveAssistant.ready&&html`<b class="gm-oti-run-badge" aria-hidden="true">${otiRunning}</b>`}
+     <button type="button" class=${"gm-live-trigger gm-dot-trigger"+(liveAssistant.ringing?" is-ringing":liveAssistant.ready?" is-live":"")} data-role=${mode==="admin"&&isAdm?"admin":"user"} aria-pressed=${!!(liveAssistant.ready||liveAssistant.ringing)} aria-label=${liveAssistant.ringing?"Oti aranıyor · iptal et":liveAssistant.ready?"Oti bağlı · görüşmeyi bitir":"Oti’yi aç"+(otiRunning?" · "+otiRunning+" çalışma sürüyor":"")} title=${liveAssistant.ringing?"Oti aranıyor · iptal et":liveAssistant.ready?"Oti bağlı · bitir (Alt+D)":"Oti · yan sohbet (Alt+O) · sesli arama (Alt+D)"} onClick=${()=>{if(!liveAssistant.ready&&!liveAssistant.ringing&&window.GitmappOtiDock&&mode!=="admin"){if(!workspaceReady){window.__gmPendingOtiDock=!window.__gmPendingOtiDock;return}dispatchEvent(new CustomEvent("gm:oti-dock",{detail:{}}));return}window.GitmappDotAudio?.unlock?.();openDot("call",null,{toggle:true})}}>${otiRunning>0&&!liveAssistant.ready&&html`<b class="gm-oti-run-badge" aria-hidden="true">${otiRunning}</b>`}
       <${DotAuroraOrb} state=${liveAssistant.ringing?"connecting":liveAssistant.auroraState||"idle"} level=${liveAssistant.level||0} size=${28} compact=${true}/>
       <span class="gm-live-label sr-only">Oti</span>
      </button>
@@ -4264,7 +4265,7 @@ ${(mobile||compact||!!navQuery.trim())&&html`<button class="thread-create" type=
       <span class="gm-mob-mode-copy"><b>Geliştir (Stüdyo)</b><small>Uygulama, web sitesi ve oyun üret</small></span>
       ${!cp&&(view==="ana"||view==="studio")&&html`<${Icon} n="check" s=${17}/>`}
      </button>
-     <button type="button" class=${"gm-mob-mode-item"+(cp?" is-active":"")} aria-pressed=${!!cp} onClick=${()=>{setMobileModeSheet(false);chooseWorkspaceMode("chat")}}>
+     <button type="button" class=${"gm-mob-mode-item"+(cp?" is-active":"")} aria-pressed=${!!cp} onClick=${()=>{setMobileModeSheet(false);chooseWorkspaceMode("chat",true)}}>
       <span class="gm-mob-mode-ic"><${Icon} n="chat" s=${19}/></span>
       <span class="gm-mob-mode-copy"><b>Sohbet (Oti)</b><small>Fikrini konuş, planla ve yönlendir</small></span>
       ${cp&&html`<${Icon} n="check" s=${17}/>`}

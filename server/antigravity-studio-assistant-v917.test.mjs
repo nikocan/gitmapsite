@@ -521,10 +521,10 @@ test("v9.17.0 Chrome E2E: Masaüstü 1280x800, iPad 820x1180, iPhone 390x844 ve 
   // Masaüstü 1280x800
   await cdp("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, mobile: false, deviceScaleFactor: 1 });
   await cdp("Page.navigate", { url: "http://127.0.0.1:" + web.address().port + "/#ana" });
-  await until("document.querySelector('.gm-top-tabs button[data-mode=\"studio\"]') && document.querySelector('.thread-create')");
+  await until("document.querySelector('.app.work-shell') && document.querySelector('.ag-side-new-chat')");
   const desktopCheck = await js(`(() => {
     const app = document.querySelector('.app.work-shell');
-    const tc = document.querySelector('.thread-create');
+    const tc = document.querySelector('.ag-side-new-chat');
     const cs = tc ? getComputedStyle(tc) : null;
     return {
       overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
@@ -540,7 +540,7 @@ test("v9.17.0 Chrome E2E: Masaüstü 1280x800, iPad 820x1180, iPhone 390x844 ve 
   assert.ok(desktopCheck.look, "data-look ayarlı olmalı");
 
   // Studio modunda sade başlangıç, istem yazma & RightWebPanel 3 sekme + Teknik Alan
-  await js("document.querySelector('.gm-top-tabs button[data-mode=\"studio\"]').click()");
+  await js("dispatchEvent(new CustomEvent('gm:show-page',{detail:{view:'studio'}}))");
   await until("document.querySelector('.studio-room-start textarea.gta, .cp-box.prompt-editor textarea')");
   assert.equal(await js("document.querySelectorAll('.ag-ready-strip, .ag-ready-cmd').length"), 0, "Sade Stüdyoda hazır komut şeridi olmamalı");
   await js(`(() => {

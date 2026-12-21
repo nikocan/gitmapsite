@@ -502,8 +502,8 @@ test("v9.11.0 Chrome E2E: Stüdyo/Oti ilham görselleri, Liquid Glass kaydırma 
   // 1) Masaüstü 1280x800: Stüdyo Web / Oyun / Uygulama görsel ilham galerisi (katlanabilir) + sol menü Liquid Glass & canlı metin + Oti & Dallar
   await cdp("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, mobile: false, deviceScaleFactor: 1 });
   await cdp("Page.navigate", { url: "http://127.0.0.1:" + web.address().port + "/#ana" });
-  await until("document.querySelector('.gm-top-tabs button[data-mode=\"studio\"]') && (document.querySelector('.sv-card') || document.querySelector('.home-reference-hero'))", "Ana çalışma alanı hazır olmalı");
-  await js("document.querySelector('.gm-top-tabs button[data-mode=\"studio\"]').click()");
+  await until("document.querySelector('.app.work-shell') && (document.querySelector('.sv-card') || document.querySelector('.home-reference-hero'))", "Ana çalışma alanı hazır olmalı");
+  await js("dispatchEvent(new CustomEvent('gm:show-page',{detail:{view:'studio'}}))");
   await until("document.querySelectorAll('.gm-start-mode-pills button[data-k]').length >= 3", "Studio mod düğmeleri");
   assert.equal(await js("document.querySelectorAll('.gm-studio-inspire-fold').length"), 0, "Sade Stüdyoda ilham galerisi açılır kutusu olmamalı");
 
@@ -537,7 +537,7 @@ test("v9.11.0 Chrome E2E: Stüdyo/Oti ilham görselleri, Liquid Glass kaydırma 
   await until("document.querySelector('.thread-nav')?.getAttribute('data-scrolled') === 'true'", "Aşağı kaydırınca data-scrolled=true olmalı");
   const glassInfo = await js(`(() => {
     const f = document.querySelector('.thread-nav .thread-foot');
-    const c = f.querySelector('.thread-create');
+    const c = f.querySelector('.thread-create') || f.querySelector('button'); // v9.63: masaüstünde 'Yeni çalışma' üstte, altta yalnız araç düğmesi
     const env = document.querySelector('.thread-nav .ag-side-env-foot');
     const cs = getComputedStyle(c);
     const fRect = f.getBoundingClientRect();
@@ -598,8 +598,8 @@ test("v9.11.0 Chrome E2E: Stüdyo/Oti ilham görselleri, Liquid Glass kaydırma 
   // 2) Mobil 390x844: taşmasız yatay galeri & tüm görseller
   await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, mobile: true, deviceScaleFactor: 2 });
   await cdp("Page.navigate", { url: "http://127.0.0.1:" + web.address().port + "/#ana" });
-  await until("document.querySelector('.gm-top-tabs button[data-mode=\"studio\"]') && (document.querySelector('.sv-card') || document.querySelector('.home-reference-hero'))", "Mobil ana çalışma alanı hazır olmalı");
-  await js("document.querySelector('.gm-top-tabs button[data-mode=\"studio\"]').click()");
+  await until("document.querySelector('.app.work-shell') && (document.querySelector('.sv-card') || document.querySelector('.home-reference-hero'))", "Mobil ana çalışma alanı hazır olmalı");
+  await js("dispatchEvent(new CustomEvent('gm:show-page',{detail:{view:'studio'}}))");
   await until("document.querySelector('.gm-start-mode-pills button[data-k=\"game\"]')", "Mobil Studio düğmeleri");
   await js("document.querySelector('.gm-start-mode-pills button[data-k=\"game\"]').click()");
   await until("document.querySelector('.gm-start-mode-pills button[data-k=\"game\"].on')", "Oyun seçeneği etkin olmalı");

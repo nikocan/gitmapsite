@@ -177,7 +177,7 @@ test("v9.50.5 Headless Chrome E2E: Stüdyo sohbet merkezleme, şeffaf .cp-m, Oti
     // 1) Stüdyo › Sohbet with messages across iPad (expanded + collapsed), Desktop, Mobile & themes
     const checkChat = async (label, vp, mode, studioTheme = "", collapseSidebar = false) => {
       await send("Emulation.setDeviceMetricsOverride", { width: vp.w, height: vp.h, mobile: !!vp.mobile, deviceScaleFactor: vp.mobile ? 2 : 1 });
-      await js("document.querySelector('.gm-top-tabs button[data-mode=\"sohbet\"]')?.click()");
+      await js("dispatchEvent(new CustomEvent('gm:show-page',{detail:{view:'chat',full:true}}))");
       await wait(280);
       if (collapseSidebar) {
         await js(`(() => {
@@ -248,7 +248,7 @@ test("v9.50.5 Headless Chrome E2E: Stüdyo sohbet merkezleme, şeffaf .cp-m, Oti
     // 2) Simulated minimized Oti mini-orb clearance on iPad 1180x820 & Desktop 1440x900
     for (const vp of [{ w: 1180, h: 820 }, { w: 1440, h: 900 }]) {
       await send("Emulation.setDeviceMetricsOverride", { width: vp.w, height: vp.h, mobile: false, deviceScaleFactor: 1 });
-      await js("document.querySelector('.gm-top-tabs button[data-mode=\"sohbet\"]')?.click()");
+      await js("dispatchEvent(new CustomEvent('gm:show-page',{detail:{view:'chat',full:true}}))");
       await wait(200);
       const orbCheck = await js(`(() => {
         const wrap = document.createElement('div');
@@ -278,7 +278,7 @@ test("v9.50.5 Headless Chrome E2E: Stüdyo sohbet merkezleme, şeffaf .cp-m, Oti
     // 3) Stüdyo › Geliştir Start centering & zero ghost scrollbar
     for (const vp of [{ w: 1180, h: 820 }, { w: 1440, h: 900 }]) {
       await send("Emulation.setDeviceMetricsOverride", { width: vp.w, height: vp.h, mobile: false, deviceScaleFactor: 1 });
-      await js("document.querySelector('.gm-top-tabs button[data-mode=\"studio\"]')?.click() || (location.hash = '#studio')");
+      await js("dispatchEvent(new CustomEvent('gm:show-page',{detail:{view:'studio'}}))");
       await until("document.querySelector('.studio-room-start textarea.gta')");
       await wait(250);
       const start = await js(`(() => {

@@ -227,10 +227,11 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   // The landing page can return before Studio initializes a project.
   await call("Page.navigate",{url:"http://127.0.0.1:"+web.address().port+"/?tabs="+width+"#ana"});
   await until("location.search==='?tabs="+width+"' && document.querySelector('.sv-next')");
-  for(const [title,screen] of [["Sohbet","chat"],["Geliştir","studio"],["Sohbet","chat"],["Geliştir","studio"]]){
-   await js(`[...document.querySelectorAll('.gm-top-tab')].find(b=>b.textContent.trim()===${JSON.stringify(title)}).click()`);
-   await until(`document.querySelector('.app')?.dataset.screen==='${screen}' && document.querySelector('.gm-top-tab.is-active')?.textContent.trim()===${JSON.stringify(title)}`);
-   assert.equal(await js("document.querySelectorAll('.gm-top-tab').length"),2);
+  // v9.63: Sohbet ve Geliştir tek akış; üstte sekme yok. Tam ekran sohbet Oti'den (gm:show-page chat/full) açılır.
+  for(const [view,screen] of [["chat","chat"],["studio","studio"],["chat","chat"],["studio","studio"]]){
+   await js(`dispatchEvent(new CustomEvent('gm:show-page',{detail:{view:${JSON.stringify(view)},full:true}}))`);
+   await until(`document.querySelector('.app')?.dataset.screen==='${screen}'`);
+   assert.equal(await js("document.querySelectorAll('.gm-top-tab').length"),0);
    await wait(100);
    assert.deepEqual(errors,[]);
   }
@@ -308,10 +309,12 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
    assert.equal(await js("window.__qaDotOpenEvents"),0,"early launch waits for session restoration at "+width);
    assert.equal(await js("!!document.querySelector('.gm-dot')"),false,"early launch must not mount a temporary guest panel");
    await js("window.releaseGalleryUser();true");
-   await until("window.__qaDotOpenEvents===1 && window.__qaDotStateReads>0");
+   // v9.63: üst küre Oti yan penceresini açar; erken tıklama oturum gelince pencereyi bir kez açar (sesli arama başlatmaz)
+   await until("!!document.querySelector('.od-panel')");
    assert.equal(await js("!!document.querySelector('.gm-dot')"),false,"restored .gm-live-trigger click stays inline without opening a separate page at "+width);
-   assert.equal(await js("window.__qaDotOpenEvents"),1,"one early click reaches the restored account once");
-   assert.ok(await js("window.__qaDotStateReads")>0,"restored inline call uses authenticated state");
+   assert.equal(await js("window.__qaDotOpenEvents"),0,"early click opens Oti side window, not a voice call, at "+width);
+   await js("dispatchEvent(new CustomEvent('gm:oti-dock',{detail:{open:false}}));true");
+   await until("!document.querySelector('.od-panel')");
    await until("location.search==='?showcase="+width+"' && document.querySelector('[data-design=demo-kivilcim] .sv-card')");
    await js("document.querySelector('[data-design=demo-kivilcim] .sv-card').click()");
    await until("document.querySelector('.sv-detail[open] .sv-launch:enabled')");
@@ -342,10 +345,11 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
    assert.equal(await js("!!document.querySelector('.gm-dot')"),false,"canceled bootstrap intent must stay closed");
    assert.equal(await js("window.__qaDotOpenEvents"),0,"session restoration must not dispatch the canceled launch");
    assert.equal(await js("window.__qaDotStateReads"),0,"canceled launch must not load conversation history");
+   assert.equal(await js("!!document.querySelector('.od-panel')"),false,"canceled early toggle keeps Oti closed");
    await js("document.querySelector('.gm-live-trigger').click()");
-   await until("window.__qaDotOpenEvents===1 && window.__qaDotStateReads>0");
+   await until("!!document.querySelector('.od-panel')");
    assert.equal(await js("!!document.querySelector('.gm-dot')"),false,"a new click stays inline after bootstrap cancellation");
-   assert.equal(await js("window.__qaDotOpenEvents"),1,"a new explicit click still dispatches once after bootstrap cancellation");
+   assert.equal(await js("window.__qaDotOpenEvents"),0,"a new click opens the Oti side window, not a voice call");
    assert.deepEqual(errors,[]);
   }
   if([1440,834,390].includes(width)){

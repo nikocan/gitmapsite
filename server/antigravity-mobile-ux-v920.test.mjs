@@ -313,7 +313,7 @@ test("v9.20.0 Chrome Mobil E2E (390x844 & 360x780): temiz üst çubuk, sağ ikon
   await saveShot("01-gitmapp-home-mobile.png");
 
   // 2) Gitmapp Sohbet Başlangıcı (cp @ 390x844)
-  await js("document.querySelector('.gm-top-tabs button[data-mode=\"sohbet\"]').click()");
+  await js("dispatchEvent(new CustomEvent('gm:show-page',{detail:{view:'chat',full:true}}))");
   await until("document.querySelector('.cp:not([hidden]) .cp-hello') && document.querySelector('.cp .cp-in')");
   await wait(240);
   const chatMob = await js(`(() => {

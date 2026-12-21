@@ -103,6 +103,8 @@
       const inputRef = useRef(null);
 
       useEffect(() => { writeLS(STORE_KEY, { open, side, top, width, compact }); }, [open, side, top, width, compact]);
+      // Oturum geri yüklenirken üst küreye basıldıysa tıklama kaybolmaz: hazır olunca pencere açılır
+      useEffect(() => { if (global.__gmPendingOtiDock) { global.__gmPendingOtiDock = false; setOpen(true); } }, []);
       useEffect(() => { writeLS(MSG_KEY, msgs.slice(-40)); requestAnimationFrame(() => { const l = listRef.current; if (l) l.scrollTop = l.scrollHeight; }); }, [msgs, open]);
       useEffect(() => {
         const r = () => bump((n) => n + 1);
@@ -251,6 +253,7 @@
             <small>${active ? (active.title || "Çalışma") + (active.branch ? " · " + active.branch : "") : "Seninle konuşmaya ve çalışmaya hazır"}</small>
           </div>
           ${!voiceOn && html`<button type="button" class=${"od-ib od-call" + (liveReady ? " is-live" : "")} aria-label=${liveReady ? "Sesli görüşmeyi Oti penceresinde aç" : "Oti ile sesli konuş"} title="Sesli görüşme" onClick=${() => onCall?.()}><${Icon} n="mic" s=${16}/></button>`}
+          <button type="button" class="od-ib" aria-label="Oti'yi tam ekranda aç" title="Tam ekran sohbet" onClick=${() => { setOpen(false); dispatchEvent(new CustomEvent("gm:show-page", { detail: { view: "chat", full: true } })); }}><${Icon} n="expand" s=${15}/></button>
           <button type="button" class="od-ib" aria-label=${compact ? "Çalışmaları göster" : "Çalışmaları gizle"} aria-pressed=${compact} title=${compact ? "Çalışmaları göster" : "Sade görünüm"} onClick=${() => setCompact((v) => !v)}><${Icon} n="list" s=${16}/></button>
           <button type="button" class="od-ib" aria-label="Oti'yi küreye küçült" title="Küçült · Esc" onClick=${() => setOpen(false)}><${Icon} n="minus" s=${16}/></button>
         </header>
