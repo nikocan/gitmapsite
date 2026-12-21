@@ -1162,7 +1162,14 @@
           if (act === "toggle-mute") h.toggleMute?.();
           else if (act === "toggle-speaker") h.toggleSpeaker?.();
           else if (act === "toggle-pause") h.togglePause?.();
-          else if (act === "expand-panel") { setMinimized?.(false); setLiveMode(true); }
+          else if (act === "expand-panel") {
+            if (!isAdmin && typeof window !== "undefined" && window.GitmappOtiDock) {
+              setMinimized?.(true);
+              dispatchEvent(new CustomEvent("gm:oti-dock", { detail: { open: true } }));
+            } else {
+              setMinimized?.(false); setLiveMode(true);
+            }
+          }
           else if (act === "minimize-panel") setMinimized?.(true);
           else if (act === "stop") h.stopVoice?.();
           else if (act === "start") h.handleMicClick?.();
@@ -1615,9 +1622,11 @@
           if (contextRef.current.project || !bridge?.scope || bridge.scope !== contextRef.current.conversation || event.detail?.scope !== bridge.scope) return;
           mergeMessages(sharedMessages(bridge)); setConversationRevision(value => value + 1);
         };
+        const onRetainVoice = () => retainVoiceAcrossTransition(15000);
         addEventListener("gm:conversation-changed", changed);
         addEventListener("gm:conversation-updated", updated);
-        return () => { removeEventListener("gm:conversation-changed", changed); removeEventListener("gm:conversation-updated", updated); };
+        addEventListener("gm:voice-retain", onRetainVoice);
+        return () => { removeEventListener("gm:conversation-changed", changed); removeEventListener("gm:conversation-updated", updated); removeEventListener("gm:voice-retain", onRetainVoice); };
       }, []);
       useEffect(() => {
         const controller = new AbortController();
@@ -1636,7 +1645,6 @@
         poll();
         const onPageHide = () => { stopVoice(); speechRecRef.current?.abort?.(); window.GitmappDotAudio?.stopSpeaking?.(); };
         const onVisible = () => {
-          if (document.hidden) return onPageHide();
           if (!document.hidden && endpoint && !controller.signal.aborted) load(controller.signal).catch(() => {});
         };
         addEventListener("pagehide", onPageHide);
@@ -1946,6 +1954,9 @@
         const bridge = owner?.bridge || window.__gmConversation;
         if (!owner || owner.scope === (window.__gmConversation?.scope || "")) mergeMessages([message]);
         if (message.final && bridge?.scope && bridge.scope === savedContext.conversation) bridge.appendVoiceTurn?.({ role: message.role, content: message.text, id: message.id, at: message.at, channel: message.channel, model: owner?.model || "", scope: bridge.scope });
+        if (message.final && (message.role === "user" || message.role === "assistant") && String(message.text || "").trim()) {
+          try { window.dispatchEvent(new CustomEvent("gm:dot-voice-turn", { detail: { id: message.id, role: message.role, content: String(message.text).trim(), at: message.at || Date.now() } })); } catch {}
+        }
         if (!endpoint) return;
         const controller = finishOnClose ? new AbortController() : null;
         const deadline = controller ? setTimeout(() => controller.abort(), 8000) : null;
@@ -5089,6 +5100,8 @@
       const phase=pending==="image"?"Görsel oluşturuluyor":webState.loading?"Web araştırılıyor":studio?.busy?(flow?.status||"Stüdyo çalışıyor"):(staleFlow||live?.status||phaseLabel);
       const outputAudio = html`<audio key="oti-output" data-oti-output="true" ref=${audio} autoPlay playsInline></audio>`;
       if (minimized) {
+        const dockOwned = !isAdmin && typeof window !== "undefined" && !!window.GitmappOtiDock;
+        if (dockOwned) return html`<${React.Fragment}>${outputAudio}<//>`;
         const isRingingLive = !!(callRinging || status === "connecting" || connectingVoiceProvider);
         const greetPreview = window.GitmappDotAudio?.timeGreeting?.()?.split(".")[0] || "Bağlantı kuruluyor";
         const badgeCount = unread + (proposal ? 1 : 0) + (workingNow ? 1 : 0);

@@ -54,7 +54,7 @@
 <link rel="stylesheet" href="spectrum/home.css?v=9.50.7">
 <link rel="stylesheet" href="spectrum/sidebar.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/workspace.css?v=9.43.1">
-<link rel="stylesheet" href="catalog/prompt-composer.css?v=9.49.3">
+<link rel="stylesheet" href="catalog/prompt-composer.css?v=9.64.0">
 <link rel="stylesheet" href="next-design/studio.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=9.50.13">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=9.52.18">
@@ -67,7 +67,7 @@
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/touch-gestures.css?v=9.50.11">
 <link rel="stylesheet" href="spectrum/element-tools.css?v=9.52.9">
-<link rel="stylesheet" href="spectrum/antigravity-flow.css?v=9.52.23">
+<link rel="stylesheet" href="spectrum/antigravity-flow.css?v=9.64.0">
 <link rel="stylesheet" href="spectrum/studio-flow-stage.css?v=9.50.0">
 <link rel="stylesheet" href="spectrum/gemini-harmony.css?v=7.5.0">
 <link rel="stylesheet" href="spectrum/antigravity-workbench.css?v=9.52.9">
@@ -106,12 +106,12 @@
 <link rel="stylesheet" href="spectrum/unified.css?v=9.50.11">
 <link rel="stylesheet" href="spectrum/gitmapp-sahne.css?v=9.22.0">
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.50.10">
-<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.52.21">
+<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.64.0">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.52.18">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.62.1">
-<link rel="stylesheet" href="spectrum/oti-dock.css?v=9.63.0">
-<link rel="stylesheet" href="spectrum/mobile-chatgpt-shell.css?v=9.52.1">
+<link rel="stylesheet" href="spectrum/oti-dock.css?v=9.64.0">
+<link rel="stylesheet" href="spectrum/mobile-chatgpt-shell.css?v=9.64.0">
 <link rel="stylesheet" href="spectrum/studio-focus.css?v=9.61.0">
 </head>
 <body>
@@ -175,8 +175,8 @@
 <script src="spectrum/dot-guardian.js?v=9.61.0"></script>
 <script src="spectrum/oti-build-guide.js?v=9.51.0"></script>
 <script src="spectrum/editorial-showcase.js?v=9.51.0"></script>
-<script src="spectrum/gitmapp-store-page.js?v=9.52.0"></script>
-<script src="spectrum/dot.js?v=9.63.0"></script>
+<script src="spectrum/gitmapp-store-page.js?v=9.64.0"></script>
+<script src="spectrum/dot.js?v=9.64.0"></script>
 <script src="spectrum/agent-mcp-actions.js?v=9.37.0"></script>
 <script src="spectrum/antigravity-flow.js?v=9.61.0"></script>
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
@@ -202,7 +202,7 @@
 <script src="spectrum/welcome-auth.js?v=9.34.0"></script>
 <script src="spectrum/studio-flow-stage.js?v=9.25.0"></script>
 <script src="spectrum/antigravity-workbench.js?v=9.63.0"></script>
-<script src="spectrum/oti-dock.js?v=9.63.0"></script>
+<script src="spectrum/oti-dock.js?v=9.64.0"></script>
 <script src="spectrum/project-workspace.js?v=9.52.24"></script>
 <script src="spectrum/antigravity-chrome.js?v=9.63.0"></script>
 <script src="spectrum/top-menu-drawer.js?v=9.59.1"></script>
@@ -361,8 +361,14 @@ const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.Admin
 // Sol alt çalışma ortamı etiketi: proje kimliği (app:xxx) yerine proje adı, depo için kısa ad gösterilir (K10).
 const envPillLabel=(repo,apps)=>{const r=String(repo||"");if(!r)return "Gitmapp Bulut · Hazır";if(r.startsWith("app:")){const id=r.slice(4);const hit=(Array.isArray(apps)?apps:(apps?.items||[])).find(a=>a.id===id);return hit?.title?"Gitmapp Bulut · "+hit.title:"Gitmapp Bulut · Proje"}return r.split("/").pop()};
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.63.0";
+const VERSION="9.64.0";
 const CHANGELOG=[
+ {v:"9.64.0",date:"2026-12-21",items:[
+  "Prompt gönder/durdur düğmesi yenilendi: Safari/iPad'de simgeyi bölen pasta dilimi halkası kaldırıldı; yerine uygulama yüzeyi ve vurgu rengiyle uyumlu zarif yuvarlak düğme ve ince döner halka getirildi.",
+  "Keşfet sadeleştirildi ve anasayfa zenginleştirildi: Keşfet'teki resimsiz 'Sana özel fikirler' bölümü Otomasyon sayfasına taşındı; Keşfet doğrudan tanıtım filmi ve görsel vitrinle açılır. Anasayfada prompt alanının altına tanıtım filmi ve öne çıkan vitrin bölümleri eklendi.",
+  "Oti yan penceresi düzeltildi: büyüt düğmesi artık boş sohbet açmak yerine aynı sohbeti ve tüm mesajları yerinde genişletir. Mesajlardaki kalın/kod/liste biçimlendirmesi düzgün görünür, yinelenen tamamlanma notları ve ikinci yüzen küre kaldırıldı.",
+  "Kesintisiz Oti açma/kapama ve sesli görüşme: üst çubuktaki Oti küresi görüşme sürerken bile görüşmeyi kesmeden pencereyi açıp kapatır; sesli konuşma satırları Oti penceresine aktarılır ve sayfa/menü geçişlerinde ses korunur."
+ ]},
  {v:"9.63.0",date:"2026-12-21",items:[
   "Oti'yi tam ekranda aç: Oti yan penceresindeki genişlet düğmesi sohbeti tam sayfa açar; telefonda alt menüdeki 'Sohbet (Oti)' doğrudan tam sayfa sohbete gider. Oturum yüklenirken üst küreye basarsan tıklama kaybolmaz, hazır olunca Oti penceresi açılır.",
   "Oti'ye tek giriş: üst çubuktaki Oti küresi artık yan pencereyi açar (sesli aramayı doğrudan başlatmaz); süren çalışma sayısı kürenin üzerinde görünür. Üst küre görünürken ekranda ikinci bir küre çıkmaz.",
@@ -2446,7 +2452,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
 <script src="spectrum/seven-studio.js?v=9.63.0"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.7"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.61.0"></script>
+<script src="spectrum/seven-pages.js?v=9.64.0"></script>
 <script>
 const getPublishCenterMod=()=>_lazyMods.publishCenter||(_lazyMods.publishCenter=window.GitmappPublishCenter?window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog}):null);
 const PublishCenter=lazyView("publish-center",()=>getPublishCenterMod()?.PublishCenter,"Yayın Merkezi yükleniyor…");
@@ -2609,7 +2615,7 @@ function App(){
  },[compact,usesDrawer]);
  const canLeaveStudio=v=>{if(viewRef.current!=="studio"||v==="studio")return true;if(window.__gmStudio?.canLeaveDesign?.()===false)return false;return !window.__gmStudio?.calisiyor||window.__gmStudio?.bulut||confirm("Üretim sürüyor. Sayfadan ayrılmak istiyor musun?")};
  const viewHistoryRef=useRef([]);
- const setView=(raw,opts={})=>{const [base,qs]=String(raw||"").split("?");let v=ROUTE_REDIRECTS[base]||base;if(v==="katalog")v=LS.get("katLast","magaza");if(!canLeaveStudio(v))return;const prevView=viewRef.current;if(prevView&&prevView!==v&&!opts.skipHistory){const stk=viewHistoryRef.current;if(stk[stk.length-1]!==prevView){stk.push(prevView);if(stk.length>24)stk.shift()}}foreground("page");if(cp)setCp(false);if(ADMIN.includes(v))setMode("admin");else if(CUST.includes(v))setMode("musteri");setViewS(v);const nextHash="#"+v+(qs?"?"+qs:"");try{if(!opts.replace&&!opts.fromPopstate&&prevView&&prevView!==v)history.pushState({gmView:v},"",nextHash);else history.replaceState({gmView:v},"",nextHash)}catch(e){location.hash=v+(qs?"?"+qs:"")}if(qs)dispatchEvent(new Event("hashchange"));if(v==="guncel")LS.set("seenVer",VERSION);window.scrollTo(0,0)};
+ const setView=(raw,opts={})=>{dispatchEvent(new CustomEvent("gm:voice-retain"));const [base,qs]=String(raw||"").split("?");let v=ROUTE_REDIRECTS[base]||base;if(v==="katalog")v=LS.get("katLast","magaza");if(!canLeaveStudio(v))return;const prevView=viewRef.current;if(prevView&&prevView!==v&&!opts.skipHistory){const stk=viewHistoryRef.current;if(stk[stk.length-1]!==prevView){stk.push(prevView);if(stk.length>24)stk.shift()}}foreground("page");if(cp)setCp(false);if(ADMIN.includes(v))setMode("admin");else if(CUST.includes(v))setMode("musteri");setViewS(v);const nextHash="#"+v+(qs?"?"+qs:"");try{if(!opts.replace&&!opts.fromPopstate&&prevView&&prevView!==v)history.pushState({gmView:v},"",nextHash);else history.replaceState({gmView:v},"",nextHash)}catch(e){location.hash=v+(qs?"?"+qs:"")}if(qs)dispatchEvent(new Event("hashchange"));if(v==="guncel")LS.set("seenVer",VERSION);window.scrollTo(0,0)};
  const [health,setHealth]=useState({}),[apiOn,setApiOn]=useState(false),[healthError,setHealthError]=useState(false),[attempt,retry]=useState(0);
  const [,setSettingsVersion]=useState(0);
  // bağlantı koparsa: ağ geri gelince, pencereye dönünce ya da bir iş bağlantı beklerken hemen yeniden dene
@@ -2678,7 +2684,7 @@ function App(){
    if(v==="auth-hata"||v==="auth-eposta-yok"){toast(v==="auth-hata"?"Giriş tamamlanamadı, tekrar deneyin":"Hesabınızda doğrulanmış e-posta bulunamadı");const dest=LS.get("afterAuth","ana");LS.set("afterAuth","");setView(ALL.includes(dest)?dest:"ana");return}
    if(v.startsWith("app/")){setAppSlug(decodeURIComponent(v.slice(4)));setViewS("detay");setMode("musteri");return}
    if(ROUTE_REDIRECTS[v]){setView(ROUTE_REDIRECTS[v],{replace:true,skipHistory:true});return}
-   if(!v||ALL.includes(v)){setViewS(v||"ana");if(ADMIN.includes(v))setMode("admin");if(!v||CUST.includes(v))setMode("musteri")}};
+   if(!v||ALL.includes(v)){dispatchEvent(new CustomEvent("gm:voice-retain"));setViewS(v||"ana");if(ADMIN.includes(v))setMode("admin");if(!v||CUST.includes(v))setMode("musteri")}};
   h();window.addEventListener("hashchange",h);window.addEventListener("popstate",h);return()=>{window.removeEventListener("hashchange",h);window.removeEventListener("popstate",h)}},[apiOn]);
  const isNew=LS.get("seenVer","")!==VERSION&&view!=="guncel";
  const [results,setResults]=useState([]);const [cur,setCur]=useState(null);const [radarTab,setRadarTab]=useState("genel");
@@ -3104,6 +3110,7 @@ function App(){
    if(v!=="chat"&&!canLeaveStudio(v))return;
    setStOpen(null);setCrOpen(false);
    e.detail.accepted=true;
+   dispatchEvent(new CustomEvent("gm:voice-retain"));
    foreground("page");
    setCur(null);setDeck(null);setConnectorDialog(null);
    if(v==="chat"){chooseWorkspaceMode("chat",!!e.detail?.full);return}
@@ -3456,9 +3463,10 @@ function App(){
  const MORE_NAV=[["pro","Gitmapp Pro · $199"],["kod-ajani","Kod Ajanı"],["qr-asistan","QR Asistan"],["posta","Posta"],["gunluk","Günlük Brifing"],["ajanlar","Ajanlar"],["baglantilar","Bağlantılar"],["beceriler","Beceriler"],["temalar","Temalar"],...(isAdm?[["modeller","Dil Modelleri"]]:[]),["raporlar","Çıktılar"],["indir","Uygulamayı İndir"],["katalog","Son koleksiyon"],...(auth.user?.fieldRep?[]:[["saha","Saha Stüdyosu (iPad)"]]),["ekosistem","Kurumsal Ekosistem"],["sablonlar","Şablonlar"],["araclar","Araçlar ve beceriler"],["guncel","Güncellemeler"],["otomasyon","Git8"],["eylem","Eylem merkezi"],["kreator","Kreatör Stüdyosu"],["core","Core Agent · Siteler"],["akademi","Akademi"],["muhendis","Oracle ve SAP"],["oyunlar","Oyunlar"]];
  const activeMore=MORE_NAV.find(([key])=>view===key);
  const NAVA=["Genel",["yonetim","Yönetim merkezi"],["yonetim-komuta","Komuta & Sunucular"],["saha-merkez","Saha Merkez Komuta"],["filo","Ajan filosu"],["portfoy","Müşteri portföyü"],["ux","Kullanım ve UX"],"Üretim",["yonetim-projeler","Projeler"],["siparisler","Siparişler",overview.data?.stats.pending],["uretim-ajani","Üretim ajanı"],["kod-ajani","Kod Ajanı"],["yetenek","Yetenek Atölyesi"],["beceri-avcisi","Beceri Avcısı"],"Bağlantılar ve maliyet",["yapay-zeka","Yapay zekâ sağlayıcıları"],["github-ayar","GitHub bağlantısı"],["google-ayar","Google & Workspace"],["eposta","E-posta gönderimi"],["maliyetler","API maliyetleri"],"İş geliştirme",["radar","Talep Radarı"],["musteri-avi","Müşteri Avı"],["kesfet","GitHub Radar"],"Hesap",["kullanicilar","Kullanıcılar"],["odemeler","Kredi ve ödemeler",billingPending],["ayar","Ayarlar"],["guncel","Güncellemeler",isNew?"YENİ":0]];
- const navGo=(k,extra)=>{foreground("page");setConnectorDialog(k==="baglantilar"&&extra?.provider?{id:extra.provider}:null);if(cp&&!["$asistan","$ara"].includes(k))setCp(false);if(k==="katalog")k=LS.get("katLast","magaza");if(ROUTE_REDIRECTS[k])k=ROUTE_REDIRECTS[k];if(k==="yonetim-projeler")setProjectStatus("");setMore(false);setWsMenu(false);if(k==="$yeni"){newWork();return}if(k==="$plan"){setNs({mode:"planli"});return}if(k==="$ortam"){setNs({kind:"depo"});return}if(k==="$ara"){setCmdk(true);return}if(k==="$beceri"){setSkills("sector");return}if(k==="$asistan"){if(extra?.prompt)setSkillAssistantDraft(String(extra.prompt).slice(0,5000));chooseWorkspaceMode("chat");return}if(k==="studio"&&extra?.skillRequest){LS.set("workMode","code");setWorkMode("code");return startTemplate(extra)}if(k==="studio"&&!extra?.prompt){chooseWorkspaceMode("code");return}if(k==="studio"&&extra&&extra.prompt)return startTemplate({prompt:extra.prompt});if(k.startsWith("app/")){const storeOrigin=view==="magaza"?location.hash:history.state?.storeOrigin;setAppSlug(k.slice(4).split("?")[0]);setViewS("detay");history.pushState({storeOrigin,storeSteps:storeOrigin?(view==="magaza"?1:(history.state?.storeSteps||0)+1):0},"","#"+k);window.scrollTo(0,0);return}if(k==="oyunlar")return goStore({cat:"oyun"});if(k==="magaza")return goStore({});setView(k)};
+ const navGo=(k,extra)=>{dispatchEvent(new CustomEvent("gm:voice-retain"));foreground("page");setConnectorDialog(k==="baglantilar"&&extra?.provider?{id:extra.provider}:null);if(cp&&!["$asistan","$ara"].includes(k))setCp(false);if(k==="katalog")k=LS.get("katLast","magaza");if(ROUTE_REDIRECTS[k])k=ROUTE_REDIRECTS[k];if(k==="yonetim-projeler")setProjectStatus("");setMore(false);setWsMenu(false);if(k==="$yeni"){newWork();return}if(k==="$plan"){setNs({mode:"planli"});return}if(k==="$ortam"){setNs({kind:"depo"});return}if(k==="$ara"){setCmdk(true);return}if(k==="$beceri"){setSkills("sector");return}if(k==="$asistan"){if(extra?.prompt)setSkillAssistantDraft(String(extra.prompt).slice(0,5000));chooseWorkspaceMode("chat");return}if(k==="studio"&&extra?.skillRequest){LS.set("workMode","code");setWorkMode("code");return startTemplate(extra)}if(k==="studio"&&!extra?.prompt){chooseWorkspaceMode("code");return}if(k==="studio"&&extra&&extra.prompt)return startTemplate({prompt:extra.prompt});if(k.startsWith("app/")){const storeOrigin=view==="magaza"?location.hash:history.state?.storeOrigin;setAppSlug(k.slice(4).split("?")[0]);setViewS("detay");history.pushState({storeOrigin,storeSteps:storeOrigin?(view==="magaza"?1:(history.state?.storeSteps||0)+1):0},"","#"+k);window.scrollTo(0,0);return}if(k==="oyunlar")return goStore({cat:"oyun"});if(k==="magaza")return goStore({});setView(k)};
  function chooseWorkspaceMode(next,launchFullChat=false){
   if(!["chat","code","design","assistant"].includes(next)||!workspaceReady)return;
+  dispatchEvent(new CustomEvent("gm:voice-retain"));
   foreground("page");
   setMore(false);setSMenu(false);
   if(next==="assistant"){
@@ -4093,7 +4101,7 @@ ${(mobile||compact||!!navQuery.trim())&&html`<button class="thread-create" type=
  const chatMode=(chatVoiceState?.active||liveAssistant?.ready)?"voice":(liveAssistant?.auroraState==="verifying"||window.__gmStudio?.verifying)?"verify":(activeWorkspaceMode==="plan"||liveAssistant?.auroraState==="planning"||window.__gmStudio?.phase==="plan")?"plan":activeWorkspaceMode==="turbo"?"turbo":(otiActive||window.__gmStudio?.calisiyor)?"build":view==="studio"?"build":"chat";
  const showLuminousField=cp||view==="ana"||view==="studio"||otiActive;
  return html`<div class=${"app work-shell"+(referenceHome?" home-reference-shell":"")+(mode==="admin"?" management-shell":"")+(view==="studio"?" studio-shell":"")+(compact?" nav-compact":"")+(leftOverlay&&!compact?" gm-left-overlay":"")+(cp&&workspaceReady?" cp-on":"")+(cp&&workspaceReady?" chat-workspace":"")+(IS_DEV_ENV?" env-test":"")} data-screen=${cp?"chat":view} data-workspace-mode=${activeWorkspaceMode} data-workspace-state=${workspaceLight} data-oti-active=${otiActive?"true":"false"} data-oti-mood=${otiMood} data-chat-mode=${chatMode} data-look=${otiLook==="Sistem"?"Dinamik":otiLook} data-ui-layout=${gs.uiLayout||"sidebar"} data-gitmapp-sahne=${sahneState.sahne} data-shell-bg=${sahneState.shellBg}>
-  ${mode!=="admin"&&workspaceReady&&html`<${OtiDock} sessions=${sessions} openSession=${openSession} signedIn=${!!auth.user} liveReady=${!!liveAssistant?.ready} onCall=${()=>{window.GitmappDotAudio?.unlock?.();openDot("call",null,{toggle:!liveAssistant?.ready});setTimeout(()=>dispatchEvent(new CustomEvent("gm:live-action",{detail:{action:"minimize-panel"}})),900)}} hidden=${!!(liveAssistant?.ready&&liveAssistant?.expanded)}/>`}
+  ${mode!=="admin"&&workspaceReady&&html`<${OtiDock} sessions=${sessions} openSession=${openSession} signedIn=${!!auth.user} liveReady=${!!liveAssistant?.ready} onCall=${()=>{window.GitmappDotAudio?.unlock?.();openDot("call",null,{inlineCall:true,autoVoice:true})}}/>`}
   <${OtiNightVeil} active=${showLuminousField} ambient=${showLuminousField} otiLive=${otiActive} mood=${otiMood} scope="shell" enabled=${gs.otiNightVeil!==false}/>
   <div class=${"ambient"+(view==="studio"?" calm":"")} aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   ${compact&&html`<div class="desktop-nav-rail noprint" aria-label="Hızlı gezinme çubuğu"><button type="button" class="cc-tg gm-rail-brand" aria-label="Sol menüyü aç" title="Sol menüyü aç" onClick=${()=>toggleSidebar(false)}>${workspaceMark(true)}</button>${sidebarToggle}<span class="ag-rail-sep" aria-hidden="true"></span>
@@ -4238,7 +4246,7 @@ ${(mobile||compact||!!navQuery.trim())&&html`<button class="thread-create" type=
    <div class="gm-wb-right">
     ${adminBar&&html`<${SevenTheme} appearance=${appearance}/>`}
     <div id="dot-controls" class="gm-live-assistant-bar" role="group" aria-label="Oti">
-     <button type="button" class=${"gm-live-trigger gm-dot-trigger"+(liveAssistant.ringing?" is-ringing":liveAssistant.ready?" is-live":"")} data-role=${mode==="admin"&&isAdm?"admin":"user"} aria-pressed=${!!(liveAssistant.ready||liveAssistant.ringing)} aria-label=${liveAssistant.ringing?"Oti aranıyor · iptal et":liveAssistant.ready?"Oti bağlı · görüşmeyi bitir":"Oti’yi aç"+(otiRunning?" · "+otiRunning+" çalışma sürüyor":"")} title=${liveAssistant.ringing?"Oti aranıyor · iptal et":liveAssistant.ready?"Oti bağlı · bitir (Alt+D)":"Oti · yan sohbet (Alt+O) · sesli arama (Alt+D)"} onClick=${()=>{if(!liveAssistant.ready&&!liveAssistant.ringing&&window.GitmappOtiDock&&mode!=="admin"){if(!workspaceReady){window.__gmPendingOtiDock=!window.__gmPendingOtiDock;return}dispatchEvent(new CustomEvent("gm:oti-dock",{detail:{}}));return}window.GitmappDotAudio?.unlock?.();openDot("call",null,{toggle:true})}}>${otiRunning>0&&!liveAssistant.ready&&html`<b class="gm-oti-run-badge" aria-hidden="true">${otiRunning}</b>`}
+     <button type="button" class=${"gm-live-trigger gm-dot-trigger"+(liveAssistant.ringing?" is-ringing":liveAssistant.ready?" is-live":"")} data-role=${mode==="admin"&&isAdm?"admin":"user"} aria-pressed=${!!(liveAssistant.ready||liveAssistant.ringing)} aria-label=${liveAssistant.ringing?"Oti aranıyor · pencereyi aç":liveAssistant.ready?"Oti bağlı · pencereyi aç veya küçült":"Oti’yi aç"+(otiRunning?" · "+otiRunning+" çalışma sürüyor":"")} title=${liveAssistant.ringing?"Oti aranıyor · pencereyi aç":liveAssistant.ready?"Oti bağlı · pencereyi aç veya küçült (Alt+O)":"Oti · yan sohbet (Alt+O) · sesli arama (Alt+D)"} onClick=${()=>{if(window.GitmappOtiDock&&mode!=="admin"){if(!workspaceReady){window.__gmPendingOtiDock=!window.__gmPendingOtiDock;return}dispatchEvent(new CustomEvent("gm:oti-dock",{detail:{}}));return}window.GitmappDotAudio?.unlock?.();openDot("call",null,{toggle:true})}}>${otiRunning>0&&!liveAssistant.ready&&html`<b class="gm-oti-run-badge" aria-hidden="true">${otiRunning}</b>`}
       <${DotAuroraOrb} state=${liveAssistant.ringing?"connecting":liveAssistant.auroraState||"idle"} level=${liveAssistant.level||0} size=${28} compact=${true}/>
       <span class="gm-live-label sr-only">Oti</span>
      </button>
@@ -4419,7 +4427,7 @@ ${(mobile||compact||!!navQuery.trim())&&html`<button class="thread-create" type=
    ${view==="baglantilar"&&html`<${ConnectorsPage} returnToStudio=${(()=>{const tab=workspaceReadTab(sessAcct);return tab?.scope&&tab.studioConnections===tab.scope?()=>{workspaceWriteTab(sessAcct,{studioConnections:null});setView("studio")}:null})()} key=${auth.user?.id||"guest"} driveConfig=${health?.drivePicker} initialProvider=${connectorDialog?.id} providerRequest=${connectorDialog} auth=${auth} toast=${toast} go=${navGo} openAuth=${openAuth} onEvent=${(name,meta)=>track("navigation_menu",{query:"connectors:"+name,meta})} onPrompt=${text=>connectorWork(null,text,true)} onUseProvider=${(id,prompt,capability)=>connectorWork(id,prompt,false,capability)}/><details class="gm-adapters-section"><summary>Özel API ve MCP bağdaştırıcıları</summary><${AdapterLibrary} embedded=${true} go=${navGo} auth=${auth} openSession=${id=>{navGo("studio");history.replaceState(null,"","#studio?panel=oturum&baglanti="+encodeURIComponent(id))}}/></details>`}
    ${view==="kreator"&&html`<${KreatorPage} key=${sessAcct} active=${!cp&&(!liveAssistant.open||liveAssistant.minimized)} models=${models} modelPreference=${modelPreference} auth=${auth} toast=${toast} openAuth=${openAuth} go=${navGo}/>`}
    ${view==="eylem"&&html`<${ActionCenter} auth=${auth} go=${navGo} toast=${toast}/>`}
-   ${apiOn&&auth.user&&(view==="otomasyon"||view==="magaza"||view==="sablonlar")&&html`<${DailyIdeaShelf} key=${auth.user.id+"|"+view} account=${auth.user.id} manage=${view==="otomasyon"} onStudio=${openCatalogExample}/>`}
+   ${apiOn&&auth.user&&view==="otomasyon"&&html`<${DailyIdeaShelf} key=${auth.user.id+"|"+view} account=${auth.user.id} manage=${true} onStudio=${openCatalogExample}/>`}
    ${view==="otomasyon"&&html`<${Automations} key=${auth.user?.id||"guest"} auth=${auth} apiOn=${apiOn} healthError=${healthError} retry=${retry} openAuth=${openAuth} go=${navGo} toast=${toast}/>`}
    ${view==="akademi"&&html`<${Akademi} go=${navGo} toast=${toast}/>`}
    ${view==="ux"&&html`<${AdminUx}/>`}

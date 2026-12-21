@@ -18,7 +18,7 @@ html[data-theme="light"]{
 }
 
 /* --- Küre (kapalı hâl) --- */
-.od-fab{position:fixed;z-index:70;right:18px;bottom:calc(18px + var(--safe-b,0px));width:56px;height:56px;border-radius:50%;
+.od-fab{position:fixed;z-index:92;right:18px;bottom:calc(18px + var(--safe-b,0px));width:56px;height:56px;border-radius:50%;
   border:0;padding:0;background:transparent;cursor:pointer;display:grid;place-items:center;
   transition:transform .35s var(--od-ease),filter .3s;filter:drop-shadow(0 10px 24px rgba(176,75,255,.35))}
 .od-fab.is-left{right:auto;left:18px}
@@ -39,17 +39,27 @@ html[data-theme="light"]{
 .od-orb.is-live{box-shadow:0 0 14px rgba(56,211,159,.55),inset 0 1px 1px rgba(255,255,255,.6)}
 @keyframes od-spin{to{transform:rotate(360deg)}}
 
+/* --- Genişletilmiş arka plan karartması --- */
+.od-backdrop{position:fixed;inset:0;z-index:94;background:rgba(10,6,14,.42);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:od-fade .22s ease both}
+@keyframes od-fade{from{opacity:0}to{opacity:1}}
+
 /* --- Panel --- */
-.od-panel{position:fixed;z-index:71;display:flex;flex-direction:column;max-height:calc(var(--app-h,100vh) - 96px);height:min(640px,calc(var(--app-h,100vh) - 96px));
+.od-panel{position:fixed;z-index:95;display:flex;flex-direction:column;max-height:calc(var(--app-h,100dvh) - 96px);height:min(640px,calc(var(--app-h,100dvh) - 96px));
   background:var(--od-bg);color:var(--od-text);border-radius:var(--od-radius);
   -webkit-backdrop-filter:blur(28px) saturate(150%);backdrop-filter:blur(28px) saturate(150%);
   box-shadow:0 30px 80px rgba(10,0,18,.55),0 0 0 1px var(--od-line);
-  transition:left .45s var(--od-ease),right .45s var(--od-ease),top .45s var(--od-ease),width .2s var(--od-ease);
-  animation:od-in .42s var(--od-ease) both;font:14px/1.5 system-ui,-apple-system,"SF Pro Text",sans-serif}
+  transition:left .36s var(--od-ease),right .36s var(--od-ease),top .36s var(--od-ease),width .24s var(--od-ease),height .24s var(--od-ease);
+  animation:od-in .36s var(--od-ease) both;font:14px/1.5 system-ui,-apple-system,"SF Pro Text",sans-serif}
 @keyframes od-in{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
 .od-panel.is-dragging{box-shadow:0 40px 90px rgba(10,0,18,.65),0 0 28px rgba(255,79,139,.25);cursor:grabbing;user-select:none}
-.od-panel.is-sheet{left:0;right:0;bottom:0;top:auto;width:auto;height:min(78vh,calc(var(--app-h,100vh) - 64px));
+.od-panel.is-expanded{left:0!important;right:0!important;top:0!important;bottom:0!important;margin:auto;transform:none;
+  width:min(860px,calc(100vw - 32px))!important;height:min(84dvh,calc(var(--app-h,100dvh) - 64px));max-height:calc(var(--app-h,100dvh) - 48px);
+  border-radius:24px;animation:none;transition:none}
+.od-panel.is-expanded .od-head{cursor:default}
+.od-panel.is-sheet{left:0;right:0;bottom:0;top:auto;width:auto;height:min(78dvh,calc(var(--app-h,100dvh) - 64px));
   border-radius:24px 24px 0 0;padding-bottom:var(--safe-b,0px);animation-name:od-up}
+.od-panel.is-sheet.is-expanded{left:0!important;right:0!important;top:auto!important;bottom:0!important;margin:0;transform:none;
+  width:auto!important;height:calc(var(--app-h,100dvh) - 24px);max-height:calc(var(--app-h,100dvh) - 16px);border-radius:20px 20px 0 0;transition:none}
 @keyframes od-up{from{transform:translateY(40%);opacity:0}to{transform:none;opacity:1}}
 
 .od-resize{position:absolute;top:18px;bottom:18px;width:10px;cursor:ew-resize;border-radius:5px}
@@ -89,10 +99,15 @@ html[data-theme="light"]{
 .od-sugg{display:flex;flex-wrap:wrap;gap:6px}
 .od-sugg button{border:0;border-radius:999px;padding:8px 12px;min-height:36px;background:var(--od-surface-2);color:var(--od-text);font:inherit;font-size:13px;cursor:pointer;transition:background .2s,transform .2s}
 .od-sugg button:hover{background:rgba(255,79,139,.18);transform:translateY(-1px)}
-.od-msg{max-width:88%;padding:9px 13px;border-radius:18px;white-space:pre-wrap;word-wrap:break-word;animation:od-msg .3s var(--od-ease) both}
-@keyframes od-msg{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.od-msg.is-user{align-self:flex-end;background:linear-gradient(135deg,var(--od-accent),var(--od-accent-2));color:#fff;border-bottom-right-radius:6px}
+.od-msg{max-width:88%;padding:9px 13px;border-radius:18px;word-wrap:break-word;animation:od-msg .3s var(--od-ease) both}
+.od-msg.is-user{align-self:flex-end;white-space:pre-wrap;background:linear-gradient(135deg,var(--od-accent),var(--od-accent-2));color:#fff;border-bottom-right-radius:6px}
 .od-msg.is-assistant{align-self:flex-start;background:var(--od-surface-2);border-bottom-left-radius:6px}
+.od-msg strong{font-weight:650}
+.od-msg code{padding:1px 5px;border-radius:6px;background:var(--od-surface);font-size:.9em}
+.od-msg-p{margin:0}
+.od-msg-p+.od-msg-p{margin-top:6px}
+.od-msg-list{margin:6px 0 2px;padding-left:18px;display:flex;flex-direction:column;gap:3px}
+@keyframes od-msg{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .od-msg.is-err{color:#ffd0d0}
 .od-msg.is-typing{display:flex;gap:4px;padding:12px 14px}
 .od-msg.is-typing i{width:6px;height:6px;border-radius:50%;background:var(--od-muted);animation:od-typing 1.2s infinite}
@@ -119,9 +134,9 @@ html[data-theme="light"]{
 .od-send:not(:disabled):hover{transform:scale(1.05)}
 
 @media (prefers-reduced-motion:reduce){
-  .od-panel,.od-fab,.od-msg,.od-route,.od-orb i,.od-dot.is-run,.od-msg.is-typing i{animation:none!important;transition:none!important}
+  .od-panel,.od-backdrop,.od-fab,.od-msg,.od-route,.od-orb i,.od-dot.is-run,.od-msg.is-typing i{animation:none!important;transition:none!important}
 }
-@media print{.od-panel,.od-fab{display:none!important}}
+@media print{.od-panel,.od-backdrop,.od-fab{display:none!important}}
 
 /* --- Oti penceresinde canlı sesli görüşme --- */
 .od-voice{display:flex;align-items:center;gap:6px;margin:0 10px 8px;padding:8px 8px 8px 12px;border-radius:16px;

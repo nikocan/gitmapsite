@@ -200,33 +200,48 @@
       const ver = propVer || version;
       const reducedMotion = useReducedMotion();
       const videoRef = useRef(null);
-      const [playing, setPlaying] = useState(!reducedMotion);
+      const userPausedRef = useRef(false);
+      const [inView, setInView] = useState(typeof IntersectionObserver !== "function");
+      const [playing, setPlaying] = useState(false);
       const [muted, setMuted] = useState(true);
 
       useEffect(() => {
         const v = videoRef.current;
+        if (!v || typeof IntersectionObserver !== "function") return;
+        const obs = new IntersectionObserver(
+          (entries) => { setInView(entries.some((e) => e.isIntersecting)); },
+          { threshold: 0.15 }
+        );
+        obs.observe(v);
+        return () => obs.disconnect();
+      }, []);
+
+      useEffect(() => {
+        const v = videoRef.current;
         if (!v) return;
-        if (reducedMotion) {
+        if (reducedMotion || !inView) {
           v.removeAttribute("autoplay");
           v.pause();
           setPlaying(false);
-        } else {
+        } else if (!userPausedRef.current) {
           v.muted = true;
           const p = v.play();
           if (p && typeof p.then === "function") {
             p.then(() => setPlaying(true)).catch(() => setPlaying(false));
           }
         }
-      }, [reducedMotion]);
+      }, [reducedMotion, inView]);
 
       const togglePlay = () => {
         const v = videoRef.current;
         if (!v) return;
         if (v.paused) {
+          userPausedRef.current = false;
           const p = v.play();
           if (p && typeof p.then === "function") p.then(() => setPlaying(true)).catch(() => {});
           else setPlaying(true);
         } else {
+          userPausedRef.current = true;
           v.pause();
           setPlaying(false);
         }
@@ -248,11 +263,11 @@
             width="1280"
             height="720"
             poster=${PROMO_POSTER}
-            preload="metadata"
+            preload=${inView ? "metadata" : "none"}
             loop
             muted=${muted}
             playsInline
-            autoPlay=${!reducedMotion}
+            autoPlay=${!reducedMotion && inView}
             aria-label="Gitmapp tanıtım videosu"
           >
             <source src=${PROMO_VIDEO} type="video/mp4"/>
