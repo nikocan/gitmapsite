@@ -354,7 +354,7 @@ test("v9.50.0 Headless Chrome chrome budget: iPad 1180x820 & Desktop 1440x900", 
     await wait(220);
 
     // 4. Open Oti in Tasarım mode on iPad (1180x820)
-    await js("document.querySelector('.gm-live-trigger')?.click()");
+    await js("window.dispatchEvent(new CustomEvent('gm:dot-open', { detail: { panel: 'chat', layout: 'studio3' } }))");
     await until("document.querySelector('#oti-design-pane')");
     await wait(280);
 

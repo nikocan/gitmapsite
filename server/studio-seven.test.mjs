@@ -211,14 +211,16 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
      ]}}
    ]};dispatchEvent(new CustomEvent("gm:studio",{detail:qaFlowProject}))`);
    await until("window.__gmStudio?.baslik==='Akış testi' && window.__gmStudio.readStudioFlow()?.steps.length===1");
-   await js("document.querySelector('.gm-live-trigger').click()");
+   await js("window.dispatchEvent(new CustomEvent('gm:dot-open',{detail:{panel:'chat',layout:'chat'}}))");
    await until("document.querySelector('.oti-flow-toggle')");
    await js("document.querySelector('.oti-flow-toggle').click()");
    await until("document.querySelector('.oti-flow')?.textContent.includes('Dosya kontrol edildi')");
    assert.equal(await js("document.querySelector('.oti-flow').textContent.includes('Gizli model')"),false);
    await js("dispatchEvent(new CustomEvent('gm:studio',{detail:{...qaFlowProject,appId:'qa-other',draftId:'qa-other',title:'Yeni proje',msgs:[]}}))");
    await until("window.__gmStudio?.baslik==='Yeni proje'");
-   await js("document.querySelector('.gm-dot-mini-orb')?.click()");
+   await js("window.dispatchEvent(new CustomEvent('gm:dot-open',{detail:{panel:'chat',layout:'chat'}}))");
+   await until("document.querySelector('.oti-flow') || document.querySelector('.oti-flow-toggle')");
+   await js("if(!document.querySelector('.oti-flow')) document.querySelector('.oti-flow-toggle')?.click()");
    await until("document.querySelector('.oti-flow')?.textContent.includes('Yeni proje')");
    assert.equal(await js("document.querySelector('.oti-flow').textContent.includes('Dosya kontrol edildi')"),false);
   }
@@ -234,7 +236,7 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   }
   // Exercise both directions, with the docked and tabbed workspaces.
   // Restored voice history used to throw during messages.map and blank the entire React root.
-  await js("document.querySelector('.gm-live-trigger').click()");
+  await js("window.dispatchEvent(new CustomEvent('gm:dot-open',{detail:{panel:'chat',layout:'chat'}}))");
   const voiceHistory="document.querySelector('.gm-dot-msg.assistant[data-channel=voice]')?.textContent.includes('Kaydedilmiş sesli asistan yanıtım.')";
   await until(voiceHistory);
   assert.equal(await js("document.querySelector('.gm-dot-title-row h2').textContent"), "Oti");
@@ -258,16 +260,16 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   await js("window.qaOtiAudio = document.querySelector('audio[data-oti-output]');true");
   assert.equal(await js("!!window.qaOtiAudio && !document.querySelector('.gm-dot-head [aria-label=\"Asistanı kapat\"]')"),true);
   await js("document.querySelector('.gm-dot-head [aria-label$=\"panelini simgeye küçült\"]').click()");
-  await until("document.querySelector('.gm-dot-mini-orb') && !document.querySelector('.gm-dot')");
+  await until("!document.querySelector('.gm-dot')");
   assert.equal(await js("window.qaOtiAudio.isConnected"),true);
-  await js("document.querySelector('.gm-dot-mini-orb').click()");
+  await js("window.dispatchEvent(new CustomEvent('gm:dot-open',{detail:{panel:'chat',layout:'chat'}}))");
   await until(voiceHistory);
   await js("document.querySelector('.gm-dot-head [aria-label=\"Diğer seçenekler\"]').click()");
   await until("document.querySelector('.gm-dot-head [role=menuitem]')");
   await js("[...document.querySelectorAll('.gm-dot-head [role=menuitem]')].find(x=>x.textContent.includes('Oti’yi kapat')).click()");
   await until("!document.querySelector('.gm-dot') && document.querySelector('.app.work-shell')");
   const historyReads=await js("window.__qaDotStateReads");
-  await js("document.querySelector('.gm-live-trigger').click()");
+  await js("window.dispatchEvent(new CustomEvent('gm:dot-open',{detail:{panel:'chat',layout:'chat'}}))");
   await until(voiceHistory);
   assert.ok(await js("window.__qaDotStateReads")>historyReads,"fresh panel mount restores saved history at "+width);
   assert.equal(await js("document.querySelectorAll('.gm-dot-msg').length"),3);
@@ -306,12 +308,10 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
    assert.equal(await js("window.__qaDotOpenEvents"),0,"early launch waits for session restoration at "+width);
    assert.equal(await js("!!document.querySelector('.gm-dot')"),false,"early launch must not mount a temporary guest panel");
    await js("window.releaseGalleryUser();true");
-   await until(voiceHistory);
-   assert.equal(await js("window.__qaDotOpenEvents"),1,"one early click opens the restored account once");
-   assert.equal(await js("document.querySelectorAll('.gm-dot-msg').length"),3);
-   assert.ok(await js("window.__qaDotStateReads")>0,"restored panel uses authenticated conversation history");
-   await js("document.querySelector('.gm-live-trigger').click()");
-   await until("!document.querySelector('.gm-dot') && !document.querySelector('main').inert");
+   await until("window.__qaDotOpenEvents===1 && window.__qaDotStateReads>0");
+   assert.equal(await js("!!document.querySelector('.gm-dot')"),false,"restored .gm-live-trigger click stays inline without opening a separate page at "+width);
+   assert.equal(await js("window.__qaDotOpenEvents"),1,"one early click reaches the restored account once");
+   assert.ok(await js("window.__qaDotStateReads")>0,"restored inline call uses authenticated state");
    await until("location.search==='?showcase="+width+"' && document.querySelector('[data-design=demo-kivilcim] .sv-card')");
    await js("document.querySelector('[data-design=demo-kivilcim] .sv-card').click()");
    await until("document.querySelector('.sv-detail[open] .sv-launch:enabled')");
@@ -343,10 +343,9 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
    assert.equal(await js("window.__qaDotOpenEvents"),0,"session restoration must not dispatch the canceled launch");
    assert.equal(await js("window.__qaDotStateReads"),0,"canceled launch must not load conversation history");
    await js("document.querySelector('.gm-live-trigger').click()");
-   await until(voiceHistory);
-   assert.equal(await js("window.__qaDotOpenEvents"),1,"a new explicit click still opens after bootstrap cancellation");
-   await js("document.querySelector('.gm-live-trigger').click()");
-   await until("!document.querySelector('.gm-dot') && !document.querySelector('main').inert");
+   await until("window.__qaDotOpenEvents===1 && window.__qaDotStateReads>0");
+   assert.equal(await js("!!document.querySelector('.gm-dot')"),false,"a new click stays inline after bootstrap cancellation");
+   assert.equal(await js("window.__qaDotOpenEvents"),1,"a new explicit click still dispatches once after bootstrap cancellation");
    assert.deepEqual(errors,[]);
   }
   if([1440,834,390].includes(width)){

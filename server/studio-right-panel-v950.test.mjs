@@ -96,7 +96,7 @@ test("v9.50.0 Studio header is single-row contextual without duplicate buttons, 
   assert.match(studioJs, /\$\{outputTab==="preview"&&html`/);
   assert.match(studioJs, /const WEB_VISUAL_MIME="application\/x-gm-web-visual";/);
   assert.match(studioJs, /async function acceptDroppedWebVisual\(/);
-  assert.match(studioJs, /"Oti 3’lü çalışma alanı"/);
+  assert.doesNotMatch(studioJs, /"Oti 3’lü çalışma alanı"/);
   assert.match(otiCss, /\.studio-pane > \.studio-workspace-bar\s*\{[^}]*flex-wrap:\s*nowrap\s*!important;[^}]*height:\s*48px\s*!important;/);
   assert.match(otiCss, /\.studio-resizer > span\s*\{[^}]*width:\s*5px\s*!important;[^}]*opacity:\s*0\.88\s*!important;/);
 });
