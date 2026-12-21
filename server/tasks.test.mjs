@@ -37,13 +37,15 @@ test("çalışan, biten, durdurulan ve yarıda kalan işler doğru bölümde; ba
   assert.equal(r2.count, 0); assert.equal(r2.done.find((x) => x.id === "a").state, "stopped");
 });
 
-test("Kod Ajanı çalıştırmaları yalnız yöneticiye; soru ve test bekleyen işler çalışıyor sayılır", () => {
+test("Kod Ajanı çalıştırmaları yöneticiye tümünü, kullanıcıya yalnız kendi işlerini gösterir", () => {
   const { db, list } = setup();
-  const ins = db.prepare("INSERT INTO agent_runs(id, task, status) VALUES(?,?,?)");
-  ins.run("r1", "Ödeme sayfasını düzelt", "waiting"); ins.run("r2", "README güncelle", "waiting_ci"); ins.run("r3", "Eski görev", "merged"); ins.run("r4", "İptal", "cancelled");
-  assert.equal(list({ id: "u1" }).count, 0);
+  const ins = db.prepare("INSERT INTO agent_runs(id, owner_id, task, status) VALUES(?,?,?,?)");
+  ins.run("r1", "admin", "Ödeme sayfasını düzelt", "waiting"); ins.run("r2", "admin", "README güncelle", "waiting_ci"); ins.run("r3", "admin", "Eski görev", "merged"); ins.run("r4", "admin", "İptal", "cancelled");
+  ins.run("r5", "u1", "Kullanıcı görevi", "running");
+  assert.deepEqual(list({ id: "u1" }).running.map((x) => x.id), ["r5"]);
+  assert.equal(list({ id: "u2" }).count, 0);
   const a = list({ id: "admin" });
-  assert.deepEqual(a.running.map((x) => x.id).sort(), ["r1", "r2"]);
+  assert.deepEqual(a.running.map((x) => x.id).sort(), ["r1", "r2", "r5"]);
   assert.equal(a.running.find((x) => x.id === "r1").detail, "Yanıtını bekliyor");
   assert.deepEqual(Object.fromEntries(a.done.map((x) => [x.id, x.state])), { r3: "done", r4: "stopped" });
   assert.ok(a.running.every((x) => x.type === "kod-ajani" && x.open.view === "kod-ajani"));

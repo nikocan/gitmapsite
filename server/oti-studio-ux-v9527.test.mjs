@@ -145,7 +145,7 @@ test("v9.52.7 static contracts: version, cache-busting, hidden model labels, 3D 
   ];
   for (const asset of modifiedAssets) {
     const escaped = asset.replace(/\./g, "\\.");
-    assert.match(indexHtml, new RegExp(escaped + "\\?v=9\\.58\\.1"), `Expected ?v=9.58.1 on ${asset}`);
+    assert.match(indexHtml, new RegExp(escaped + "\\?v=9\\.(?:58\\.[1-9]\\d*|59\\.\\d+|[6-9]\\d\\.\\d+)"), `Expected ?v>=9.58.1 on ${asset}`);
   }
 
   // multi-repo.js RepoRoutingPill visible body must not render raw ENGINE_LABEL / Gemini · Neon Orkestra
