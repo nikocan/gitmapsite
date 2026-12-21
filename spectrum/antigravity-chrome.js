@@ -69,6 +69,29 @@
     };
   }
 
+  function threadDupKey(item) {
+    const name = String(item?.name || item?.title || item?.prompt || "").toLocaleLowerCase("tr").replace(/[….]+$/g, "").replace(/\s+/g, " ").trim();
+    return name ? (item.projectId || item.projectName || "") + "|" + name : "";
+  }
+  /** Aynı projede aynı adı taşıyan oturumları birleştirir. Çalışan ve okunmamış olanlar her zaman ayrı görünür. */
+  function collapseDuplicateThreads(items) {
+    const out = [];
+    const primaryByKey = new Map();
+    for (const item of items || []) {
+      const k = threadDupKey(item);
+      const keepVisible = item.status === "running" || item.unread;
+      const primary = k ? primaryByKey.get(k) : null;
+      if (!primary || keepVisible) {
+        const row = { ...item, dupes: [] };
+        out.push(row);
+        if (k && !primary) primaryByKey.set(k, row);
+        continue;
+      }
+      primary.dupes.push(item);
+    }
+    return out;
+  }
+
   function organizeThreads(sessions, options = {}) {
     const list = Array.isArray(sessions) ? sessions.filter(Boolean) : [];
     const pinnedSet = new Set(Array.isArray(options.pinnedKeys) ? options.pinnedKeys : []);
@@ -169,6 +192,9 @@
         groups = [{ key: "all", label: "", items: sortedRest }];
       }
     }
+
+    // v9.63 — Aynı adlı yinelenen çalışmalar tek satırda toplanır (en önemli/yeni olan görünür, diğerleri "+N" altında)
+    if (options.collapseDuplicates !== false) groups = groups.map((g) => ({ ...g, items: collapseDuplicateThreads(g.items) }));
 
     return {
       pinned,

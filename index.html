@@ -365,6 +365,10 @@ const envPillLabel=(repo,apps)=>{const r=String(repo||"");if(!r)return "Gitmapp 
 const VERSION="9.63.0";
 const CHANGELOG=[
  {v:"9.63.0",date:"2026-12-21",items:[
+  "Oti'ye tek giriş: üst çubuktaki Oti küresi artık yan pencereyi açar (sesli aramayı doğrudan başlatmaz); süren çalışma sayısı kürenin üzerinde görünür. Üst küre görünürken ekranda ikinci bir küre çıkmaz.",
+  "Sesli görüşme Oti penceresinde: görüşme başlayınca büyük panel küçülür, Oti yan penceresinde canlı ses dalgası, durum (Dinliyorum, Konuşuyor…), süre, mikrofon, Oti sesi ve bitir düğmeleri görünür. Ekranda hiçbir model adı yazmaz.",
+  "Sol menüde aynı adlı yinelenen çalışmalar (örn. üç kez 'Kozmetik üretimi yapıyorum') tek satırda toplanır; '+2' ile diğerlerini açabilirsin. Süren ve okunmamış çalışmalar her zaman ayrı görünür. Oti penceresinde her proje tek satırdır.",
+  "Sol menüde tek 'Yeni çalışma' düğmesi: üstteki 'Yeni sohbet' artık 'Yeni çalışma'; alttaki büyük 'Sohbet' düğmesi masaüstünde tekrar etmesin diye kaldırıldı, dar menüde 'Yeni çalışma' olarak görünür.",
   "Sohbet ve Geliştir tek akışta birleşti: üstteki Sohbet/Geliştir sekmeleri kaldırıldı. Stüdyo'da yazdığın her şey aynı çalışma akışında ilerler; konuşmak istediğinde Oti kendi yan penceresinde açılır.",
   "Yeni Oti yan asistanı: sağda (ya da solda) açılan sade cam pencere. Başlığından sürükleyip ekranın istediğin kenarına bırakabilir, kenarından genişliğini ayarlayabilir, küreye küçültebilirsin (Alt+O ile aç/kapat, Esc ile küçült). Telefonda alttan açılan sayfa olur. Konumu ve sohbet geçmişi hatırlanır.",
   "Oti çalışmalarını bilir ve takip eder: açık, süren ve biten çalışmaları proje, dal ve durumla listeler; bir çalışma bitince ya da bir adımda durunca sana kendiliğinden haber verir. Satıra dokununca o çalışmaya geçersin.",
@@ -2713,6 +2717,7 @@ function App(){
  const projectsById=useMemo(()=>new Map((workspaceProjects||[]).map(p=>[p.id,p])),[workspaceProjects]);
  const [sideSort,setSideSort]=useState(()=>LS.get("gm:sbSort","recent")||"recent");
  const [sideShow,setSideShow]=useState(()=>LS.get("gm:sbShow","all")||"all");
+ const [sideDupOpen,setSideDupOpen]=useState({});
  const [sidePinned,setSidePinned]=useState(()=>Array.isArray(LS.get("gm:sbPinned",[]))?LS.get("gm:sbPinned",[]):[]);
  const [sideArchived,setSideArchived]=useState(()=>Array.isArray(LS.get("gm:sbArchived",[]))?LS.get("gm:sbArchived",[]):[]);
  const [sideAutoPin,setSideAutoPin]=useState(()=>!!LS.get("gm:sbAutoPin",false));
@@ -3870,6 +3875,11 @@ function App(){
   ?mergeSidebarProjects({workspaceProjects,organizedGroups:organized.groups,myApps})
   :organized.groups;
  const renderThreadRow=r=>{
+  const dupes=Array.isArray(r.dupes)?r.dupes:[];
+  if(dupes.length)return html`<${React.Fragment} key=${r.key}>${renderThreadRowOne(r,dupes)}${sideDupOpen[r.key]&&dupes.map(d=>html`<div key=${d.key} class="thread-dupe">${renderThreadRowOne(d,[])}</div>`)}</${React.Fragment}>`;
+  return renderThreadRowOne(r,[]);
+ };
+ const renderThreadRowOne=(r,dupes)=>{
   const st=sessSt(r),attention=st==="err"||st==="wait"||r.save==="failed"||r.save==="review";
   const label=st==="wait"?"Girdi gerekiyor":r.save==="review"?"İnceleme gerekiyor":r.save==="failed"?"Kaydedilemedi":"Hata";
   const name=sessName(r),isPinned=sidePinned.includes(r.key),isArchived=sideArchived.includes(r.key);
@@ -3884,7 +3894,7 @@ function App(){
     ${attention?html`<i role="img" class="thread-alert" title=${label} aria-label=${label}><${Icon} n="alert" s=${15}/></i>`:
      r.unread?html`<i role="img" class="thread-unread" aria-label="Okunmadı"></i>`:
      st==="done"&&html`<i role="img" class="thread-done" title="Tamamlandı" aria-label="Tamamlandı"><${Icon} n="check" s=${13}/></i>`}
-   </button>
+   </button>${dupes.length>0&&html`<button type="button" class="thread-dupe-toggle" aria-expanded=${!!sideDupOpen[r.key]} aria-label=${dupes.length+" aynı adlı çalışma daha · "+(sideDupOpen[r.key]?"gizle":"göster")} title=${sideDupOpen[r.key]?"Aynı adlı çalışmaları gizle":"Aynı adlı "+dupes.length+" çalışma daha"} onClick=${e=>{e.stopPropagation();setSideDupOpen(o=>({...o,[r.key]:!o[r.key]}))}}>+${dupes.length}</button>`}
    <div class="thread-row-acts">
     <button type="button" class="thread-row-act" aria-label="Projeye taşı" title="Projeye taşı" onClick=${e=>{e.stopPropagation();setMoveTarget(r)}}><${Icon} n="folder" s=${13}/></button>
     <button type="button" class=${"thread-row-act"+(isPinned?" is-pinned":"")} aria-label=${isPinned?"Sabitlemeyi kaldır":"Sabitle"} title=${isPinned?"Sabitlemeyi kaldır":"Sabitle"} onClick=${e=>{e.stopPropagation();togglePinKey(r.key)}}><${Icon} n="pin" s=${13}/></button>
@@ -3914,7 +3924,7 @@ function App(){
      ${navList(mobile)}
      ${mobile&&mobileExtras()}
     </div>`:!navQuery.trim()&&html`<div class="ag-side-top-acts">
-     <button type="button" class="ag-side-new-chat" onClick=${()=>{resetRail();setMore(false);void startUnifiedNewChat()}}><${Icon} n="edit" s=${15}/><span>Yeni sohbet</span></button>
+     <button type="button" class="ag-side-new-chat" onClick=${()=>{resetRail();setMore(false);void startUnifiedNewChat()}}><${Icon} n="edit" s=${15}/><span>Yeni çalışma</span></button>
      <${SidebarFilterMenu} groupBy=${sideGroup} sortBy=${sideSort} show=${sideShow} autoPin=${sideAutoPin} archivedCount=${organized.counts.archived} unreadCount=${organized.counts.unread} onGroupBy=${changeSideGroup} onSortBy=${changeSideSort} onShow=${changeSideShow} onToggleAutoPin=${toggleSideAutoPin} onMarkAllRead=${markAllThreadsRead}/>
     </div>
     <${AntigravitySidebarQuickNav} activeView=${view} runningCount=${organized.counts.running} isAdmin=${!!auth.user?.admin} onGo=${k=>{resetRail();setMore(false);navGo(k)}} onAutomations=${()=>{resetRail();setMore(false);navGo("otomasyon")}} onCustomizations=${()=>{resetRail();setMore(false);navGo("baglantilar")}} onRemoteControl=${()=>{resetRail();setMore(false);navGo("ajanlar")}}/>
@@ -3950,9 +3960,9 @@ function App(){
    </div>
   </div>`}
   <div class="thread-foot">
-   <button class="thread-create" type="button" aria-label="Yeni sohbet" onClick=${()=>{resetRail();startBlankChat()}}>
-    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H7Q3 4 3 8v9q0 4 4 4h9q4 0 4-4v-4M10 11l8-8a2.1 2.1 0 0 1 3 3l-8 8-4 1z"/></svg>Sohbet
-   </button>
+${(mobile||compact||!!navQuery.trim())&&html`<button class="thread-create" type="button" aria-label="Yeni çalışma" title="Yeni çalışma · konuşmak için Oti (Alt+O)" onClick=${()=>{resetRail();newWork()}}>
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H7Q3 4 3 8v9q0 4 4 4h9q4 0 4-4v-4M10 11l8-8a2.1 2.1 0 0 1 3 3l-8 8-4 1z"/></svg>Yeni çalışma
+   </button>`}
    <button class="thread-tools" type="button" aria-label="Çalışma alanı ve teknik durum" title="Çalışma alanı ve teknik durum" aria-pressed=${railTools} onClick=${()=>changeRail(railTools?"history":"tools")}><${Icon} n="briefcase" s=${21}/></button>
   </div>
   ${mobile&&html`<div class="gm-mob-drawer-account" aria-label="Hesap ve görünüm">
@@ -4084,7 +4094,7 @@ function App(){
  const chatMode=(chatVoiceState?.active||liveAssistant?.ready)?"voice":(liveAssistant?.auroraState==="verifying"||window.__gmStudio?.verifying)?"verify":(activeWorkspaceMode==="plan"||liveAssistant?.auroraState==="planning"||window.__gmStudio?.phase==="plan")?"plan":activeWorkspaceMode==="turbo"?"turbo":(otiActive||window.__gmStudio?.calisiyor)?"build":view==="studio"?"build":"chat";
  const showLuminousField=cp||view==="ana"||view==="studio"||otiActive;
  return html`<div class=${"app work-shell"+(referenceHome?" home-reference-shell":"")+(mode==="admin"?" management-shell":"")+(view==="studio"?" studio-shell":"")+(compact?" nav-compact":"")+(leftOverlay&&!compact?" gm-left-overlay":"")+(cp&&workspaceReady?" cp-on":"")+(cp&&workspaceReady?" chat-workspace":"")+(IS_DEV_ENV?" env-test":"")} data-screen=${cp?"chat":view} data-workspace-mode=${activeWorkspaceMode} data-workspace-state=${workspaceLight} data-oti-active=${otiActive?"true":"false"} data-oti-mood=${otiMood} data-chat-mode=${chatMode} data-look=${otiLook==="Sistem"?"Dinamik":otiLook} data-ui-layout=${gs.uiLayout||"sidebar"} data-gitmapp-sahne=${sahneState.sahne} data-shell-bg=${sahneState.shellBg}>
-  ${mode!=="admin"&&workspaceReady&&html`<${OtiDock} sessions=${sessions} openSession=${openSession} signedIn=${!!auth.user} liveReady=${!!liveAssistant?.ready} onCall=${()=>{window.GitmappDotAudio?.unlock?.();openDot("call",null,{toggle:!liveAssistant?.ready})}} hidden=${!!(liveAssistant?.ready&&liveAssistant?.expanded)}/>`}
+  ${mode!=="admin"&&workspaceReady&&html`<${OtiDock} sessions=${sessions} openSession=${openSession} signedIn=${!!auth.user} liveReady=${!!liveAssistant?.ready} onCall=${()=>{window.GitmappDotAudio?.unlock?.();openDot("call",null,{toggle:!liveAssistant?.ready});setTimeout(()=>dispatchEvent(new CustomEvent("gm:live-action",{detail:{action:"minimize-panel"}})),900)}} hidden=${!!(liveAssistant?.ready&&liveAssistant?.expanded)}/>`}
   <${OtiNightVeil} active=${showLuminousField} ambient=${showLuminousField} otiLive=${otiActive} mood=${otiMood} scope="shell" enabled=${gs.otiNightVeil!==false}/>
   <div class=${"ambient"+(view==="studio"?" calm":"")} aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   ${compact&&html`<div class="desktop-nav-rail noprint" aria-label="Hızlı gezinme çubuğu"><button type="button" class="cc-tg gm-rail-brand" aria-label="Sol menüyü aç" title="Sol menüyü aç" onClick=${()=>toggleSidebar(false)}>${workspaceMark(true)}</button>${sidebarToggle}<span class="ag-rail-sep" aria-hidden="true"></span>
@@ -4203,6 +4213,7 @@ function App(){
   <main class=${"main"+(view==="ana"?" is-home":"")+(auth.user&&(view==="kod-ajani"||view==="studio")?" has-dock":"")}>
   ${(()=>{const anyRightOpen=rightWebOpen||!!(view==="studio"&&!cp&&workspaceContext?.paneOpen);
    const adminBar=mode==="admin"&&isAdm;
+   const otiRunning=(sessions||[]).filter(x=>x&&x.status==="running").length;
    const barTabs=adminBar?[
     {id:"yonetim",label:"Yönetim",active:view==="yonetim",onClick:()=>{setTopMenuOpen(false);navGo("yonetim")}},
     {id:"yonetim-komuta",label:"Komuta",active:view==="yonetim-komuta",onClick:()=>{setTopMenuOpen(false);navGo("yonetim-komuta")}},
@@ -4228,7 +4239,7 @@ function App(){
    <div class="gm-wb-right">
     ${adminBar&&html`<${SevenTheme} appearance=${appearance}/>`}
     <div id="dot-controls" class="gm-live-assistant-bar" role="group" aria-label="Oti">
-     <button type="button" class=${"gm-live-trigger gm-dot-trigger"+(liveAssistant.ringing?" is-ringing":liveAssistant.ready?" is-live":"")} data-role=${mode==="admin"&&isAdm?"admin":"user"} aria-pressed=${!!(liveAssistant.ready||liveAssistant.ringing)} aria-label=${liveAssistant.ringing?"Oti aranıyor · iptal et":liveAssistant.ready?"Oti bağlı · görüşmeyi bitir":"Oti’yi sesli ara"} title=${liveAssistant.ringing?"Oti aranıyor · iptal et":liveAssistant.ready?"Oti bağlı · bitir (Alt+D)":"Oti’yi sesli ara (Alt+D)"} onClick=${()=>{window.GitmappDotAudio?.unlock?.();openDot("call",null,{toggle:true})}}>
+     <button type="button" class=${"gm-live-trigger gm-dot-trigger"+(liveAssistant.ringing?" is-ringing":liveAssistant.ready?" is-live":"")} data-role=${mode==="admin"&&isAdm?"admin":"user"} aria-pressed=${!!(liveAssistant.ready||liveAssistant.ringing)} aria-label=${liveAssistant.ringing?"Oti aranıyor · iptal et":liveAssistant.ready?"Oti bağlı · görüşmeyi bitir":"Oti’yi aç"+(otiRunning?" · "+otiRunning+" çalışma sürüyor":"")} title=${liveAssistant.ringing?"Oti aranıyor · iptal et":liveAssistant.ready?"Oti bağlı · bitir (Alt+D)":"Oti · yan sohbet (Alt+O) · sesli arama (Alt+D)"} onClick=${()=>{if(!liveAssistant.ready&&!liveAssistant.ringing&&window.GitmappOtiDock&&mode!=="admin"){dispatchEvent(new CustomEvent("gm:oti-dock",{detail:{}}));return}window.GitmappDotAudio?.unlock?.();openDot("call",null,{toggle:true})}}>${otiRunning>0&&!liveAssistant.ready&&html`<b class="gm-oti-run-badge" aria-hidden="true">${otiRunning}</b>`}
       <${DotAuroraOrb} state=${liveAssistant.ringing?"connecting":liveAssistant.auroraState||"idle"} level=${liveAssistant.level||0} size=${28} compact=${true}/>
       <span class="gm-live-label sr-only">Oti</span>
      </button>

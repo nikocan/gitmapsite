@@ -96,6 +96,7 @@
       const [input, setInput] = useState("");
       const [busy, setBusy] = useState(false);
       const [route, setRoute] = useState(null);
+      const [live, setLive] = useState(() => global.__gmDotLiveState || null);
       const [, bump] = useState(0);
       const prevStatus = useRef({});
       const listRef = useRef(null);
@@ -107,12 +108,18 @@
         const r = () => bump((n) => n + 1);
         const o = (e) => { const d = e.detail || {}; setOpen(d.open == null ? (v) => !v : !!d.open); if (d.prompt) setInput(String(d.prompt)); if (d.open !== false) requestAnimationFrame(() => inputRef.current?.focus()); };
         const k = (e) => { if (e.altKey && (e.key === "o" || e.key === "O")) { e.preventDefault(); setOpen((v) => !v); } };
+        const lv = (e) => setLive(e.detail || null);
+        const rs = () => bump((n) => n + 1);
+        addEventListener("gm:dot-live-state", lv); addEventListener("resize", rs);
         addEventListener("gm:studio", r); addEventListener("gm:studio-run", r); addEventListener("gm:oti-dock", o); addEventListener("keydown", k);
-        return () => { removeEventListener("gm:studio", r); removeEventListener("gm:studio-run", r); removeEventListener("gm:oti-dock", o); removeEventListener("keydown", k); };
+        return () => { removeEventListener("gm:dot-live-state", lv); removeEventListener("resize", rs); removeEventListener("gm:studio", r); removeEventListener("gm:studio-run", r); removeEventListener("gm:oti-dock", o); removeEventListener("keydown", k); };
       }, []);
 
       const work = useMemo(() => (sessions || []).filter((s) => s && s.key && (s.kind === "dev" || s.projectName || s.git))
-        .sort((a, b) => (b.status === "running") - (a.status === "running") || (b.at || 0) - (a.at || 0)).slice(0, 6), [sessions]);
+        .sort((a, b) => (b.status === "running") - (a.status === "running") || (b.at || 0) - (a.at || 0))
+        // Her proje tek satır: en önemli (süren, yoksa en yeni) oturum temsil eder
+        .filter((s, i, arr) => { const k = String(s.projectId || s.projectName || s.key); return arr.findIndex((x) => String(x.projectId || x.projectName || x.key) === k) === i; })
+        .slice(0, 6), [sessions]);
       const studio = global.__gmStudio || {};
       const activeRec = work.find((s) => s.key === studio.scope) || null;
       const active = activeRec || studio.scope ? {
@@ -215,12 +222,17 @@
         }
       }
 
+      const voiceOn = !!(live && (live.ready || live.ringing));
+      useEffect(() => { if (voiceOn) setOpen(true); }, [voiceOn]);
       if (hidden) return null;
       const phone = global.matchMedia?.("(max-width: 640px)").matches;
       const panelStyle = drag
         ? { left: drag.x + "px", top: drag.y + "px", width: width + "px", transition: "none" }
         : phone ? {} : { [side]: "12px", top: top + "px", width: width + "px" };
 
+      const topOrb = global.document?.querySelector?.(".gm-dot-trigger");
+      const topOrbVisible = !!(topOrb && topOrb.getClientRects().length && getComputedStyle(topOrb).visibility !== "hidden");
+      if (!open && topOrbVisible) return null;
       if (!open) {
         return html`<button type="button" class=${"od-fab is-" + side + (runningCount ? " is-busy" : "")} style=${phone ? {} : { top: Math.min(innerHeight - 80, top + 8) + "px", bottom: "auto" }}
           aria-label=${"Oti yan sohbeti aç" + (runningCount ? " · " + runningCount + " çalışma sürüyor" : "")} title="Oti · Alt+O" onClick=${() => { setOpen(true); requestAnimationFrame(() => inputRef.current?.focus()); }}>
@@ -233,16 +245,23 @@
         onKeyDown=${(e) => { if (e.key === "Escape") setOpen(false); }}>
         ${!phone && html`<div class="od-resize" role="separator" aria-orientation="vertical" aria-label="Oti genişliği" aria-valuenow=${width} aria-valuemin=${MIN_W} aria-valuemax=${MAX_W} tabindex="0" onPointerDown=${startResize} onKeyDown=${resizeKey}></div>`}
         <header class="od-head" onPointerDown=${phone ? undefined : startDrag} onPointerMove=${moveDrag} onPointerUp=${endDrag} onPointerCancel=${endDrag}>
-          <${OtiOrb} size=${28} state=${liveReady ? "live" : busy || runningCount ? "busy" : "idle"}/>
+          <${OtiOrb} size=${28} state=${voiceOn || liveReady ? "live" : busy || runningCount ? "busy" : "idle"}/>
           <div class="od-title">
             <b>Oti</b>
             <small>${active ? (active.title || "Çalışma") + (active.branch ? " · " + active.branch : "") : "Seninle konuşmaya ve çalışmaya hazır"}</small>
           </div>
-          <button type="button" class=${"od-ib od-call" + (liveReady ? " is-live" : "")} aria-label=${liveReady ? "Sesli görüşmeyi Oti penceresinde aç" : "Oti ile sesli konuş"} title="Sesli görüşme" onClick=${() => onCall?.()}><${Icon} n="mic" s=${16}/></button>
+          ${!voiceOn && html`<button type="button" class=${"od-ib od-call" + (liveReady ? " is-live" : "")} aria-label=${liveReady ? "Sesli görüşmeyi Oti penceresinde aç" : "Oti ile sesli konuş"} title="Sesli görüşme" onClick=${() => onCall?.()}><${Icon} n="mic" s=${16}/></button>`}
           <button type="button" class="od-ib" aria-label=${compact ? "Çalışmaları göster" : "Çalışmaları gizle"} aria-pressed=${compact} title=${compact ? "Çalışmaları göster" : "Sade görünüm"} onClick=${() => setCompact((v) => !v)}><${Icon} n="list" s=${16}/></button>
           <button type="button" class="od-ib" aria-label="Oti'yi küreye küçült" title="Küçült · Esc" onClick=${() => setOpen(false)}><${Icon} n="minus" s=${16}/></button>
         </header>
 
+        ${voiceOn && html`<section class=${"od-voice is-" + (live.auroraState || "idle")} role="status" aria-label="Sesli görüşme">
+          <span class="od-voice-wave" aria-hidden="true" style=${{ "--lv": Math.min(1, Math.max(0.08, Number(live.level) || 0)) }}><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="od-voice-copy"><b>${live.ringing ? "Bağlanıyor…" : live.muted ? "Mikrofon kapalı" : (live.phaseLabel || "Dinliyorum")}</b>${Number.isFinite(live.elapsed) && live.elapsed > 0 && html`<small>${String(Math.floor(live.elapsed / 60)).padStart(2, "0")}:${String(Math.floor(live.elapsed % 60)).padStart(2, "0")}</small>`}</span>
+          <button type="button" class=${"od-ib" + (live.muted ? " is-off" : "")} aria-pressed=${!!live.muted} aria-label=${live.muted ? "Mikrofonu aç" : "Mikrofonu kapat"} onClick=${() => dispatchEvent(new CustomEvent("gm:live-action", { detail: { action: "toggle-mute" } }))}><${Icon} n="mic" s=${16}/></button>
+          <button type="button" class=${"od-ib" + (live.speakerMuted ? " is-off" : "")} aria-pressed=${!!live.speakerMuted} aria-label=${live.speakerMuted ? "Oti sesini aç" : "Oti sesini kapat"} onClick=${() => dispatchEvent(new CustomEvent("gm:live-action", { detail: { action: "toggle-speaker" } }))}><${Icon} n=${live.speakerMuted ? "volumeX" : "volume"} s=${16}/></button>
+          <button type="button" class="od-ib od-end" aria-label="Görüşmeyi bitir" onClick=${() => dispatchEvent(new CustomEvent("gm:live-action", { detail: { action: "stop" } }))}><${Icon} n="x" s=${16}/></button>
+        </section>`}
         ${!compact && work.length > 0 && html`<section class="od-work" aria-label="Çalışmalar">
           ${work.slice(0, 4).map((s) => {
             const st = STATUS[s.status] || STATUS.idle;

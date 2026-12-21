@@ -28,6 +28,9 @@ const open = async (vp) => {
     localStorage.setItem("gms_tok", JSON.stringify(t)); localStorage.setItem("gms_seenVer", JSON.stringify("999"));
     if (!localStorage.getItem("gms_otiDock")) localStorage.setItem("gms_sessions:" + id, JSON.stringify([
       { key: "s-kozmetik", kind: "dev", projectName: "Kozmetik Üretim ERP", name: "Kozmetik üretimi", prompt: "kozmetik üretimi hammadde stok parti takibi", status: "running", git: { source: "gitmapp", name: "oti/kozmetik-uretim-erp-in5i" }, at: Date.now() - 60000, u: Date.now() },
+      { key: "s-koz-2", kind: "dev", projectName: "Kozmetik Üretim ERP", name: "Kozmetik üretimi yapıyorum", status: "done", at: Date.now() - 120000, u: Date.now() - 120000 },
+      { key: "s-koz-3", kind: "dev", projectName: "Kozmetik Üretim ERP", name: "Kozmetik üretimi yapıyorum", status: "done", at: Date.now() - 180000, u: Date.now() - 180000 },
+      { key: "s-koz-4", kind: "dev", projectName: "Kozmetik Üretim ERP", name: "Kozmetik üretimi yapıyorum", status: "done", at: Date.now() - 240000, u: Date.now() - 240000 },
       { key: "s-bar", kind: "dev", projectName: "Nocturne Bar", name: "Renk kontrastı", prompt: "renk kontrastını güçlendir", status: "done", at: Date.now() - 36 * 60000, u: Date.now() }
     ]));
   }, [a.token, uid]);
@@ -41,10 +44,14 @@ const open = async (vp) => {
   ok(await pg.locator(".gm-top-tabs").count() === 0, "1440 üstte Sohbet/Geliştir sekmesi yok (tek akış)");
   ok(await pg.locator(".sv3-mod-ico.has-tile svg.gm-app-icon").count() >= 8, "1440 sol menü Apple tarzı simgelerle");
   await pg.screenshot({ path: SHOTS + "/1440-sidebar.png", clip: { x: 0, y: 0, width: 360, height: 900 } });
-  const fab = pg.locator(".od-fab");
-  ok(await fab.isVisible(), "1440 Oti küresi görünür");
-  ok(/Oti yan sohbeti aç/.test(await fab.getAttribute("aria-label") || ""), "1440 küre erişilebilir adla");
-  await fab.click(); await pg.waitForTimeout(600);
+  ok(await pg.locator(".od-fab").count() === 0, "1440 üst çubukta Oti küresi varken ikinci bir küre çıkmıyor");
+  ok(await pg.locator(".thread-dupe-toggle", { hasText: "+2" }).count() === 1, "1440 aynı adlı 3 çalışma tek satırda (+2)");
+  await pg.locator(".thread-dupe-toggle").first().click(); await pg.waitForTimeout(300);
+  ok(await pg.locator(".thread-dupe").count() === 2, "1440 +2 ile gizlenen çalışmalar açılıyor");
+  ok(await pg.locator(".ag-side-new-chat", { hasText: "Yeni çalışma" }).isVisible() && (await pg.locator(".thread-create").count()) === 0, "1440 tek 'Yeni çalışma' düğmesi (alttaki tekrar gizli)");
+  const topOrb = pg.locator(".gm-dot-trigger").first();
+  ok(/Oti’yi aç/.test(await topOrb.getAttribute("aria-label") || ""), "1440 üst küre Oti'yi açar (sesli aramayı doğrudan başlatmaz)");
+  await topOrb.click(); await pg.waitForTimeout(600);
   const panel = pg.locator(".od-panel");
   ok(await panel.isVisible(), "1440 Oti yan penceresi açıldı");
   ok(await pg.locator(".od-work-row", { hasText: "Kozmetik Üretim ERP" }).count() === 1, "1440 çalışmalar listesinde proje + dal");
@@ -58,14 +65,22 @@ const open = async (vp) => {
   await pg.mouse.move(hb.x + 20, hb.y + 10); await pg.mouse.down(); await pg.mouse.move(200, 300, { steps: 8 }); await pg.mouse.up(); await pg.waitForTimeout(700);
   ok(/is-left/.test(await panel.getAttribute("class")), "1440 sürüklenince sol kenara yapıştı");
   await pg.screenshot({ path: SHOTS + "/1440-oti-dock-left.png" });
+  await pg.evaluate(() => dispatchEvent(new CustomEvent("gm:dot-live-state", { detail: { ready: true, ringing: false, muted: false, speakerMuted: false, level: .6, elapsed: 75, auroraState: "listening", phaseLabel: "Dinliyorum", voiceModel: "gizli-model-adi" } })));
+  await pg.waitForTimeout(400);
+  ok(await pg.locator(".od-voice").isVisible(), "1440 sesli görüşme Oti penceresinde (canlı çubuk)");
+  ok(/01:15/.test(await pg.locator(".od-voice").innerText()) && !/gizli-model-adi/.test(await pg.locator(".od-panel").innerText()), "1440 süre görünür, model adı görünmez");
+  await pg.screenshot({ path: SHOTS + "/1440-oti-voice.png", clip: await pg.locator(".od-panel").boundingBox() });
+  await pg.evaluate(() => dispatchEvent(new CustomEvent("gm:dot-live-state", { detail: { ready: false, ringing: false } })));
   await pg.locator(".od-composer textarea").focus(); await pg.keyboard.press("Escape"); await pg.waitForTimeout(400);
-  ok(await pg.locator(".od-fab.is-left").isVisible(), "1440 Esc ile küreye küçüldü, konumu korundu");
+  ok(await pg.locator(".od-panel").count() === 0, "1440 Esc ile kapandı");
   ok(errs.length === 0, "1440 sayfa hatası yok " + errs.join(" | "));
   await ctx.close();
 }
 { // Telefon
   const [ctx, pg, errs] = await open({ width: 390, height: 844 });
-  await pg.evaluate(() => dispatchEvent(new CustomEvent("gm:oti-dock", { detail: { open: true } }))); await pg.waitForTimeout(700);
+  const mobileOrb = pg.locator(".gm-dot-trigger:visible, .od-fab:visible").first();
+  ok(await mobileOrb.count() === 1, "390 Oti'ye tek giriş noktası görünür");
+  await mobileOrb.click(); await pg.waitForTimeout(700);
   ok(/is-sheet/.test(await pg.locator(".od-panel").getAttribute("class")), "390 Oti alttan açılan sayfa olarak açıldı");
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "390 yatay taşma yok");
   const sendBox = await pg.locator(".od-send").boundingBox();

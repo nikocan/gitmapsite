@@ -52,3 +52,32 @@ test("üstteki Sohbet/Geliştir sekmeleri kaldırıldı, Oti yan penceresi bağl
   assert.match(html, /spectrum\/oti-dock\.js/);
   assert.match(html, /<\$\{OtiDock\} sessions=\$\{sessions\}/);
 });
+
+test("sol menüde aynı adlı çalışmalar tek satırda toplanır; çalışan olan ayrı kalır", () => {
+  const chrome = require("../spectrum/antigravity-chrome.js");
+  const C = globalThis.GitmappAntigravityChrome || chrome;
+  const now = Date.now();
+  const list = [
+    { key: "a", name: "Kozmetik üretimi", projectName: "ERP", status: "done", u: now },
+    { key: "b", name: "Kozmetik üretimi", projectName: "ERP", status: "done", u: now - 1 },
+    { key: "c", name: "Kozmetik üretimi…", projectName: "ERP", status: "done", u: now - 2 },
+    { key: "d", name: "Kozmetik üretimi", projectName: "ERP", status: "running", u: now - 3 },
+    { key: "e", name: "Renk kontrastı", projectName: "Bar", status: "done", u: now - 4 }
+  ];
+  const out = C.organizeThreads(list, { groupBy: "flat" });
+  const rows = out.groups[0].items;
+  assert.deepEqual(rows.map((r) => r.key), ["a", "d", "e"]);
+  assert.deepEqual(rows[0].dupes.map((r) => r.key), ["b", "c"]);
+});
+
+test("üst çubuktaki Oti küresi yan pencereyi açar; sesli görüşme Oti penceresinde sürer", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /dispatchEvent\(new CustomEvent\("gm:oti-dock",\{detail:\{\}\}\)\);return\}/);
+  assert.match(html, /aria-label="Yeni çalışma"/);
+  assert.match(html, /<span>Yeni çalışma<\/span><\/button>/);
+  const dot = readFileSync(new URL("../spectrum/dot.js", import.meta.url), "utf8");
+  assert.match(dot, /act === "minimize-panel"\) setMinimized\?\.\(true\)/);
+  const dock = readFileSync(new URL("../spectrum/oti-dock.js", import.meta.url), "utf8");
+  assert.match(dock, /gm:dot-live-state/);
+  assert.doesNotMatch(dock, /voiceModel|voiceProvider/);
+});

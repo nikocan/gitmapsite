@@ -1163,6 +1163,7 @@
           else if (act === "toggle-speaker") h.toggleSpeaker?.();
           else if (act === "toggle-pause") h.togglePause?.();
           else if (act === "expand-panel") { setMinimized?.(false); setLiveMode(true); }
+          else if (act === "minimize-panel") setMinimized?.(true);
           else if (act === "stop") h.stopVoice?.();
           else if (act === "start") h.handleMicClick?.();
         };
