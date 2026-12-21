@@ -82,6 +82,7 @@ import { registerWorkspaceConnectors } from "./workspace-connectors.mjs";
 import { registerMcpConnections } from "./mcp-connections.mjs";
 import { registerHostingWorkspace } from "./hosting-workspace.mjs";
 import { registerHostingerDeploy } from "./hostinger-deploy.mjs";
+import { registerServerConnect } from "./server-connect.mjs";
 import { registerFullstackBundle } from "./fullstack-bundle.mjs";
 import { registerProjectWorkspace } from "./project-workspace.mjs";
 import { registerAppChannels } from "./app-channels.mjs";
@@ -3023,7 +3024,7 @@ route("POST", "/api/apps/:id/github", async ({ user, params }) => {
   q("UPDATE apps SET github_repo=?, pages_url=? WHERE id=?").run(`https://github.com/${login}/${name}`, okPages ? pagesUrl : null, a.id);
   return { repo: `https://github.com/${login}/${name}`, pages_url: okPages ? pagesUrl : null, pages_note: okPages ? null : "GitHub Pages otomatik açılamadı; depo Ayarlar → Pages'ten açılabilir." };
 });
-registerHostingerDeploy({
+const hostingerDeploy = registerHostingerDeploy({
   db, route, need, ownApp, ghApi, slugify, encKey, decKey,
   requireApproval: (a) => radarRelease.requireApproval(a),
   appHost: CFG.appHost,
@@ -3031,6 +3032,17 @@ registerHostingerDeploy({
   getAppFunctions: () => APP_FUNCTIONS,
   getAppBilling: () => APP_BILLING,
   getProjectWorkspace: () => PROJECT_WORKSPACE,
+  scriptPath: path.resolve(path.dirname(new URL(import.meta.url).pathname), "../scripts/setup-hostinger-vps.sh")
+});
+registerServerConnect({
+  db, route, need, encKey, decKey, ownApp,
+  readKey: (uid, provider) => {
+    const row = q("SELECT enc,last4 FROM user_keys WHERE user_id=? AND provider=?").get(uid, provider);
+    return row ? { key: decKey(row.enc), last4: row.last4 } : null;
+  },
+  saveAgentConfig: (...a) => hostingerDeploy.saveAgentConfig(...a),
+  allowLocal: E.HOSTINGER_DEPLOY_ALLOW_LOCAL === "1",
+  hostingerBase: E.TEST_CONN_BASE ? E.TEST_CONN_BASE + "/hostinger" : "https://developers.hostinger.com",
   scriptPath: path.resolve(path.dirname(new URL(import.meta.url).pathname), "../scripts/setup-hostinger-vps.sh")
 });
 registerFullstackBundle({ db, route, need, ownApp, ghApi, slugify, appHost: CFG.appHost, useAi, getAppFunctions: () => APP_FUNCTIONS, getAppBilling: () => APP_BILLING, getAppCron: () => APP_CRON, getProjectWorkspace: () => PROJECT_WORKSPACE });
