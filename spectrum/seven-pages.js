@@ -121,12 +121,12 @@ function HomePage(props){
    startSession({kind:"depo",env:{type:"github",full_name:targetRepo,default_branch:base},branch,mode:workMode==="oto"?"hizli":workMode,text:prompt});
    return;
   }
-  if(startTemplate(files.length?{kind,draft:prompt,files,repo:targetRepo||undefined}:{kind,prompt,repo:targetRepo||undefined})!==false){setDraft("");flushDraft("");setFiles([]);setHomeFlowRefs([]);dispatchEvent(new CustomEvent("gm:dot-open",{detail:{layout:"studio3"}}))}
+  if(startTemplate(files.length?{kind,draft:prompt,files,repo:targetRepo||undefined}:{kind,prompt,repo:targetRepo||undefined})!==false){setDraft("");flushDraft("");setFiles([]);setHomeFlowRefs([])}
  }
  const listening=false;
  function mic(){
   window.GitmappDotAudio?.unlock?.();
-  dispatchEvent(new CustomEvent("gm:dot-open",{detail:{autoVoice:true}}));
+  dispatchEvent(new CustomEvent("gm:dot-open",{detail:{inlineCall:true,autoVoice:true}}));
  }
  const tools=[
   ...[["app","layout","Uygulama"],["site","compass","Web Tasarım"],["game","sparkles","Oyun"]].map(([id,icon,label])=>[icon,label,()=>{setKind(id);focusInput()},false,kind===id]),
@@ -2138,7 +2138,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
  function startListen(){
   stopAll();R.current.voice=false;setVoice(false);
   window.GitmappDotAudio?.unlock?.();
-  dispatchEvent(new CustomEvent("gm:dot-open",{detail:{autoVoice:true}}));
+  dispatchEvent(new CustomEvent("gm:dot-open",{detail:{inlineCall:true,autoVoice:true}}));
  }
  function stopListen(){
   clearTimeout(retryMic.current);
@@ -2477,7 +2477,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
    onVerify=${()=>dotAction({t:"kontrol"})} onPublish=${()=>{if(!auth.user)dot.openAccount();else if(dotProject?.repo){endDot();workspaceAction("versions")}else dotAction({t:"yayinla"})}}
    pending=${busy||dotWork} account=${auth.user?.id} isAdmin=${!!auth.user?.admin} openAccount=${dot.openAccount}
    openConnector=${dot.openConnector} showDomain=${!!health?.domain}
-   openRealtime=${()=>{endDot();dispatchEvent(new CustomEvent("gm:dot-open"))}}
+   openRealtime=${()=>{endDot();window.GitmappDotAudio?.unlock?.();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{inlineCall:true,autoVoice:true}}))}}
    openStage=${auth.user?.admin?(view,focusId)=>{endDot();dispatchEvent(new CustomEvent("gm:dot-stage",{detail:{view:view||"ozet",focusId:focusId||null}}))}:null}
    openFactory=${()=>{endDot();location.hash="#dot-fabrika"}}
    initialAdvanced=${!!dot.advanced} initialLayout=${dot.layout||"orbit"} initialWindow=${dot.window||""} initialFocus=${!!dot.focus}
@@ -2557,7 +2557,7 @@ ${cpQueue.length>0&&html`<${QueuedMessagesDock} items=${cpQueue} busy=${busy} pa
     }}/>
     <textarea ref=${taRef} aria-label="Asistana mesaj" class="prompt-multiline" rows="1" wrap="soft" enterKeyHint="send" onPaste=${e=>{const imgs=window.GitmappMultiRepo?.extractPastedImages?window.GitmappMultiRepo.extractPastedImages(e.clipboardData):[];const raw=[...(e.clipboardData?.files||[])];const merged=[...imgs];for(const f of raw){if(!merged.some(m=>m.name===f.name&&m.size===f.size&&m.type===f.type))merged.push(f)}if(merged.length){e.preventDefault();addCpFiles(merged)}}} value=${t} placeholder=${voice?"Konuş ya da yaz…":msgs.length?"Devam et…":"Bir şey sor…"} onInput=${e=>setT(e.target.value)} onKeyDown=${key}></textarea>
     <${PromptControls}
-     model=${html`<${ModelChoiceButton} auth=${auth} choice=${billing} catalog=${models.data} compact=${true} expanded=${!!modelPicker?.anchor} open=${event=>setModelPicker(current=>current?false:{anchor:event.currentTarget})} disabled=${busy||!!studio.calisiyor}/>`} mic=${()=>{stopAll();window.GitmappDotAudio?.unlock?.();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{autoVoice:true,enterCallStage:true}}))}} listening=${false} voiceLabel="Oti ile konuş" liveDot=${false} buttonClass="cp-send"
+     model=${html`<${ModelChoiceButton} auth=${auth} choice=${billing} catalog=${models.data} compact=${true} expanded=${!!modelPicker?.anchor} open=${event=>setModelPicker(current=>current?false:{anchor:event.currentTarget})} disabled=${busy||!!studio.calisiyor}/>`} mic=${()=>{stopAll();window.GitmappDotAudio?.unlock?.();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{inlineCall:true,autoVoice:true,enterCallStage:false}}))}} listening=${false} voiceLabel="Oti ile konuş" liveDot=${false} buttonClass="cp-send"
      flowState=${busy?(run0?.research?"searching":live?"working":"thinking"):(t.trim()?"typing":"idle")}
      flowLabel=${busy?(run0?.research?"Web kaynakları araştırılıyor…":live?"Yanıt yazılıyor…":"Düşünüyor…"):""}
      busy=${busy} dockStop=${!voice} disabled=${!t.trim()&&!cpAtt.length&&!quote} onSend=${send} onStop=${stopReply} stopLabel="Yanıtı durdur"/>
@@ -2992,7 +2992,7 @@ function SquirrelGuide({run,toast}){
  const [voiceOn,setVoiceOn]=useState(()=>GS.voice!==false);
  function say(t){if(!t||!GS.voice)return Promise.resolve();setTalking(true);return VOX.say(t).finally(()=>setTalking(false))}
  function stopL(){const r=recRef.current;recRef.current=null;try{r&&r.abort()}catch(e){}setListen(false);setInterim("");window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false,source:"squirrel"}}))}
- function startL(){close();window.GitmappDotAudio?.unlock?.();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{autoVoice:true}}))}
+ function startL(){close();window.GitmappDotAudio?.unlock?.();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{inlineCall:true,autoVoice:true}}))}
  function talk(){startL()}
  async function ask(t,voice){if(!t||R.current.busy)return;if(!voice)stopL();const next=[...R.current.msgs,{role:"user",content:t}];setMsgs(next);setBusy(true);setTxt("");
   try{const kind=(window.__gmStudio||{}).tur||"app";const j=await api("POST","/api/ai/rehber",{messages:next.map(m=>({role:m.role,content:m.content})),kind});

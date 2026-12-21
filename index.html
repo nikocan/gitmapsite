@@ -109,7 +109,7 @@
 <link rel="stylesheet" href="spectrum/serene-studio.css?v=9.52.21">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.52.18">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.52.9">
-<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.52.23">
+<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.58.1">
 <link rel="stylesheet" href="spectrum/mobile-chatgpt-shell.css?v=9.52.1">
 </head>
 <body>
@@ -174,7 +174,7 @@
 <script src="spectrum/oti-build-guide.js?v=9.51.0"></script>
 <script src="spectrum/editorial-showcase.js?v=9.51.0"></script>
 <script src="spectrum/gitmapp-store-page.js?v=9.52.0"></script>
-<script src="spectrum/dot.js?v=9.52.25"></script>
+<script src="spectrum/dot.js?v=9.58.1"></script>
 <script src="spectrum/agent-mcp-actions.js?v=9.37.0"></script>
 <script src="spectrum/antigravity-flow.js?v=9.52.15"></script>
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
@@ -355,8 +355,13 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.58.0";
+const VERSION="9.58.1";
 const CHANGELOG=[
+ {v:"9.58.1",date:"2026-12-20",items:[
+  "Oti’nin ayrı tam ekran sayfa olarak açılması kaldırıldı: üst çubuk, prompt alanı, mobil menü ve kısayol çağrılarının tümü bulunulan sayfadan ayrılmadan çalışır.",
+  "Prompt alanından arama başlatıldığında zil çalar, kompakt 3B telefon animasyonlu satır içi hap görünür ve otomatik bağlantı sonrası canlı süre, mikrofon ve kapatma kontrolleri anında gösterilir.",
+  "Ana sayfadaki otomatik studio3 açılır penceresi ve Stüdyo’daki 3’lü Oti çalışma alanı menü kaydı kaldırıldı; oturum kapalıysa ayrı sayfa yerine satır içi bildirim verilir."
+ ]},
  {v:"9.58.0",date:"2026-12-20",items:[
   "Günlük organizasyon API kotası güçlendirildi (app_fn_usage_daily): 100 kayıtlık rota günlüğü budamasından bağımsız sayım ve hem platformda hem bağımsız Node 22/SQLite paketinde (/_fn/*, /_billing/status) gerçek 402 QUOTA_EXCEEDED zorlaması eklendi.",
   "Atomik onay kilidi ve ağ sertleştirmeleri eklendi: dot-factory.mjs eşzamanlı çift onaya karşı pending→processing kilidi ve hata geri alımı, fleet-bridge.mjs imzalı isteklerde redirect:'error' koruması ve publish-hosting.mjs DNS sonrası gerçek TLS sertifika denetimi (probeDomainTls) devreye alındı.",
@@ -2372,13 +2377,13 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=9.52.21"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.52.21"></script>
+<script src="spectrum/seven-tools.js?v=9.58.1"></script>
 <script src="spectrum/studio-delivery.js?v=9.52.13"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
-<script src="spectrum/seven-studio.js?v=9.58.0"></script>
+<script src="spectrum/seven-studio.js?v=9.58.1"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.7"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.52.24"></script>
+<script src="spectrum/seven-pages.js?v=9.58.1"></script>
 <script>
 const getPublishCenterMod=()=>_lazyMods.publishCenter||(_lazyMods.publishCenter=window.GitmappPublishCenter?window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog}):null);
 const PublishCenter=lazyView("publish-center",()=>getPublishCenterMod()?.PublishCenter,"Yayın Merkezi yükleniyor…");
@@ -3223,10 +3228,15 @@ function App(){
   setMore(false);
   setSMenu(false);
   setDot(null);
+  const hasExplicitPanel=Boolean(launchOpts.openPanel===true||launchOpts.connection||launchOpts.tab||launchOpts.canvas||launchOpts.initialCommand||launchOpts.command||launchOpts.query||launchOpts.fleetAgentId||launchOpts.panel==="chat"||launchOpts.layout==="chat"||launchOpts.layout==="split"||(launchOpts.autoVoice===false&&!launchOpts.inlineCall));
+  const inlineCall=launchOpts.inlineCall!==undefined?!!launchOpts.inlineCall:!hasExplicitPanel;
+  const autoVoice=launchOpts.autoVoice!==undefined?!!launchOpts.autoVoice:!hasExplicitPanel;
   dispatchEvent(new CustomEvent("gm:dot-open",{detail:{
    panel,
    toggle:!!launchOpts.toggle,
-   autoVoice:!!launchOpts.autoVoice,
+   inlineCall,
+   autoVoice,
+   ...(launchOpts.openPanel===true?{openPanel:true}:{}),
    command:launchOpts.initialCommand?String(launchOpts.initialCommand).slice(0,4000):"",
    ...(launchOpts.layout?{layout:launchOpts.layout}:{}),
    ...(launchOpts.window?{window:launchOpts.window,focus:launchOpts.focus!==false}:{}),
@@ -3266,7 +3276,8 @@ function App(){
   if(!explicit)return;
   const status=new URLSearchParams(WORKSPACE_LAUNCH.hash.split("?")[1]||"").get("supabase");
   if(status&&preparedDotStudio())setView("studio");
-  openDot(status?"connections":"call",status);
+  else try{history.replaceState(null,"",status&&preparedDotStudio()?"#studio":"#ana")}catch{}
+  openDot(status?"connections":"call",status,status?{openPanel:true}:{inlineCall:true,autoVoice:true});
  },[workspaceReady,dotMobile]);
  function preparedDotStudio(){
   const project=workspaceTransient.get(sessAcct)||LS.get("studio:"+sessAcct,null);
@@ -4103,7 +4114,7 @@ function App(){
      addEventListener("pointermove",move);addEventListener("pointerup",up);addEventListener("pointercancel",up);
    }}></div></aside>
   <${MobileHelper} view=${view} toast=${toast}/><${MediaViewerHost} toast=${toast}/>
-  <div class="bnav glass noprint">${(mode==="admin"&&isAdm?[["yonetim","Yönetim"],["siparisler","Siparişler"],["kullanicilar","Kullanıcılar"],["yonetim-projeler","Projeler"]]:[["ana","Ana sayfa"],["magaza","Keşfet"],["dot","Asistan"],["uygulamalarim","Projeler"]]).map(([k,l])=>html`<button key=${k} class=${navOn(k)?"on":""} aria-current=${navOn(k)?"page":undefined} onClick=${()=>k==="dot"?openDot():navGo(k)}><span class="bn-ic"><${NavIcon} k=${k} n="headphones" s=${21}/></span><span>${l}</span></button>`)}<button class=${"bnav-more"+(more?" on":"")} aria-expanded=${more} aria-controls="mobile-navigation" onClick=${more?closeMobileMenu:openMobileMenu}><span class="bn-ic"><${Icon} n="menu" s=${21}/></span><span>Diğer</span></button></div>
+  <div class="bnav glass noprint">${(mode==="admin"&&isAdm?[["yonetim","Yönetim"],["siparisler","Siparişler"],["kullanicilar","Kullanıcılar"],["yonetim-projeler","Projeler"]]:[["ana","Ana sayfa"],["magaza","Keşfet"],["dot","Asistan"],["uygulamalarim","Projeler"]]).map(([k,l])=>html`<button key=${k} class=${navOn(k)?"on":""} aria-current=${navOn(k)?"page":undefined} onClick=${()=>k==="dot"?openDot("call",null,{inlineCall:true,autoVoice:true,toggle:true}):navGo(k)}><span class="bn-ic"><${NavIcon} k=${k} n="headphones" s=${21}/></span><span>${l}</span></button>`)}<button class=${"bnav-more"+(more?" on":"")} aria-expanded=${more} aria-controls="mobile-navigation" onClick=${more?closeMobileMenu:openMobileMenu}><span class="bn-ic"><${Icon} n="menu" s=${21}/></span><span>Diğer</span></button></div>
   ${(more||drawerMounted)&&html`<div class="sheet-bg noprint" data-leaving=${!more} inert=${more?undefined:""} aria-hidden=${!more} role="dialog" aria-modal="true" aria-label="Mobil menü" onClick=${closeMobileMenu}>
    <nav class="sheet glass" id="mobile-navigation" aria-label="Mobil menü" aria-describedby=${simpleNav?undefined:"mobile-menu-swipe-hint"} onClick=${e=>e.stopPropagation()}>
     <div class="gm-drawer-resize" role="separator" aria-orientation="vertical" aria-label="Mobil menü genişliğini ayarla" title="Sağa çekerek genişlet · sola çekerek kapat" onPointerDown=${e=>{
@@ -4156,12 +4167,12 @@ function App(){
    <div class="gm-wb-right">
     ${adminBar&&html`<${SevenTheme} appearance=${appearance}/>`}
     <div id="dot-controls" class="gm-live-assistant-bar" role="group" aria-label="Oti">
-     <button type="button" class=${"gm-live-trigger gm-dot-trigger"+(liveAssistant.ready?" is-live":liveAssistant.open&&!liveAssistant.minimized?" is-open":"")} data-role=${mode==="admin"&&isAdm?"admin":"user"} aria-expanded=${liveAssistant.open&&!liveAssistant.minimized} aria-label="Oti’yi aç veya kapat" title="Oti (Alt+D)" onClick=${()=>{window.GitmappDotAudio?.unlock?.();openDot("call",null,{toggle:true})}}>
-      <${DotAuroraOrb} state=${liveAssistant.auroraState||"idle"} level=${liveAssistant.level||0} size=${28} compact=${true}/>
+     <button type="button" class=${"gm-live-trigger gm-dot-trigger"+(liveAssistant.ringing?" is-ringing":liveAssistant.ready?" is-live":"")} data-role=${mode==="admin"&&isAdm?"admin":"user"} aria-pressed=${!!(liveAssistant.ready||liveAssistant.ringing)} aria-label=${liveAssistant.ringing?"Oti aranıyor · iptal et":liveAssistant.ready?"Oti bağlı · görüşmeyi bitir":"Oti’yi sesli ara"} title=${liveAssistant.ringing?"Oti aranıyor · iptal et":liveAssistant.ready?"Oti bağlı · bitir (Alt+D)":"Oti’yi sesli ara (Alt+D)"} onClick=${()=>{window.GitmappDotAudio?.unlock?.();openDot("call",null,{toggle:true})}}>
+      <${DotAuroraOrb} state=${liveAssistant.ringing?"connecting":liveAssistant.auroraState||"idle"} level=${liveAssistant.level||0} size=${28} compact=${true}/>
       <span class="gm-live-label sr-only">Oti</span>
      </button>
-     ${liveAssistant.ready&&html`<button type="button" class=${"gm-live-mini-btn"+(liveAssistant.muted?" is-muted":"")} aria-pressed=${liveAssistant.muted} aria-label=${liveAssistant.muted?"Mikrofonu aç":"Mikrofonu kapat"} title=${liveAssistant.muted?"Mikrofonu aç":"Mikrofonu kapat"} onClick=${()=>dispatchEvent(new CustomEvent("gm:live-action",{detail:{action:"toggle-mute"}}))}>${liveAssistant.muted?html`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/></svg>`:html`<${Icon} n="mic" s=${14}/>`}</button>`}
-     ${liveAssistant.ready&&html`<button type="button" class="gm-live-mini-btn is-end" aria-label="Sesli görüşmeyi bitir" title="Sesli görüşmeyi bitir" onClick=${()=>dispatchEvent(new CustomEvent("gm:live-action",{detail:{action:"stop"}}))}><${Icon} n="x" s=${14}/></button>`}
+     ${(liveAssistant.ready||liveAssistant.ringing)&&liveAssistant.ready&&html`<button type="button" class=${"gm-live-mini-btn"+(liveAssistant.muted?" is-muted":"")} aria-pressed=${liveAssistant.muted} aria-label=${liveAssistant.muted?"Mikrofonu aç":"Mikrofonu kapat"} title=${liveAssistant.muted?"Mikrofonu aç":"Mikrofonu kapat"} onClick=${()=>dispatchEvent(new CustomEvent("gm:live-action",{detail:{action:"toggle-mute"}}))}>${liveAssistant.muted?html`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/></svg>`:html`<${Icon} n="mic" s=${14}/>`}</button>`}
+     ${(liveAssistant.ready||liveAssistant.ringing)&&html`<button type="button" class="gm-live-mini-btn is-end" aria-label=${liveAssistant.ringing?"Aramayı iptal et":"Sesli görüşmeyi bitir"} title=${liveAssistant.ringing?"Aramayı iptal et":"Sesli görüşmeyi bitir"} onClick=${()=>dispatchEvent(new CustomEvent("gm:live-action",{detail:{action:"stop"}}))}><${Icon} n="x" s=${14}/></button>`}
     </div>
     <button type="button" class="ib work-new work-mobile" aria-label=${cp?"Yeni sohbet":"Yeni çalışma"} onClick=${newThread}><${Icon} n="edit" s=${18}/></button>
     ${!cp&&!auth.user&&apiOn&&view==="ana"&&html`<div class="guest-auth noprint"><button type="button" class="btn g s" onClick=${()=>openAuth("")}>Giriş yap</button><button type="button" class="btn s ga-start" onClick=${()=>openAuth("__kayit")}>Ücretsiz başla</button></div>`}
