@@ -220,7 +220,7 @@ test("v6.89.1 Hareketli Ödüllü Web Sunumu (AwardWebShowcase), Akış Sahnesi 
   assert.equal(vel.ttftSec, 0.4);
   assert.equal(FlowFactory.classifyStepActor({ tool: "git", text: "GitHub dalına commit yazıldı" }).label, "Depo");
   assert.equal(FlowFactory.classifyStepActor({ tool: "supervisor", text: "3'lü Denetmen taraması" }).label, "Denetmen");
-  assert.equal(FlowFactory.classifyStepActor({ tool: "write", text: "Model HTML ve kinetik CSS üretiyor" }).label, "Dil Modeli");
+  assert.equal(FlowFactory.classifyStepActor({ tool: "write", text: "Model HTML ve kinetik CSS üretiyor" }).label, "Üretim");
 
   const flowUi = FlowFactory({ React: fakeReact, html: fakeHtml, Icon: () => null });
   const teleHtml = flatten(flowUi.FlowStageTelemetry({

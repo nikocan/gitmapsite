@@ -196,7 +196,7 @@
       return { id: "repo", label: "Depo" };
     }
     if (tool === "model" || tool === "generation" || /dil modeli|kod üret|yanıt üret|akış|model/.test(text)) {
-      return { id: "model", label: "Dil Modeli" };
+      return { id: "model", label: "Üretim" };
     }
     return { id: "agent", label: "Ajan" };
   }

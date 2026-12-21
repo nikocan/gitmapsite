@@ -269,7 +269,12 @@ test("web inspection and image searches route through research in build mode", (
     assert.equal(calls.some(([kind]) => kind === "build"), false, query);
   }
   assert.equal(submit("https://example.com tasarımını temel alıp site oluştur").at(-1)[0], "build");
-  assert.equal(submit("https://example.com", { busy: true }).at(-1)[0], "toast");
+  // v9.61 — Süren iş varken soru reddedilmez; sohbet sonunda "Bekliyor" olarak sıraya girer.
+  const queued = [];
+  const busyCalls = submit("https://example.com", { busy: true, followChat: { current: false }, enqueueItem: (list, item) => [...list, item], setQueue: fn => queued.push(...fn([])) });
+  assert.equal(busyCalls.some(([kind]) => kind === "ask"), false);
+  assert.equal(JSON.stringify(queued), JSON.stringify([{ text: "https://example.com", mode: "chat" }]));
+  assert.equal(submit("https://example.com", { busy: true, atts: [{ id: 1 }] }).at(-1)[0], "toast");
 });
 
 test("explicit research commands and the shared Copilot query path recognize image nouns without an action verb", async () => {

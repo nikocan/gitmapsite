@@ -1,3 +1,4 @@
+import { publicText, publicDetail } from "./public-text.mjs";
 import { GPT_MODELS, gptCatalog, chooseGpt, platformConnection, GEMINI_BASE, OPENAI_BASE, OPENROUTER_BASE, geminiKey, openAIKey, openRouterKey, geminiBase, openAIBase, openRouterBase, isUsableTextModel } from "./studio-gpt.mjs";
 import { isAntigravityCarbon, isSpectrumSol, modelPayload, reasoningSetting, supportsReasoningEffort } from "./model-policy.mjs";
 import { analyzePromptIntent, antigravityBehaviorPrompt, auditArtifactWithSupervisors, buildAntigravityCatalog, healArtifactMarkup, isAntigravityProfileId, registerAntigravityAgent, resolveAntigravityModel } from "./antigravity-agent.mjs";
@@ -718,7 +719,10 @@ function observeUsage(rt, usage) {
 }
 const activityFeed = (rt, runId) => rt.activity ||= createActivityFeed({ ...(runId ? { runId } : {}) });
 function activity(rt, id, text, status = "running", tool, extra = null) {
-  return activityFeed(rt).emit(id, { kind: tool ? "tool" : "commentary", status, text, tool, ...(extra && typeof extra === "object" ? extra : {}) });
+  // v9.61 — Kullanıcıya giden etkinlikte model/sağlayıcı adı olmaz (public-text.mjs).
+  const more = extra && typeof extra === "object" ? { ...extra } : {};
+  if ("detail" in more) more.detail = publicDetail(more.detail);
+  return activityFeed(rt).emit(id, { kind: tool ? "tool" : "commentary", status, text: publicText(text), tool, ...more });
 }
 async function prepareTask(rt) { const prepare = rt.prepare; if (prepare) { delete rt.prepare; await prepare(); } rt.signal?.throwIfAborted(); }
 const researchForStudio = createStudioResearch();
@@ -998,7 +1002,9 @@ async function rescueEmpty(rt, messages, out, onDelta, signal, onPhase) {
     const prev = { model: rt.model, base: rt.base, key: rt.key, upstream: rt.upstream, servedBy: rt.servedBy, reasoningEffort: rt.reasoningEffort };
     Object.assign(rt, c);
     onPhase && onPhase();
-    activity(rt, "model-rescue", `${prev.model} boş yanıt döndü (bitiş: ${out.finish || "?"}); ${why}.`, "running", "model", { phase: "generate", detail: modelDetail(rt) });
+    // v9.61 — Kullanıcıya model adı gösterilmez; ayrıntı sunucu günlüğünde kalır.
+    console.warn(new Date().toISOString(), "model-rescue:", prev.model, "→", rt.model, "finish=" + (out.finish || "?"), why);
+    activity(rt, "model-rescue", "Yanıt beklenenden kısa geldi; işi kesmeden yeniden deniyorum.", "running", "model", { phase: "generate" });
     try {
       const next = await (await streamChatWith(rt, messages, onDelta, signal))();
       await continueHtml(rt, messages, next, onDelta, signal);
@@ -1506,7 +1512,7 @@ function extractHtml(text, meta) {
   if (i < 0) {
     const said = t.replace(/<!--[\s\S]*?-->/g, "").replace(/\s+/g, " ").trim();
     console.warn(new Date().toISOString(), "html yok:", (meta && meta.model) || "?", "finish=" + ((meta && meta.finish) || "?"), "len=" + t.length, JSON.stringify(said.slice(0, 200)));
-    need(said, 502, "Model (" + ((meta && meta.model) || "?") + ") boş yanıt döndü" + (meta && meta.finish ? " (bitiş: " + meta.finish + ")" : "") + ". Tekrar dene ya da başka bir model seç; kredin düşmedi.");
+    need(said, 502, "Yapay zekâ bu kez kod üretmeden döndü. Aynı isteği yeniden gönderebilirsin; kredin düşmedi.");
     need(false, 502, "Model kod yerine şunu yazdı: «" + said.slice(0, 400) + (said.length > 400 ? "…" : "") + "» · Soruyu yanıtlayıp tekrar gönderebilir ya da isteği netleştirebilirsin; kredin düşmedi.");
   }
   const html = t.slice(i);

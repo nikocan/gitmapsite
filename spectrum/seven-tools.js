@@ -165,7 +165,7 @@ function studioStepIcon(event){
  return "sparkles";
 }
 function studioCompactLine(text,max=86){
- const clean=String(text||"").replace(/\s+/g," ").trim();
+ const clean=gmPublicText(String(text||"")).replace(/\s+/g," ").trim();
  if(!clean)return "";
  const first=clean.split(/(?<=[.!?])\s+/)[0]||clean;
  return first.length>max?first.slice(0,max-1).trim()+"…":first;
@@ -218,7 +218,9 @@ function rsStageIndex(log){
  if(log.req?.plan||log.kind==="plan"||/plan/.test(phase)||log.todoProgress)return 1;
  return 0;
 }
-function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,projectTitle="",onOpenDoc=null,labelSkill=id=>id}){
+function WorkLog({log:rawLog,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,projectTitle="",onOpenDoc=null,labelSkill=id=>id,docked=false,stale=false}){
+ // v9.61 — Tek odak: canlı iş prompt üstündeki StudioLiveDock satırında görünür; sohbetteki eski/askıda kalmış "çalışıyor" kayıtları dönmez.
+ const log=stale&&rawLog.running?{...rawLog,running:false}:rawLog;
  const failed=studioFailed(log),preview=log.events?.includes("preview")&&!failed;
  const elapsed=log.secs||0;
  const details=isOpen&&log.kind!=="research";
@@ -226,7 +228,7 @@ function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,pro
  const facts=log.running?"":studioFacts(log);
  const showChecks=GS.flow==="ayrinti"||log.verification?.status==="failed"||log.outcome==="needs_attention"||log.commit?.err||log.commit?.review;
  const brief=GS.flow==="ozet";
- let note=facts||(!hasReply?studioStatus(log):"");
+ let note=gmPublicText(facts||(!hasReply?studioStatus(log):""));
  if(log.running){
   note=brief&&!log.cancelling&&log.phase!=="reconnecting"?"Çalışıyorum…":progress;
   if(log.kind==="chat"&&live)note="";
@@ -235,9 +237,8 @@ function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,pro
  const stageIdx=rsStageIndex(log);
  const ws=formatStudioWorkspace(log.workspace,projectTitle);
  const branchLabel=log.commit?.branch||ws.branch||"";
- const entries=(log.activities||[]).filter(showActivity);
+ const entries=(log.activities||[]).filter(showActivity).map(gmPublicEvent);
  const headline=studioActivityHeadline(log,entries,note||studioStatus(log));
- const ticker=log.kind!=="research"?studioTickerItems(entries,3):[];
  const docName=log.document?.name||(log.kind==="plan"?"PLAN.md":"");
  const docAction=onOpenDoc&&docName?{label:docName+" aç",onClick:onOpenDoc}:null;
  React.useEffect(()=>{
@@ -247,10 +248,11 @@ function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,pro
    running:!!log.running,stopped:!!log.stopped,failed:!!(failed&&!log.pending&&!log.stopped),waiting:!log.running&&(state==="waiting"||state==="plan"),
    elapsed:log.running?undefined:elapsed,startedAt:log.start,
    context:[ws.repo?(ws.repo+(ws.extra>0?" +"+ws.extra:"")):ws.label,branchLabel,log.todoProgress&&(`${log.todoProgress.done}/${log.todoProgress.total} adım`)].filter(Boolean).join(" · "),
-   label:headline.text||progress||facts||studioStatus(log),result:log.running?"":facts||studioStatus(log),
+   label:gmPublicText(headline.text||progress||facts||studioStatus(log)),result:log.running?"":gmPublicText(facts||studioStatus(log)),
    links:preview?[{label:"Önizlemeyi aç",tab:"output",icon:"eye"},{label:"Kodu incele",tab:"code",icon:"code"}]:[]
   });
  },[log.start,flowId,log.running,log.stopped,failed,log.pending,state,elapsed,branchLabel,progress,facts,preview,entries.length,ws.repo,ws.label,ws.extra,headline.text]);
+ if(docked&&log.running&&!isOpen)return html`<section class="studio-activity sf-card is-docked" data-work-state="running" hidden></section>`;
  return html`<section class=${"studio-activity cc reasoning-studio sf-card"+(isOpen?" is-open":"")} data-work-state=${state}>
   ${details&&log.task&&html`<h3 class="cc-task">${log.task}</h3>`}
   <div class="studio-narrative rs-head sf-head">
@@ -261,17 +263,17 @@ function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,pro
     <span class=${"sf-headline"+(log.running?" gm-shimmer-text":"")}>${headline.text}</span>
    </span>
    <span class="rs-meta sf-meta">
-    <span class="gm-route-meta sf-repo-chip" title=${ws.tooltip}>
+    ${details&&html`<span class="gm-route-meta sf-repo-chip" title=${ws.tooltip}>
      <${Icon} n=${ws.icon} s=${12}/>
      <span class="sf-repo-name">${ws.label}</span>
      ${ws.extra>0&&html`<em class="sf-repo-extra">+${ws.extra}</em>`}
      ${branchLabel&&branchLabel!=="main"&&html`<span class="sf-branch-tag"><${Icon} n="branch" s=${11}/>${branchLabel}</span>`}
-    </span>
+    </span>`}
     ${(elapsed>0||log.running)&&html`<time class="rs-elapsed sf-time" title="Geçen süre">${elapsed>0?clTime(elapsed):"0 sn"}</time>`}
-    ${log.kind!=="research"&&html`<button type="button" class="studio-details cc-sum sf-toggle" aria-expanded=${!!isOpen} aria-controls=${flowId} onClick=${onToggle}><span>${isOpen?"Gizle":"Adımlar"}</span><${Icon} n=${isOpen?"chevUp":"chevDown"} s=${14}/></button>`}
+    ${log.kind!=="research"&&html`<button type="button" class="studio-details cc-sum sf-toggle" aria-expanded=${!!isOpen} aria-controls=${flowId} onClick=${onToggle}><span>Adımlar</span><${Icon} n="chevDown" s=${14}/></button>`}
    </span>
   </div>
-  ${log.kind!=="research"&&(log.running||details)&&html`<div class="rs-stages sf-stages" aria-label="İlerleme aşamaları">
+  ${log.kind!=="research"&&details&&html`<div class="rs-stages sf-stages" aria-label="İlerleme aşamaları">
    <ol class="rs-stepper sf-stepper">${RS_STAGES.map((stage,idx)=>{
     const done=!log.running&&!failed&&!log.stopped?idx<=stageIdx:idx<stageIdx;
     const active=log.running&&idx===stageIdx;
@@ -279,15 +281,8 @@ function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,pro
    })}</ol>
    ${log.running&&html`<progress class="rs-progress sf-progress" value=${stageIdx>0?stageIdx+1:undefined} max=${stageIdx>0?5:undefined} aria-label=${headline.text||"İlerleme"}></progress>`}
   </div>`}
-  ${!details&&ticker.length>0&&html`<ul class="sf-ticker" aria-label="Son yapılan işlemler">${ticker.map(item=>{
-   const m=String(item.text||"").match(/https?:\/\/([a-z0-9.-]+\.[a-z]{2,24})/i)||String(item.text||"").match(/\b((?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|io|app|dev|ai|tr|co)(?:\.[a-z]{2})?)\b/i);
-   const host=m&&!/\.(?:js|ts|css|html|json|md|svg|png|jpg|webp|mjs)$/i.test(m[1])?m[1].replace(/^www\./i,"").toLowerCase():"";
-   const fav=host?"https://www.google.com/s2/favicons?domain="+encodeURIComponent(host)+"&sz=32":"";
-   return html`<li key=${item.id} class=${"sf-tick is-"+item.status}><span class=${"gm-step-anim-ic"+(item.status==="running"?" is-working":"")} aria-hidden="true"><${Icon} n=${item.icon} s=${12}/></span>${fav&&html`<span class="ag-web-site-badge" title=${host}><img src=${fav} alt="" width="13" height="13" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError=${e=>{e.currentTarget.style.display="none"}}/><span>${host}</span></span>`}<span class=${item.status==="running"?"gm-shimmer-text":undefined}>${item.text}</span></li>`;
-  })}</ul>`}
   ${(docAction||preview)&&!details&&html`<div class="sf-links">
    ${docAction&&html`<button type="button" class="sf-doc-btn" onClick=${docAction.onClick}><${Icon} n="file" s=${12}/><span>${docAction.label}</span>${log.running&&html`<small>Eşzamanlı sürer</small>`}</button>`}
-   ${log.running&&!docAction&&html`<span class="sf-parallel-hint"><${Icon} n="layers" s=${11}/>İncelemeye devam edebilirsin</span>`}
   </div>`}
   ${!log.running&&showChecks&&html`<${ConversationVerification} verification=${log.verification}/>`}
   <div id=${flowId} class="cc-flow cc-timeline sf-body" hidden=${!details}>
@@ -303,10 +298,10 @@ function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,pro
    ${log.res?.capTools?.length>0&&html`<${CcRow} label="Yetenek kullanıldı" detail=${log.res.capTools.map(x=>(x.ok?"":"✗ ")+x.title).slice(0,3).join(", ")} icon="plug"/>`}
    ${log.previewAudit&&html`<${CcRow} label="Önizleme yeniden ölçüldü" detail=${previewAuditLabel(log.previewAudit)} icon="eye"/>`}
    ${log.res?.tail&&html`<${CcRow} label="Kodun son bölümü" icon="code"><code class="cc-code">${log.res.tail.slice(-4000)}</code><//>`}
-   ${log.commit&&!log.commit.skip&&html`<${CcRow} label=${log.commit.pending?"Dala kaydediliyor":log.commit.review?"Dal incelemesi gerekiyor":log.commit.err?"Dala kaydedilemedi":"Dala kaydedildi"} icon="branch" detail=${log.commit.err||log.commit.branch} run=${log.commit.pending} err=${!!log.commit.err&&!log.commit.review}>
+   ${log.commit&&!log.commit.skip&&html`<${CcRow} label=${log.commit.pending?"Dala kaydediliyor":log.commit.review?"Dal incelemesi gerekiyor":log.commit.err?"Dala kaydedilemedi":"Dala kaydedildi"} icon="branch" detail=${gmPublicText(log.commit.err||log.commit.branch)} run=${log.commit.pending} err=${!!log.commit.err&&!log.commit.review}>
      ${log.commit.msg&&html`<${ClIO} label="Commit mesajı" mono=${false}>${log.commit.msg}<//>`}
      ${log.commit.retry&&!log.commit.pending&&html`<button type="button" class="btn s" onClick=${()=>dispatchEvent(new CustomEvent("gm:commitretry",{detail:log.commit.job}))}>Kaydı yeniden dene</button>`}<//>`}
-   ${failed&&log.res?.error&&html`<${CcRow} label="Hata ayrıntısı" icon="alert" err=${true}><${ClIO} label="Sunucu yanıtı" mono=${false}>${log.res.error}<//><//>`}
+   ${failed&&log.res?.error&&html`<${CcRow} label="Hata ayrıntısı" icon="alert" err=${true}><${ClIO} label="Ayrıntı" mono=${false}>${gmPublicText(log.res.error)}<//><//>`}
    ${docAction&&html`<div class="sf-body-actions"><button type="button" class="sf-doc-btn" onClick=${docAction.onClick}><${Icon} n="file" s=${13}/><span>${docAction.label}</span><small>Açıkken iş arka planda sürer</small></button></div>`}
    `}
   </div>
@@ -315,6 +310,58 @@ function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,pro
    ${chooseModel&&/bakiye|402|krediniz yetersiz/i.test(log.res?.error||"")&&html`<button type="button" class="btn g s studio-activity-retry" onClick=${chooseModel}><${Icon} n="cpu" s=${14}/> Seçenek değiştir</button>`}
   </div>`}
  </section>`;
+}
+// ---------- v9.61 — Tek odak satırı (StudioLiveDock) ----------
+// Stüdyoda çalışan iş için tek gösterge: prompt'un hemen üstünde durur, ne yaptığını aynı satırda
+// değişen tek cümleyle söyler. "Adımlar" okuna basınca Claude Code gibi canlı akan ayrıntı açılır.
+const SFX_OPEN_KEY="gm:sfx-open";
+function sfxReadOpen(){try{return localStorage.getItem(SFX_OPEN_KEY)==="1"}catch(e){return false}}
+function sfxWriteOpen(v){try{localStorage.setItem(SFX_OPEN_KEY,v?"1":"0")}catch(e){}}
+function sfxClock(secs){
+ const n=Math.max(0,Math.floor(secs||0));
+ if(n<60)return n+" sn";
+ const m=Math.floor(n/60),r=n%60;
+ return m<60?m+" dk "+String(r).padStart(2,"0")+" sn":Math.floor(m/60)+" sa "+String(m%60).padStart(2,"0")+" dk";
+}
+function StudioLiveDock({log=null,state="running",icon="sparkles",text="",progress=null,action=null}){
+ const running=state==="running";
+ const [open,setOpen]=useState(sfxReadOpen);
+ const [now,setNow]=useState(()=>Date.now());
+ useEffect(()=>{
+  if(!running)return;
+  const t=setInterval(()=>setNow(Date.now()),1000);
+  return()=>clearInterval(t);
+ },[running]);
+ const entries=(log?.activities||[]).filter(showActivity).map(gmPublicEvent);
+ const canOpen=!!(log&&running&&log.kind!=="research");
+ const head=log&&running?studioActivityHeadline(log,entries,studioProgress(log)):{icon,text};
+ const shown=head.text||text||"Çalışıyorum…";
+ const startMs=Number(log?.start)>1e12?Number(log.start):0;
+ const secs=running?Math.max(Number(log?.secs)||0,startMs?Math.floor((now-startMs)/1000):0):0;
+ const stageIdx=log?rsStageIndex(log):0;
+ const bodyRef=useRef(null),stick=useRef(true);
+ useEffect(()=>{
+  const el=bodyRef.current;
+  if(open&&el&&stick.current)el.scrollTop=el.scrollHeight;
+ },[open,entries.length,shown]);
+ const toggle=()=>{const next=!open;setOpen(next);sfxWriteOpen(next);stick.current=true};
+ const isOpen=open&&canOpen;
+ return html`<div class=${"sfx-dock"+(isOpen?" is-open":"")} data-work-state=${state}>
+  ${isOpen&&html`<div class="sfx-panel" id="sfx-live-panel" ref=${bodyRef} role="log" aria-live="polite" aria-label="Canlı çalışma akışı"
+    onScroll=${e=>{const el=e.currentTarget;stick.current=el.scrollHeight-el.scrollTop-el.clientHeight<24}}>
+   <ol class="sfx-stages" aria-label="Aşamalar">${RS_STAGES.map((stage,idx)=>html`<li key=${stage.key} class=${idx<stageIdx?"is-done":idx===stageIdx?"is-active":""}><${Icon} n=${idx<stageIdx?"check":stage.icon} s=${11}/><span>${stage.label}</span></li>`)}</ol>
+   ${log?.task&&html`<p class="sfx-task">${log.task}</p>`}
+   ${entries.length?html`<${ConversationActivity} events=${entries} running=${true}/>`:html`<p class="sfx-empty">Adımlar başladıkça burada canlı akar.</p>`}
+  </div>`}
+  <div class="sfx-line">
+   <span class=${"sfx-orb"+(running?" is-running":"")} aria-hidden="true">${running?html`<i class="sfx-spin"></i>`:html`<${Icon} n=${head.icon||icon} s=${14}/>`}</span>
+   <span class="sfx-text" role="status" aria-live="polite" aria-atomic="true"><span key=${shown} class=${"sfx-swap"+(running?" gm-shimmer-text":"")}>${shown}</span></span>
+   ${progress&&html`<span class="sfx-count" title="Tamamlanan adımlar">${progress}</span>`}
+   ${running&&html`<time class="sfx-time" aria-label="Geçen süre">${sfxClock(secs)}</time>`}
+   ${canOpen&&html`<button type="button" class="sfx-toggle" aria-expanded=${isOpen} aria-controls="sfx-live-panel" onClick=${toggle} title=${isOpen?"Canlı akışı gizle":"Canlı akışı göster"}><span>Adımlar</span><${Icon} n="chevUp" s=${14}/></button>`}
+   ${action}
+  </div>
+ </div>`;
 }
 // ---------- v5.10 — Prompt motoru: göndermeden önce ne olacağını söyler ----------
 const ACK_W=new Set("tamam tamamdır tmm tm ok okey okay olur peki anladım anladim evet aynen güzel guzel süper super harika mükemmel tşk tşkler teşekkür teşekkürler teşekkürü ederim sağol sağolun sağ ol eyvallah eyv iyi çok cok 👍 👌 🙏 ✅ 😊 🙂".split(" "));
@@ -3733,7 +3780,7 @@ function studioMediaFits(project,media=project.media||[]){
  const extra=[...new Set(media.map(m=>m.url).filter(url=>typeof url==="string"&&url.startsWith("data:")&&!resolved.includes(url)))].reduce((n,url)=>n+url.length,0);
  return resolved.length+extra<=1500000&&new TextEncoder().encode(JSON.stringify({...project,media})).length<=2500000;
 }
-function PromptControls({attachment,model,voiceLabel="Sesle yaz",policy=null,mic,voiceAssistant,listening=false,micDisabled=false,buttonClass="",busy=false,dockStop=false,queueable=false,disabled=false,onSend,onStop,sendLabel="Gönder",stopLabel="Durdur",liveDot=true,livePersona="",liveFleetAgentId="",flowState="",flowLabel=""}){
+function PromptControls({attachment,model,voiceLabel="Sesle yaz",policy=null,mic,voiceAssistant,listening=false,micDisabled=false,buttonClass="",busy=false,dockStop=false,queueable=false,disabled=false,onSend,onStop,sendLabel="Gönder",stopLabel="Durdur",liveDot=true,livePersona="",liveFleetAgentId="",flowState="",flowLabel="",flowChip=true,liveDocked=false}){
  const [dotLive,setDotLive]=useState(()=>window.__gmDotLiveState||null);
  useEffect(()=>{
   if(!liveDot)return;
@@ -3750,6 +3797,8 @@ function PromptControls({attachment,model,voiceLabel="Sesle yaz",policy=null,mic
  const isLiveActive=isRinging||isConnected||!!(dotLive&&dotLive.speechActive);
  const isMuted=!!(dotLive&&dotLive.muted);
  const liveElapsed=Number(dotLive?.elapsed??dotLive?.callElapsed??0);
+ // v9.61 — Görüşme çubuğu prompt üstündeyse sessize alma, süre ve bitir orada; burada tekrar edilmez.
+ const voiceInBar=liveDocked&&isLiveActive&&!isRinging;
  const fmtLiveTime=s=>{const n=Math.max(0,Math.floor(s||0));return Math.floor(n/60)+":"+String(n%60).padStart(2,"0")};
  const effectiveFlowState=isRinging?"searching":(flowState||(busy?"working":listening?"listening":(!disabled?"typing":"idle")));
  const activeFlowChip=busy||["thinking","working","searching","waiting"].includes(effectiveFlowState);
@@ -3782,16 +3831,16 @@ function PromptControls({attachment,model,voiceLabel="Sesle yaz",policy=null,mic
   ${attachment}
   ${model&&html`<div class="prompt-model composer-controls" role="group" aria-label="Dil modeli">${model}</div>`}
   ${policy}
-  ${activeFlowChip&&shownFlowLabel&&!isRinging&&html`<span class="gm-prompt-live-status" data-flow-state=${effectiveFlowState} role="status" aria-live="polite"><span class=${"gm-step-anim-ic is-"+effectiveFlowState} aria-hidden="true"><${Icon} n=${effectiveFlowState==="searching"?"globe":effectiveFlowState==="waiting"?"clock":"sparkles"} s=${12}/></span><span class="gm-shimmer-text">${shownFlowLabel}</span></span>`}
-  ${mic&&html`<button type="button" class="composer-mic" aria-pressed=${listening} aria-label=${listening?"Dinlemeyi durdur":voiceLabel} disabled=${micDisabled||(isLiveActive&&!listening)} title=${isLiveActive?"Oti görüşmesi sırasında dikte kullanılamaz":voiceLabel} onClick=${mic}><${Icon} n="mic" s=${17}/></button>`}
+  ${flowChip&&activeFlowChip&&shownFlowLabel&&!isRinging&&html`<span class="gm-prompt-live-status" data-flow-state=${effectiveFlowState} role="status" aria-live="polite"><span class=${"gm-step-anim-ic is-"+effectiveFlowState} aria-hidden="true"><${Icon} n=${effectiveFlowState==="searching"?"globe":effectiveFlowState==="waiting"?"clock":"sparkles"} s=${12}/></span><span class="gm-shimmer-text">${shownFlowLabel}</span></span>`}
+  ${mic&&!voiceInBar&&html`<button type="button" class="composer-mic" aria-pressed=${listening} aria-label=${listening?"Dinlemeyi durdur":voiceLabel} disabled=${micDisabled||(isLiveActive&&!listening)} title=${isLiveActive?"Oti görüşmesi sırasında dikte kullanılamaz":voiceLabel} onClick=${mic}><${Icon} n="mic" s=${16}/></button>`}
   ${voiceAssistant}
-  ${liveDot&&isConnected&&html`<button type="button" class=${"gm-prompt-mini-mute"+(isMuted?" is-muted":"")} aria-pressed=${isMuted} aria-label=${isMuted?"Mikrofonu aç":"Mikrofonu sessize al"} title=${isMuted?"Mikrofonu aç":"Mikrofonu sessize al"} onClick=${toggleLiveMute}><${Icon} n=${isMuted?"micOff":"mic"} s=${15}/></button>`}
-  ${liveDot&&(isLiveActive||(!busy&&disabled))&&html`<button type="button" class=${"gm-prompt-live-dot"+(isRinging?" is-ringing":isLiveActive?" is-live":"")} data-flow-state=${effectiveFlowState} aria-pressed=${isLiveActive} aria-label=${isRinging?"Oti aranıyor · aramayı iptal et":isLiveActive?"Oti bağlı · görüşmeyi bitir":"Oti’yi sesli ara"} title=${isRinging?"Oti aranıyor · iptal etmek için dokun":isLiveActive?"Oti bağlı · görüşmeyi bitirmek için dokun":"Oti’yi sesli ara (bu sayfadan ayrılmadan)"} onClick=${openLiveDot}>${isRinging
+  ${liveDot&&isConnected&&!voiceInBar&&html`<button type="button" class=${"gm-prompt-mini-mute"+(isMuted?" is-muted":"")} aria-pressed=${isMuted} aria-label=${isMuted?"Mikrofonu aç":"Mikrofonu sessize al"} title=${isMuted?"Mikrofonu aç":"Mikrofonu sessize al"} onClick=${toggleLiveMute}><${Icon} n=${isMuted?"micOff":"mic"} s=${15}/></button>`}
+  ${liveDot&&!voiceInBar&&(isLiveActive||(!busy&&disabled))&&html`<button type="button" class=${"gm-prompt-live-dot"+(isRinging?" is-ringing":isLiveActive?" is-live":"")} data-flow-state=${effectiveFlowState} aria-pressed=${isLiveActive} aria-label=${isRinging?"Oti aranıyor · aramayı iptal et":isLiveActive?"Oti bağlı · görüşmeyi bitir":"Oti’yi sesli ara"} title=${isRinging?"Oti aranıyor · iptal etmek için dokun":isLiveActive?"Oti bağlı · görüşmeyi bitirmek için dokun":"Oti’yi sesli ara (bu sayfadan ayrılmadan)"} onClick=${openLiveDot}>${isRinging
    ? html`<span class="gm-live-dot-orb is-ringing" aria-hidden="true"></span><svg class="gm-call-glyph gm-call-glyph-start is-ringing" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5.4 4.2h2.7a1.5 1.5 0 0 1 1.45 1.15l.65 2.65a1.5 1.5 0 0 1-.42 1.44l-1.55 1.48a12.5 12.5 0 0 0 4.85 4.85l1.48-1.55a1.5 1.5 0 0 1 1.44-.42l2.65.65A1.5 1.5 0 0 1 19.8 15.9v2.7a1.8 1.8 0 0 1-1.96 1.79A15.6 15.6 0 0 1 3.61 6.16 1.8 1.8 0 0 1 5.4 4.2Z" fill="currentColor" fillOpacity="0.16"/></svg><span class="gm-live-dot-label gm-shimmer-text">Aranıyor…</span>`
    : isLiveActive
    ? html`<span class="gm-live-dot-orb" aria-hidden="true"></span><svg class="gm-call-glyph gm-call-glyph-wave" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true"><line class="gm-cw b1" x1="4" y1="10" x2="4" y2="14"/><line class="gm-cw b2" x1="8" y1="6.5" x2="8" y2="17.5"/><line class="gm-cw b3" x1="12" y1="3.8" x2="12" y2="20.2"/><line class="gm-cw b4" x1="16" y1="7" x2="16" y2="17"/><line class="gm-cw b5" x1="20" y1="9.5" x2="20" y2="14.5"/></svg><span class="gm-live-dot-label">Canlı${liveElapsed>0?" · "+fmtLiveTime(liveElapsed):""}</span>`
    : html`<svg class="gm-call-glyph gm-call-glyph-start" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5.4 4.2h2.7a1.5 1.5 0 0 1 1.45 1.15l.65 2.65a1.5 1.5 0 0 1-.42 1.44l-1.55 1.48a12.5 12.5 0 0 0 4.85 4.85l1.48-1.55a1.5 1.5 0 0 1 1.44-.42l2.65.65A1.5 1.5 0 0 1 19.8 15.9v2.7a1.8 1.8 0 0 1-1.96 1.79A15.6 15.6 0 0 1 3.61 6.16 1.8 1.8 0 0 1 5.4 4.2Z" fill="currentColor" fillOpacity="0.16"/><path d="M14.5 5.6a4.8 4.8 0 0 1 3.9 3.9" strokeWidth="1.85"/><path d="M14.5 2.5a8 8 0 0 1 7 7" strokeWidth="1.65" opacity="0.78"/></svg>`}</button>`}
-  ${(!liveDot||busy||!disabled)&&html`<button type=${showStop||onSend?"button":"submit"} class=${["prompt-submit",buttonClass,showStop?"stop":""].filter(Boolean).join(" ")} data-send-state=${showStop?"busy":canQueue?"queue":"ready"} data-flow-state=${effectiveFlowState}
+  ${(!liveDot||busy||!disabled||voiceInBar)&&html`<button type=${showStop||onSend?"button":"submit"} class=${["prompt-submit",buttonClass,showStop?"stop":""].filter(Boolean).join(" ")} data-send-state=${showStop?"busy":canQueue?"queue":"ready"} data-flow-state=${effectiveFlowState}
    disabled=${btnDisabled} aria-label=${label} title=${showStop?label:label+(GS.sendKey==="mod"?" (Ctrl/⌘+Enter)":" (Enter)")} onClick=${showStop?onStop:onSend?()=>onSend():undefined}>
    ${(showStop||activeFlowChip)&&html`<span class="prompt-send-ring" data-flow-state=${effectiveFlowState} aria-hidden="true"></span>`}
    <${Icon} n=${showStop?"stop":"arrowUp"} s=${showStop?12:16} w=${showStop?2:1.9}/>

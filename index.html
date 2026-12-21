@@ -111,6 +111,7 @@
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.58.1">
 <link rel="stylesheet" href="spectrum/mobile-chatgpt-shell.css?v=9.52.1">
+<link rel="stylesheet" href="spectrum/studio-focus.css?v=9.61.0">
 </head>
 <body>
 <div class="gm-ios-top-guard" aria-hidden="true"></div>
@@ -176,7 +177,7 @@
 <script src="spectrum/gitmapp-store-page.js?v=9.52.0"></script>
 <script src="spectrum/dot.js?v=9.59.1"></script>
 <script src="spectrum/agent-mcp-actions.js?v=9.37.0"></script>
-<script src="spectrum/antigravity-flow.js?v=9.52.15"></script>
+<script src="spectrum/antigravity-flow.js?v=9.61.0"></script>
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
 <script src="spectrum/studio-eight.js?v=9.52.21"></script>
 <script src="spectrum/night-projects.js?v=8.3.0"></script>
@@ -355,8 +356,16 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.60.0";
+const VERSION="9.61.0";
 const CHANGELOG=[
+ {v:"9.61.0",date:"2026-12-21",items:[
+  "Stüdyo akışı sadeleşti: çalışan iş artık tek bir satırda, prompt'un hemen üstünde görünür. Satır ne yaptığını aynı yerde değişen tek cümleyle söyler (“İsteğini inceliyorum” → “Adımlara ayırıyorum” → “Kodluyorum” …), yanında geçen süre ve tamamlanan adım sayısı durur.",
+  "“Adımlar” okuna basınca canlı akış açılır: aşamalar (Anlama, Plan, Kodlama, Doğrulama, Kayıt) ve yapılan her işlem Claude Code gibi alta doğru akar, en son satır görünür kalır. Tercihin hatırlanır.",
+  "Ekran kalabalığı kaldırıldı: sohbetteki iş kayıtları artık dönmez ve aşama çizgisi taşımaz, tek satır özet olarak kalır; sohbetin üstündeki sabit iş satırı, üstteki canlı çubuk (çalışırken), prompt içindeki “İsteğini inceliyorum” çipi ve tekrar eden depo etiketleri kaldırıldı. Askıda kalmış eski “çalışıyor” kayıtları artık dönmez.",
+  "Prompt düğmeleri toparlandı: mikrofon, Oti'yi ara ve gönder aynı ölçüde (34 px), aynı boşlukta ve aynı odak halkasıyla. Oti görüşmesi sırasında prompt içindeki ikinci mikrofon, sessize alma ve “Canlı” düğmesi gizlenir; bu kontroller yalnız üstteki görüşme çubuğunda durur.",
+  "Kullanıcı tarafında hiçbir yapay zekâ modeli ya da sağlayıcı adı görünmez: “gpt-5.4-mini boş yanıt döndü (bitiş: length)…” gibi teknik satırlar artık “Yanıt beklenenden kısa geldi; işi kesmeden yeniden deniyorum.” olarak yazılır. Sunucu etkinlik metinlerini (server/public-text.mjs) ve arayüz akışını aynı süzgeçten geçirir; ayrıntı yalnız sunucu günlüğünde kalır. Akış rozetlerindeki “Dil Modeli” etiketi “Üretim” oldu.",
+  "İş sürerken yazdığın mesaj artık Claude'daki gibi sohbetin sonunda kendi baloncuğunda bekler: altında “Bekliyor · Şimdi gönder ⌘↵”, düzenle ve kaldır. Süren iş bitince kendiliğinden gönderilir; “Şimdi gönder” (veya boş istem kutusunda ⌘/Ctrl+↵) süren işi durdurup mesajı hemen gönderir. Sohbet modundaki sorular da artık reddedilmez, sıraya girer. Prompt üstündeki ağır “Sıradaki Mesajlar” paneli kaldırıldı."
+ ]},
  {v:"9.60.0",date:"2026-12-21",items:[
   "Sunucu Bağla eklendi (Yayın Merkezi › Hosting & VPS; server/server-connect.mjs, spectrum/server-connect.js): Gitmapp sunucuna SSH ile bağlanıp Docker, otomatik SSL (Caddy), Node.js 22 ve yayın ajanını kendisi kurar, ajanı doğrular ve yayın ayarlarına kaydeder. Artık kurulum betiğini elle çalıştırıp sır kopyalamak gerekmiyor.",
   "Hostinger API anahtarı bağlıysa VPS'ler listelenir ve Gitmapp erişim anahtarı Hostinger üzerinden VPS'e otomatik eklenir. Başka sunucularda tek satırlık anahtar komutu bir kez çalıştırılır; şifre Gitmapp'e gitmez, özel anahtar şifreli saklanır, sunucu kimliği ilk bağlantıda kaydedilip sonraki bağlantılarda denetlenir.",
@@ -2396,13 +2405,13 @@ function deployProfile(repo,pkg){
 
 /* ================= BİLEŞENLER ================= */
 </script>
-<script src="spectrum/seven-workspace.js?v=9.52.21"></script>
+<script src="spectrum/seven-workspace.js?v=9.61.0"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.58.1"></script>
+<script src="spectrum/seven-tools.js?v=9.61.0"></script>
 <script src="spectrum/studio-delivery.js?v=9.52.13"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
-<script src="spectrum/seven-studio.js?v=9.58.1"></script>
+<script src="spectrum/seven-studio.js?v=9.61.0"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.7"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.59.1"></script>
 <script>

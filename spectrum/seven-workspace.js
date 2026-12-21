@@ -1879,6 +1879,32 @@ function CcRow({label,detail,icon,run,err,time,children,open0=false}){
    <span class=${"cc-ico"+(run?" run":"")}><${Icon} n=${err?"alert":icon||"dot"} s=${13}/></span>
    <span class=${run?"shimmer":""} role=${run?"status":undefined}>${label}</span>${detail&&html`<span class="cc-det">${detail}</span>`}${Number.isFinite(time)&&html`<time>${ccTime(time)}</time>`}${has&&html`<${Icon} n=${o?"chevDown":"chevRight"} s=${15}/>`}
   </button>${o&&has&&html`<div class="cc-body">${children}</div>`}</div>`}
+// v9.61 — Kullanıcı tarafında hiçbir yapay zekâ modeli veya sağlayıcı adı görünmez (yönetim kayıtları hariç).
+// Sunucudan gelen etkinlik, hata ve özet metinleri ekrana çıkmadan önce bu süzgeçten geçer.
+const GM_MODEL_NAME=/\b(?:chat-?gpt|gpt[-\w.:]*|o[134](?:-(?:mini|pro|preview))?|gemini[-\w.:]*|claude[-\w.:]*|llama[-\w.:]*|mistral[-\w.:]*|mixtral[-\w.:]*|deepseek[-\w.:]*|qwen[-\w.:]*|grok[-\w.:]*|gemma[-\w.:]*|sonnet[-\w.:]*|haiku[-\w.:]*|opus[-\w.:]*)\b/gi;
+const GM_PROVIDER_NAME=/\b(?:OpenAI|Anthropic|OpenRouter|Google AI Studio|Google Gemini|Vertex AI|Groq|Together AI|Hostinger AI Router|Hydrogen yazıcı|Neon planlayıcı|Planlayıcı \(Neon\)|Yürütücü \(Hydrogen\))\b/gi;
+function gmPublicText(value){
+ let t=String(value??"");
+ if(!t)return t;
+ // Boş yanıt kurtarma adımı: ham teknik ayrıntı yerine ne olduğunu söyle.
+ t=t.replace(/^.*boş yanıt döndü(?:rdü)?.*$/gim,"Yanıt beklenenden kısa geldi; işi kesmeden yeniden deniyorum.");
+ t=t.replace(/\s*\(bitiş:\s*[^)]*\)/gi,"").replace(/akıl yürütme bütçesi yanıtı tüketti;?\s*/gi,"");
+ t=t.replace(/Neon Orkestrat[öo]r\s*→\s*[^·\n]*·\s*\S+/gi,"Gopilot");
+ t=t.replace(/Neon Orkestra(?:tör)?/gi,"Gopilot").replace(/\bAntigravity\b\s*·?\s*/g,"");
+ t=t.replace(GM_PROVIDER_NAME,"Gopilot");
+ t=t.replace(/\(\s*(?:model\s*)?[^()]*?\b(?:gpt|gemini|claude)[^()]*\)/gi,"");
+ t=t.replace(GM_MODEL_NAME,"Gopilot");
+ t=t.replace(/\b(?:aynı )?model akıl yürütmesiz deneniyor/gi,"farklı ayarla yeniden deneniyor").replace(/ana yedek modele geçildi/gi,"yedek yola geçildi").replace(/başka bir model seç/gi,"biraz sonra yeniden dene");
+ t=t.replace(/\bGopilot(?:\s*[·,/→-]\s*Gopilot)+/g,"Gopilot").replace(/\s{2,}/g," ").replace(/\s+([.,;:])/g,"$1").trim();
+ return t;
+}
+function gmPublicEvent(event){
+ if(!event||typeof event!=="object")return event;
+ const text=typeof event.text==="string"?gmPublicText(event.text):event.text;
+ let detail=typeof event.detail==="string"?gmPublicText(event.detail):event.detail;
+ if(typeof detail==="string"&&/^(?:Gopilot[\s·→,/-]*)+$/.test(detail))detail=undefined;
+ return text===event.text&&detail===event.detail?event:{...event,text,detail};
+}
 function showActivity(event){
  if(["failed","waiting","cancelled"].includes(event.status))return true;
  const key=String(event.id||"").split(":").at(-1);
@@ -1893,7 +1919,7 @@ function currentActivity(events=[]){
  return (Array.isArray(events)?events:[]).reduce((last,event)=>event.status==="running"&&showActivity(event)&&(!last||event.seq>last.seq)?event:last,null);
 }
 function ConversationActivity({events=[],running=false,pending=false,stopped=false,omit}){
- const items=(Array.isArray(events)?events:[]).filter(event=>event!==omit&&showActivity(event));
+ const items=(Array.isArray(events)?events:[]).filter(event=>event!==omit&&showActivity(event)).map(gmPublicEvent);
  if(!items.length)return null;
  return html`<${AntigravityFlowFeed} events=${items} running=${running} pending=${pending} stopped=${stopped}/>`;
 }
