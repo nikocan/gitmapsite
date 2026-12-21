@@ -49,7 +49,7 @@ import { registerCodeAgent } from "./code-agent.mjs";
 import { registerDot } from "./dot.mjs";
 import { registerMultiRepo } from "./multi-repo.mjs";
 import { registerProjects } from "./projects.mjs";
-import { listOpenDevelopments, OTI_LEADERSHIP_CONDUCT, detectBrevityPreference } from "./dot-brain.mjs";
+import { listOpenDevelopments, OTI_LEADERSHIP_CONDUCT, detectBrevityPreference, verifyLiveUrl } from "./dot-brain.mjs";
 import { registerDotWorkspace } from "./dot-workspace.mjs";
 import { registerDotMail } from "./dot-mail.mjs";
 import { registerGoogleWorkspace } from "./google-workspace.mjs";
@@ -222,7 +222,9 @@ function authUser(req) {
   const t = verify(h.startsWith("Bearer ") ? h.slice(7) : "");
   if (!t?.uid || t.purpose || t.prov) return null;
   const user = q("SELECT * FROM users WHERE id=?").get(t.uid);
-  return user && (t.version ?? 0) === user.session_version ? user : null;
+  if (!user || (t.version ?? 0) !== user.session_version) return null;
+  if (user.github_token) user.github_token = decGhToken(user.github_token);
+  return user;
 }
 function upsertOAuthUser({ email, name, github_login, github_token, google_sub, ref }) {
   email = email.toLowerCase();
@@ -234,10 +236,12 @@ function upsertOAuthUser({ email, name, github_login, github_token, google_sub, 
     }
     q("UPDATE users SET email_verified=1, name=COALESCE(NULLIF(name,''),?) WHERE id=?").run(name || "", u.id);
   }
-  if (github_login) q("UPDATE users SET github_login=?, github_token=? WHERE id=?").run(github_login, github_token, u.id);
+  if (github_login) q("UPDATE users SET github_login=?, github_token=? WHERE id=?").run(github_login, encGhToken(github_token), u.id);
   if (google_sub) q("UPDATE users SET google_sub=? WHERE id=?").run(google_sub, u.id);
   workspaceConnectors.invalidate(u.id);
-  return q("SELECT * FROM users WHERE id=?").get(u.id);
+  const fresh = q("SELECT * FROM users WHERE id=?").get(u.id);
+  if (fresh?.github_token) fresh.github_token = decGhToken(fresh.github_token);
+  return fresh;
 }
 
 // ---------- Yardımcılar ----------
@@ -494,6 +498,8 @@ async function defaultModel() {
 const KEY_ENC = crypto.createHash("sha256").update(CFG.secret + ":byok").digest();
 const encKey = (plain) => { const iv = crypto.randomBytes(12); const c = crypto.createCipheriv("aes-256-gcm", KEY_ENC, iv); const e = Buffer.concat([c.update(plain, "utf8"), c.final()]); return [iv, c.getAuthTag(), e].map((b) => b.toString("base64")).join("."); };
 const decKey = (s) => { const [iv, tag, e] = s.split(".").map((x) => Buffer.from(x, "base64")); const d = crypto.createDecipheriv("aes-256-gcm", KEY_ENC, iv); d.setAuthTag(tag); return Buffer.concat([d.update(e), d.final()]).toString("utf8"); };
+const encGhToken = (plain) => { const s = String(plain || ""); if (!s) return null; return s.startsWith("enc:") ? s : "enc:" + encKey(s); };
+const decGhToken = (raw) => { const s = String(raw || ""); if (!s) return ""; if (!s.startsWith("enc:")) return s; try { return decKey(s.slice(4)); } catch { return ""; } };
 function openAIAccountKey(user, provider = "gitmapp") {
   if (provider === "gitmapp") return openAIKey(CFG.oaKey || platformConnection(E).key);
   if (provider !== "openai" || !user?.id) return "";
@@ -1887,7 +1893,7 @@ route("GET", "/api/auth/oauth/:prov/callback", async ({ req, params, url, res })
       const tr = await fetch("https://github.com/login/oauth/access_token", { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ client_id: CFG.gh.id, client_secret: CFG.gh.secret, code }) });
       const tok = (await tr.json()).access_token; if (!tok) return back("auth-hata");
       const me = await ghApi(tok, "GET", "/user"); const em = await ghApi(tok, "GET", "/user/emails");
-      if (st.uid) { if (!q("SELECT 1 FROM users WHERE id=? AND session_version=?").get(st.uid,st.version ?? 0)) return back("auth-hata"); q("UPDATE users SET github_login=?, github_token=? WHERE id=?").run(me.data.login, tok, st.uid); workspaceConnectors.invalidate(st.uid); return back(st.versions ? "github-dallar" : "github-baglandi"); }
+      if (st.uid) { if (!q("SELECT 1 FROM users WHERE id=? AND session_version=?").get(st.uid,st.version ?? 0)) return back("auth-hata"); q("UPDATE users SET github_login=?, github_token=? WHERE id=?").run(me.data.login, encGhToken(tok), st.uid); workspaceConnectors.invalidate(st.uid); return back(st.versions ? "github-dallar" : "github-baglandi"); }
       const primary = (em.data || []).find((e) => e.primary && e.verified) || (em.data || []).find((e) => e.verified);
       if (!primary) return back("auth-eposta-yok");
       u = upsertOAuthUser({ email: primary.email, name: me.data.name || me.data.login, github_login: me.data.login, github_token: tok, ref: st.ref });
@@ -3045,6 +3051,8 @@ registerHostingerDeploy({
   requireApproval: (a) => radarRelease.requireApproval(a),
   appHost: CFG.appHost,
   allowLocal: E.HOSTINGER_DEPLOY_ALLOW_LOCAL === "1" || E.DEPO_ALLOW_LOCAL === "1",
+  verifyLive: verifyLiveUrl,
+  tlsProbe: probeDomainTls,
   getAppFunctions: () => APP_FUNCTIONS,
   getAppBilling: () => APP_BILLING,
   getProjectWorkspace: () => PROJECT_WORKSPACE,
@@ -3080,7 +3088,7 @@ registerStoreLaunch({ db, route, need, billing, cfg: CFG });
 registerDepo({ db, route, need, dir: E.DEPO_DIR || path.join(path.dirname(path.resolve(CFG.db)), "depo"), allowLocal: E.DEPO_ALLOW_LOCAL === "1", publicBase: CFG.api });
 registerWebReference({ route, need });
 registerWebExplorer({ db, route, need, dir: E.EXPLORER_DIR || path.join(path.dirname(path.resolve(CFG.db)), "explorer"), allowLocal: E.EXPLORER_ALLOW_LOCAL === "1" || E.DEPO_ALLOW_LOCAL === "1", publicBase: CFG.api });
-registerWebGithubResearch({ db, route, need, publicUrl, ghTokenFor: (u) => (u && typeof u.github_token === "string" ? u.github_token : "") });
+registerWebGithubResearch({ db, route, need, publicUrl, ghTokenFor: (u) => (u && typeof u.github_token === "string" ? decGhToken(u.github_token) : "") });
 registerMagicCut({ db, route, need, rid });
 registerFigmaLib({ db, route, need, dir: E.FIGMA_DIR || path.join(path.dirname(path.resolve(CFG.db)), "figma"), allowLocal: E.FIGMA_ALLOW_LOCAL === "1", publicBase: CFG.api, encKey, decKey, apiBase: E.FIGMA_API_BASE || "https://api.figma.com" });
 // v5.98 — Yetenek Atölyesi: depo / dosya / ZIP → Gitmapp ajanının ve MCP istemcilerinin kullandığı araçlar (yalnızca yönetici)
@@ -4159,7 +4167,7 @@ route("PUT", "/api/connect/github-token", async ({ user, body }) => {
   need(r, 502, "GitHub'a ulaşılamadı, biraz sonra tekrar deneyin"); need(r.status !== 401, 400, "GitHub bu anahtarı kabul etmedi (süresi dolmuş ya da yanlış kopyalanmış)"); need(r.ok, 502, "GitHub yanıt vermedi (" + r.status + ")");
   const me = await r.json(); const scopes = (r.headers.get("x-oauth-scopes") || "").split(",").map((s) => s.trim()).filter(Boolean);
   need(!scopes.length || scopes.some((s) => s === "repo" || s === "public_repo"), 400, "Anahtarda depo izni yok; oluştururken “repo” kutusunu işaretle");
-  q("UPDATE users SET github_login=?, github_token=? WHERE id=?").run(String(me.login || "").slice(0, 100), tok, user.id);
+  q("UPDATE users SET github_login=?, github_token=? WHERE id=?").run(String(me.login || "").slice(0, 100), encGhToken(tok), user.id);
   workspaceConnectors.invalidate(user.id);
   return { ok: true, login: me.login, scopes, user: pubUser(q("SELECT * FROM users WHERE id=?").get(user.id)) };
 });

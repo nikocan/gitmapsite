@@ -151,6 +151,8 @@ export function registerHostingerDeploy({
   getAppFunctions = null,
   getAppBilling = null,
   getProjectWorkspace = null,
+  verifyLive = null,
+  tlsProbe = null,
   scriptPath = path.resolve(process.cwd(), "scripts/setup-hostinger-vps.sh")
 }) {
   const q = (sql) => db.prepare(sql);
@@ -560,6 +562,9 @@ export function registerHostingerDeploy({
         detail: `Hostinger VPS ajanına (${agentHost}) deploy isteği gönderiliyor...`
       });
 
+      if (/^http:\/\//i.test(agentUrl) && !/^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::|\/|$)/i.test(agentUrl)) {
+        emit({ type: "log", line: "[uyarı] VPS ajanı düz HTTP üzerinden çağrılıyor; üretim ortamında HTTPS (Caddy ters vekil) önerilir." });
+      }
       const appName = cleanAppName(repoName || app.slug || app.title);
       const agentRes = await callVpsAgent({
         agentUrl,
@@ -580,7 +585,34 @@ export function registerHostingerDeploy({
         emit({ type: "step", step: 2, status: "done", title: "Adım 2: Docker Build Tamamlandı", detail: agentRes.port ? `Port ${agentRes.port}` : "Konteyner çalışıyor" });
       }
       if (!collectedSteps.some((s) => s.step === 3 && s.status === "done")) {
-        emit({ type: "step", step: 3, status: "done", title: "Adım 3: SSL Sertifikası ve Domain Aktif", detail: liveUrl });
+        emit({ type: "step", step: 3, status: "done", title: "Adım 3: Caddy ve Alan Adı Yönlendirildi", detail: liveUrl });
+      }
+
+      let verification = null;
+      if (typeof verifyLive === "function" || typeof tlsProbe === "function") {
+        emit({ type: "step", step: 4, status: "running", title: "Adım 4: Canlı Site & TLS Doğrulaması", detail: `${liveUrl} kontrol ediliyor...` });
+        const [httpRes, tlsRes] = await Promise.all([
+          typeof verifyLive === "function"
+            ? Promise.resolve().then(() => verifyLive(liveUrl)).catch((e) => ({ ok: false, error: e?.message || "HTTP kontrolü başarısız" }))
+            : null,
+          typeof tlsProbe === "function" && domain && !/^(?:127\.0\.0\.1|localhost)$/i.test(domain)
+            ? Promise.resolve().then(() => tlsProbe(domain, 4000)).catch((e) => ({ ok: false, error: e?.message || "TLS kontrolü başarısız" }))
+            : null,
+        ]);
+        const okHttp = httpRes ? !!httpRes.ok : true;
+        const okTls = tlsRes ? !!tlsRes.ok : true;
+        const vOk = okHttp && okTls;
+        const detailParts = [];
+        if (httpRes) detailParts.push(httpRes.ok ? `HTTP ${httpRes.status} (${httpRes.ms || 0} ms)` : `HTTP hata: ${httpRes.error || httpRes.status || "?"}`);
+        if (tlsRes) detailParts.push(tlsRes.ok ? "TLS geçerli" : `TLS bekleniyor${tlsRes.error ? " (" + tlsRes.error + ")" : ""}`);
+        verification = { ok: vOk, http: httpRes, tls: tlsRes };
+        emit({
+          type: "step",
+          step: 4,
+          status: vOk ? "done" : "error",
+          title: vOk ? "Adım 4: Canlı Site & TLS Doğrulandı" : "Adım 4: Canlı Doğrulama Eksik/Başarısız",
+          detail: detailParts.join(" · ") || liveUrl,
+        });
       }
 
       const finishedAt = now();
@@ -593,7 +625,7 @@ export function registerHostingerDeploy({
       );
       saveConfig(user.id, appId, { vpsIp: vpsIp || agentHost, agentUrl, webhookSecret, domain, env, lastStatus: "ok", lastUrl: liveUrl });
 
-      const donePayload = { ok: true, runId, liveUrl, repoUrl, domain, port: agentRes.port || null };
+      const donePayload = { ok: true, runId, liveUrl, repoUrl, domain, port: agentRes.port || null, ...(verification ? { verification } : {}) };
       if (wantsStream) {
         emit({ type: "done", ...donePayload });
         if (!res.writableEnded) res.end();

@@ -64,8 +64,9 @@ window.GitmappPublishCenter = function ({
     const [deploying, setDeploying] = useState(false);
     const [vpsSteps, setVpsSteps] = useState([
       { n: 1, state: "idle", title: "Adım 1: GitHub Repo Oluşturuldu", detail: "Proje kodları GitHub deposuna gönderilir" },
-      { n: 2, state: "idle", title: "Adım 2: Docker Build Alınıyor", detail: "Hostinger VPS üzerinde imaj derlenir ve konteyner başlatılır" },
-      { n: 3, state: "idle", title: "Adım 3: SSL Sertifikası ve Domain Aktif", detail: "Caddy ters vekil + otomatik Let's Encrypt HTTPS bağlanır" }
+      { n: 2, state: "idle", title: "Adım 2: Docker Build Alınıyor", detail: "Hostinger VPS üzerinde imaj derlenir, sağlık kontrolünden geçip başlatılır" },
+      { n: 3, state: "idle", title: "Adım 3: Caddy ve Alan Adı Yönlendirildi", detail: "Caddy ters vekil + otomatik Let's Encrypt HTTPS bağlanır" },
+      { n: 4, state: "idle", title: "Adım 4: Canlı Site & TLS Doğrulaması", detail: "HTTP yanıt kodu ve SSL sertifikası gerçek istekle kontrol edilir" }
     ]);
     const [vpsLogs, setVpsLogs] = useState([]);
     const [vpsLiveUrl, setVpsLiveUrl] = useState("");
@@ -565,6 +566,7 @@ window.GitmappPublishCenter = function ({
       await api("PATCH", `/api/apps/${encodeURIComponent(a.id)}/channels/contacts/${encodeURIComponent(contactId)}`, { crmStage });
       await openChannelThread(chActiveConvId);
       setNotice({ text: `CRM aşaması güncellendi: ${crmStage}` });
+    });
 
     async function loadAppFiles() {
       if (!auth?.user || !a?.id) return;
@@ -2468,7 +2470,7 @@ window.GitmappPublishCenter = function ({
                             ${busy === "sb-fn-dep" ? "Yayınlanıyor…" : "Edge Function Yayınla"}
                           </button>
                         </div>
-                        {(sbOverview?.functions || []).length > 0 && html`
+                        ${(sbOverview?.functions || []).length > 0 && html`
                           <div style=${{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
                             ${sbOverview.functions.map((f) => html`
                               <button key=${f.slug} type="button" class="btn g s" onClick=${() => copy(`https://${activeSupabaseRef}.supabase.co/functions/v1/${f.slug}`, `${f.slug} URL kopyalandı`)}>
@@ -2484,7 +2486,7 @@ window.GitmappPublishCenter = function ({
                           <h3>4. Supabase Gizli Anahtarları (Yalnız Adlar Görünür)</h3>
                           <span class="pc-badge">${(sbOverview?.secrets || []).length} anahtar</span>
                         </div>
-                        {(sbOverview?.secrets || []).length > 0 && html`
+                        ${(sbOverview?.secrets || []).length > 0 && html`
                           <div style=${{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
                             ${sbOverview.secrets.map((s) => html`<span key=${s.name} class="pc-badge">${s.name}</span>`)}
                           </div>
