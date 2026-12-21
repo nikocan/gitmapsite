@@ -42,7 +42,7 @@ const open = async (vp) => {
 { // Masaüstü
   const [ctx, pg, errs] = await open({ width: 1440, height: 900 });
   ok(await pg.locator(".gm-top-tabs").count() === 0, "1440 üstte Sohbet/Geliştir sekmesi yok (tek akış)");
-  ok(await pg.locator(".sv3-mod-ico.has-tile svg.gm-app-icon").count() >= 8, "1440 sol menü Apple tarzı simgelerle");
+  ok(await pg.locator(".sv3-mod-ico svg.gm-icon").count() >= 8 && await pg.locator(".gm-app-icon").count() === 0, "1440 sol menü sade simgelerle (renkli zemin + ince çizgi)");
   await pg.screenshot({ path: SHOTS + "/1440-sidebar.png", clip: { x: 0, y: 0, width: 360, height: 900 } });
   ok(await pg.locator(".od-fab").count() === 0, "1440 üst çubukta Oti küresi varken ikinci bir küre çıkmıyor");
   ok(await pg.locator(".thread-dupe-toggle", { hasText: "+2" }).count() === 1, "1440 aynı adlı 3 çalışma tek satırda (+2)");

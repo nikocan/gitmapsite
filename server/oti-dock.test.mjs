@@ -1,4 +1,4 @@
-// v9.63.0 — Oti yan asistanı (spectrum/oti-dock.js) ve Apple tarzı simge seti (spectrum/gm-app-icons.js)
+// v9.63.0 — Oti yan asistanı (spectrum/oti-dock.js), tek akış ve sol menü düzeni
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -6,7 +6,6 @@ import { readFileSync } from "node:fs";
 
 const require = createRequire(import.meta.url);
 const { topicRoute, branchSlug } = require("../spectrum/oti-dock.js");
-const icons = require("../spectrum/gm-app-icons.js");
 const active = { title: "Kozmetik Üretim ERP", prompt: "kozmetik üretimi hammadde stok parti takibi", branch: "oti/kozmetik-uretim-erp-in5i" };
 
 test("aynı konudaki geliştirme isteği açık projede kalır", () => {
@@ -29,13 +28,10 @@ test("dal adı Türkçe karakterden arınır ve oti/ ile başlar", () => {
   assert.match(branchSlug("Çiçekçi şöleni ğüş"), /^oti\/[a-z0-9-]+$/);
 });
 
-test("her sol menü modülünün Apple tarzı simgesi var", () => {
-  for (const id of ["genel", "projeler", "studyo", "saha", "sahamerkez", "ajanlar", "git8", "yonetim", "raporlar", "ozel", "oti"]) {
-    const svg = icons.tile(id, 26);
-    assert.match(svg, /^<svg class="gm-app-icon"[^>]*aria-hidden="true"/);
-    assert.ok(svg.endsWith("</svg>"));
-    assert.ok(icons.GLYPHS[id] && icons.TONES[id]);
-  }
+test("sol menü simgeleri sade kalır: renkli zemin + ince çizgi (degrade simge yok)", () => {
+  const wb = readFileSync(new URL("../spectrum/antigravity-workbench.js", import.meta.url), "utf8");
+  assert.match(wb, /<span class="sv3-mod-ico" aria-hidden="true"><\$\{Icon\} n=\$\{item\.icon\} s=\$\{16\}\/><\/span>/);
+  assert.doesNotMatch(wb, /GitmappAppIcons/);
 });
 
 test("Stüdyo dal adı oturuma bağlı ve kararlı (her seferinde yeni dal açılmaz)", () => {

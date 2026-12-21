@@ -123,17 +123,6 @@ html[data-theme="light"]{
 }
 @media print{.od-panel,.od-fab{display:none!important}}
 
-/* --- Apple tarzı modül simgeleri (spectrum/gm-app-icons.js) --- */
-:root[data-spectrum] #root .app.work-shell .sv3-mod .sv3-mod-ico.has-tile,
-:is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .sv3-mod .sv3-mod-ico.has-tile,
-:root[data-spectrum] #root .app.work-shell .ag-side-quick .ag-sq-btn.sv3-mod.on .sv3-mod-ico.has-tile{
-  background:transparent!important;width:26px;height:26px;flex:0 0 26px;border-radius:7px;
-  filter:drop-shadow(0 2px 5px rgba(10,0,20,.28));transition:transform .25s var(--od-ease)}
-:root[data-spectrum] #root .app.work-shell .sv3-mod .sv3-mod-ico.has-tile svg{stroke:none!important;display:block}
-:root[data-spectrum] #root .app.work-shell .ag-sq-btn.sv3-mod:hover .sv3-mod-ico.has-tile{transform:scale(1.06)}
-:root[data-spectrum] #root .app.work-shell .ag-side-quick .ag-sq-btn.sv3-mod.on .sv3-mod-ico.has-tile{box-shadow:0 0 10px rgba(255,255,255,.35)}
-@media (prefers-reduced-motion:reduce){:root[data-spectrum] #root .app.work-shell .sv3-mod-ico.has-tile{transition:none}}
-
 /* --- Oti penceresinde canlı sesli görüşme --- */
 .od-voice{display:flex;align-items:center;gap:6px;margin:0 10px 8px;padding:8px 8px 8px 12px;border-radius:16px;
   background:linear-gradient(135deg,rgba(56,211,159,.14),rgba(176,75,255,.12));animation:od-msg .35s var(--od-ease) both}

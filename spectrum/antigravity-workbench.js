@@ -951,7 +951,7 @@
             aria-current=${on ? "page" : undefined}
             onClick=${() => go(item.id)}
           >
-            ${global.GitmappAppIcons ? html`<span class="sv3-mod-ico has-tile" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: global.GitmappAppIcons.tile(item.tone, 26) }}></span>` : html`<span class="sv3-mod-ico" aria-hidden="true"><${Icon} n=${item.icon} s=${16}/></span>`}
+            <span class="sv3-mod-ico" aria-hidden="true"><${Icon} n=${item.icon} s=${16}/></span>
             <span class="sv3-mod-label">${item.label}</span>
             ${badge > 0 && html`<b class="ag-sq-badge sv3-mod-badge" aria-label=${badge + " çalışan iş"}>${badge}</b>`}
           </button>`;
