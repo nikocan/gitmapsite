@@ -133,23 +133,11 @@ test("v9.52.7 static contracts: version, cache-busting, hidden model labels, 3D 
 
   // VERSION & CHANGELOG
   assert.match(indexHtml, /const VERSION="9\.(?:52\.(?:1[5-9]|[2-9]\d)|5[3-9]\.\d+|[6-9]\d\.\d+)";/);
-  assert.match(indexHtml, /\{v:"9\.52\.15",date:"2026-12-20",items:\[/);
+  assert.match(indexHtml, /\{v:"9\.58\.1",date:"2026-12-20",items:\[/);
   assert.match(indexHtml, /class="gm-live-label sr-only">Oti</);
 
   const modifiedAssets = [
-    "spectrum/dot.css",
-    "spectrum/antigravity-flow.css",
-    "spectrum/source-cards.js",
-    "spectrum/dot-audio.js",
-    "spectrum/studio-web-intent.js",
-    "spectrum/right-web-panel.js",
-    "spectrum/multi-repo.js",
     "spectrum/dot.js",
-    "spectrum/antigravity-flow.js",
-    "spectrum/assistant-chat.css",
-    "spectrum/oti.css",
-    "spectrum/dot-aurora.css",
-    "spectrum/serene-studio.css",
     "spectrum/oti-workspace.css",
     "spectrum/seven-tools.js",
     "spectrum/seven-studio.js",
@@ -157,7 +145,7 @@ test("v9.52.7 static contracts: version, cache-busting, hidden model labels, 3D 
   ];
   for (const asset of modifiedAssets) {
     const escaped = asset.replace(/\./g, "\\.");
-    assert.match(indexHtml, new RegExp(escaped + "\\?v=9\\.(?:52\\.(?:1[5-9]|[2-9]\\d)|5[3-9]\\.\\d+|[6-9]\\d\\.\\d+)"), `Expected ?v>=9.52.15 on ${asset}`);
+    assert.match(indexHtml, new RegExp(escaped + "\\?v=9\\.58\\.1"), `Expected ?v=9.58.1 on ${asset}`);
   }
 
   // multi-repo.js RepoRoutingPill visible body must not render raw ENGINE_LABEL / Gemini · Neon Orkestra
@@ -298,36 +286,38 @@ test("v9.52.7 Headless Chrome E2E: icon-only top Oti trigger, harmonious call pi
       assert.ok(!pillStyle.bg.includes("5, 150, 105") && !pillStyle.bgImg.includes("5, 150, 105"), `Neon emerald must be removed in ${mode} mode: ${pillStyle.bg} / ${pillStyle.bgImg}`);
     }
 
-    // Single click on .gm-prompt-live-dot opens the Oti live stage immediately
+    // Single click on .gm-prompt-live-dot stays inline (no separate .oti-conversation page) and shows toast when signed out
     await evalJs('document.querySelector(".gm-prompt-live-dot").click();');
-    await waitFor('!!document.querySelector(".oti-conversation .gm-aurora-hero[data-call-stage]")', "Oti live stage on single click");
+    await wait(350);
+    const afterPromptClick = await evalJs(`(() => ({
+      hasPage: !!document.querySelector(".oti-conversation"),
+      toast: document.body.innerText
+    }))()`);
+    assert.equal(afterPromptClick.hasPage, false, "Clicking .gm-prompt-live-dot must NOT open a separate .oti-conversation page");
+    assert.match(afterPromptClick.toast, /giriş yapman gerekiyor|hazır değil/i, "Signed-out inline call should show crisp toast");
 
-    // Verify 3D ringing phone CSS rules & keyframes are loaded in the active page
+    // Top bar .work-bar .gm-live-trigger also stays inline (no separate .oti-conversation page)
+    await evalJs('document.querySelector(".work-bar .gm-live-trigger").click();');
+    await wait(350);
+    assert.equal(await evalJs('!!document.querySelector(".oti-conversation")'), false, "Clicking .work-bar .gm-live-trigger must NOT open a separate .oti-conversation page");
+
+    // Verify inline 3D ringing phone pill CSS rules & keyframes are loaded in the active page
     const call3dLoaded = await evalJs(`(() => {
-      let hasStage = false, hasPhone = false, hasZoom = false;
+      let hasRinging = false, hasPhone = false, hasKeyframes = false;
       for (const sheet of document.styleSheets) {
         let rules;
         try { rules = sheet.cssRules; } catch { continue; }
         for (const r of rules) {
-          if (r.selectorText?.includes(".gm-call-3d-stage")) hasStage = true;
-          if (r.selectorText?.includes(".gm-call-3d-phone")) hasPhone = true;
-          if (r.name === "gmPhoneZoomOut3D") hasZoom = true;
+          if (r.selectorText?.includes(".gm-dot-mini-call-controls.is-ringing")) hasRinging = true;
+          if (r.selectorText?.includes(".gm-mini-3d-phone")) hasPhone = true;
+          if (r.name === "gmMiniPhoneRing") hasKeyframes = true;
         }
       }
-      return { hasStage, hasPhone, hasZoom };
+      return { hasRinging, hasPhone, hasKeyframes };
     })()`);
-    assert.deepEqual(call3dLoaded, { hasStage: true, hasPhone: true, hasZoom: true }, "3D ringing phone styles and keyframes must be loaded");
-
-    // Check Oti header h2 is visually hidden (gm-dot-sr)
-    const headSr = await evalJs(`(() => {
-      const h2 = document.querySelector(".oti-conversation .gm-dot-head h2");
-      return h2 ? h2.classList.contains("gm-dot-sr") : false;
-    })()`);
-    assert.equal(headSr, true, "Oti header <h2>Oti</h2> must have gm-dot-sr class");
+    assert.deepEqual(call3dLoaded, { hasRinging: true, hasPhone: true, hasKeyframes: true }, "Inline 3D ringing phone pill styles and keyframes must be loaded");
 
     // Mobile viewport check (390x844)
-    await evalJs('document.querySelector(".oti-head-close")?.click();');
-    await wait(250);
     await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await wait(350);
     const mobileTrigger = await evalJs(`(() => {

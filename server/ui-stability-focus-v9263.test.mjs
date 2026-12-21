@@ -390,7 +390,7 @@ test("v9.26.3 Chrome E2E: iç odak çerçevesi sıfır, bölümler sabit, iPad d
   // Oti yan panel istem alanı odak çerçevesi kontrolü
   const hasOtiTrigger = await js("Boolean(document.querySelector('.work-bar .gm-dot-trigger'))");
   if (hasOtiTrigger) {
-    await js("document.querySelector('.work-bar .gm-dot-trigger').click()");
+    await js("window.dispatchEvent(new CustomEvent('gm:dot-open', { detail: { panel: 'chat', layout: 'chat' } }))");
     await until("document.querySelector('.gm-dot .gm-dot-composer textarea')");
     await checkCompositeFocus("Oti-composer", ".gm-dot .gm-dot-composer textarea", true);
     await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
