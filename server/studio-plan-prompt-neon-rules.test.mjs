@@ -69,7 +69,7 @@ test("Studio composer clears duplicate planned drafts, keeps approval chips visi
   assert.match(studio, /return nx\.length>0&&\(!input\.trim\(\)\|\|waitingApproval\)&&!busy&&!todo\?\.running/);
   assert.match(studio, /class="gm-studio-cap-pill"/);
   assert.match(studio, /capAlreadyUsed/);
-  assert.match(studio, /(?:yakalanan )?kaynak eklendi/);
+  assert.match(studio, /kaynak eklendi/);
   assert.match(studio, /cur\.includes\(capPrompt\)\?cur:/);
 });
 

@@ -174,7 +174,7 @@
 <script src="spectrum/oti-build-guide.js?v=9.51.0"></script>
 <script src="spectrum/editorial-showcase.js?v=9.51.0"></script>
 <script src="spectrum/gitmapp-store-page.js?v=9.52.0"></script>
-<script src="spectrum/dot.js?v=9.58.2"></script>
+<script src="spectrum/dot.js?v=9.59.1"></script>
 <script src="spectrum/agent-mcp-actions.js?v=9.37.0"></script>
 <script src="spectrum/antigravity-flow.js?v=9.52.15"></script>
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
@@ -202,7 +202,7 @@
 <script src="spectrum/antigravity-workbench.js?v=9.52.14"></script>
 <script src="spectrum/project-workspace.js?v=9.52.24"></script>
 <script src="spectrum/antigravity-chrome.js?v=9.52.24"></script>
-<script src="spectrum/top-menu-drawer.js?v=9.58.2"></script>
+<script src="spectrum/top-menu-drawer.js?v=9.59.1"></script>
 <script src="spectrum/antigravity-award-showcase.js?v=9.52.6"></script>
 <script src="spectrum/antigravity-discovery-hub.js?v=9.52.6"></script>
 <script src="catalog/topics.js?v=5761"></script>
@@ -229,7 +229,7 @@ const ROUTE_BUNDLES={
  "field-sales":{css:["spectrum/field-sales.css?v=9.52.9"],js:["spectrum/field-sales.js?v=9.52.7"]},
  "dot-factory":{css:["spectrum/agent-mobile-3d.css?v=9.52.9","spectrum/agent-cloud-mobile.css?v=9.52.9","spectrum/agent-phone-studio.css?v=9.52.9","spectrum/assistant-ecosystem.css?v=9.52.9","spectrum/dot-factory.css?v=9.52.9"],js:["spectrum/agent-mobile-3d.js?v=9.24.0","spectrum/agent-cloud-mobile.js?v=9.49.0","spectrum/agent-phone-studio.js?v=9.49.3","spectrum/assistant-ecosystem.js?v=9.12.0","spectrum/dot-factory.js?v=9.44.1"]},
  "admin-command":{css:["spectrum/admin-command-studio.css?v=9.52.9"],js:["spectrum/admin-command-studio.js?v=9.21.1"]},
- "publish-center":{css:["spectrum/publish-center.css?v=9.52.9"],js:["spectrum/publish-center.js?v=9.58.2"]},
+ "publish-center":{css:["spectrum/publish-center.css?v=9.52.9"],js:["spectrum/publish-center.js?v=9.59.1"]},
  "mail-inbox":{css:["spectrum/mail-inbox.css?v=9.52.9"],js:["spectrum/mail-inbox.js?v=7.9.0"]},
  "effects":{css:["spectrum/discovery.css?v=9.52.9"],js:["spectrum/discovery.js?v=1"]},
  "download-legal":{css:["spectrum/download-legal.css?v=9.52.9"],js:["spectrum/download-legal.js?v=9.23.0"]},
@@ -355,12 +355,18 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.58.2";
+const VERSION="9.59.1";
 const CHANGELOG=[
- {v:"9.58.2",date:"2026-12-20",items:[
+ {v:"9.59.1",date:"2026-12-20",items:[
   "Kod Ajanı oturum açan tüm kullanıcılara açıldı: kullanıcılar kendi GitHub depolarını bağlayıp yalnızca kendi projelerini, derslerini ve çalıştırmalarını görür (çapraz hesap 403 engeli). Yönetici olmayan projelerde diğer yöneticilerin anahtarları veya sunucu GITHUB_TOKEN kullanılmaz, yerel betik/test/sandbox çalıştırma kapalıdır, otomatik birleştirme/yayın ve iş akışı izin listesi kapatılır (en fazla 15 proje).",
   "Sor ve Kodla kipleri eklendi: Sor (salt okunur analiz) kipinde dosya düzenleme, silme, betik, yerel test ve iş akışı çağrıları engellenir ve yanıt PR açmadan döner. Kodla kipinde ayrı dal/PR açılır ve dosya bazlı birleşik Diff önizlemesi (+eklenen / −silinen) gösterilir.",
   "Paralel görev kuyruğu ve arayüz iyileştirmeleri: aynı anda en fazla 3 paralel görev başlatılabilir, aktif görev varken yeni görev başlatma ve geçmiş kayıtlar arasında geçiş kilitlenmez. Üst menü, Oti yönlendirmesi ve arka plan görev listesi kullanıcı erişimine açıldı."
+ ]},
+ {v:"9.59.0",date:"2026-12-20",items:[
+  "Oti’ye salt okunur kod ve şema kanıt toplama döngüsü (server/dot-evidence.mjs) eklendi: bağlı GitHub deposundaki dosya ağacı, ekran rotaları, SQL tabloları ve örnek ortam değişken adları gizli dosya/değerler okunmadan önbellekli biçimde incelenir.",
+  "Proje sağlık ve güvenlik denetimi bağlama bağlandı: demo/test giriş dosyaları, sabit katalog ile göç uyuşmazlığı, eksik otomatik yedekleme (cron/pg_dump), eksik izleme bağlantısı ve PWA durumu risk sırasıyla Oti yanıtlarına aktarılır.",
+  "Konuşmada kalıcı yol haritası (dot_roadmaps, GET/POST /api/dot/roadmap) eklendi: çok aşamalı planlar kaydedilir, “Sırayla devam et”, “2’den başla” ve “Planı temizle” komutları ya da kart düğmeleriyle onay gerektiren eşikler korunarak aşama aşama ilerlenir.",
+  "Sohbet akışına katlanabilir “İnceleme adımları (N)” özeti ve etkileşimli yol haritası kartı eklendi."
  ]},
  {v:"9.58.1",date:"2026-12-20",items:[
   "Oti’nin ayrı tam ekran sayfa olarak açılması kaldırıldı: üst çubuk, prompt alanı, mobil menü ve kısayol çağrılarının tümü bulunulan sayfadan ayrılmadan çalışır.",
@@ -2388,7 +2394,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
 <script src="spectrum/seven-studio.js?v=9.58.1"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.7"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.58.2"></script>
+<script src="spectrum/seven-pages.js?v=9.59.1"></script>
 <script>
 const getPublishCenterMod=()=>_lazyMods.publishCenter||(_lazyMods.publishCenter=window.GitmappPublishCenter?window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog}):null);
 const PublishCenter=lazyView("publish-center",()=>getPublishCenterMod()?.PublishCenter,"Yayın Merkezi yükleniyor…");
