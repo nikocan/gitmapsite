@@ -188,3 +188,12 @@ test("v9.59.0: app-channels businessContext ile otomatik taslak üretir ve Whats
   assert.equal(msg.status, "read");
   db.close();
 });
+
+test("v9.60.0: publish-center.js WhatsApp autoDraft/businessContext arayüzü ve Adım 4 sıfırlamasını içerir", () => {
+  const pc = fs.readFileSync(path.join(ROOT, "spectrum/publish-center.js"), "utf8");
+  assert.match(pc, /autoDraft:\s*waAutoDraft/);
+  assert.match(pc, /businessContext:\s*waBizCtx/);
+  assert.match(pc, /Gelen mesajda otomatik taslak \(pending\) oluştur/);
+  assert.match(pc, /Örnek Şablon Doldur/);
+  assert.equal((pc.match(/Adım 4: Canlı Site & TLS Doğrulaması/g) || []).length >= 2, true);
+});

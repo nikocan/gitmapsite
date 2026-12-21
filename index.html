@@ -229,7 +229,7 @@ const ROUTE_BUNDLES={
  "field-sales":{css:["spectrum/field-sales.css?v=9.52.9"],js:["spectrum/field-sales.js?v=9.52.7"]},
  "dot-factory":{css:["spectrum/agent-mobile-3d.css?v=9.52.9","spectrum/agent-cloud-mobile.css?v=9.52.9","spectrum/agent-phone-studio.css?v=9.52.9","spectrum/assistant-ecosystem.css?v=9.52.9","spectrum/dot-factory.css?v=9.52.9"],js:["spectrum/agent-mobile-3d.js?v=9.24.0","spectrum/agent-cloud-mobile.js?v=9.49.0","spectrum/agent-phone-studio.js?v=9.49.3","spectrum/assistant-ecosystem.js?v=9.12.0","spectrum/dot-factory.js?v=9.44.1"]},
  "admin-command":{css:["spectrum/admin-command-studio.css?v=9.52.9"],js:["spectrum/admin-command-studio.js?v=9.21.1"]},
- "publish-center":{css:["spectrum/publish-center.css?v=9.52.9"],js:["spectrum/publish-center.js?v=9.59.0"]},
+ "publish-center":{css:["spectrum/publish-center.css?v=9.52.9"],js:["spectrum/publish-center.js?v=9.60.0"]},
  "mail-inbox":{css:["spectrum/mail-inbox.css?v=9.52.9"],js:["spectrum/mail-inbox.js?v=7.9.0"]},
  "effects":{css:["spectrum/discovery.css?v=9.52.9"],js:["spectrum/discovery.js?v=1"]},
  "download-legal":{css:["spectrum/download-legal.css?v=9.52.9"],js:["spectrum/download-legal.js?v=9.23.0"]},
@@ -355,8 +355,13 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.59.0";
+const VERSION="9.60.0";
 const CHANGELOG=[
+ {v:"9.60.0",date:"2026-12-21",items:[
+  "Yayın Merkezi (#pc-channels-card) içine WhatsApp İşletme Bilgileri (menü, fiyat, saat, adres, SSS), örnek şablon düğmesi ve gelen mesajda otomatik taslak (pending) oluşturma anahtarı eklendi.",
+  "Hostinger VPS dağıtım başlangıcında Adım 4 (Canlı Site & TLS Doğrulaması) ve doğru Adım 3 etiketi korundu.",
+  "CI testleri yeşillendirildi: server.mjs 4.200 satır sınırının altına indirildi (4.195 satır) ve mobile-chatgpt-shell-v9506.test.mjs tarih doğrulaması YYYY-AA-GG biçimine genelleştirildi."
+ ]},
  {v:"9.59.0",date:"2026-12-21",items:[
   "CI ve yayın arayüzü düzeltildi: spectrum/publish-center.js sözdizimi hataları (eksik }); ve iki eksik $ şablon ifadesi), app-cron.test.mjs KV slug uyumu, prompts.mjs metin temizliği ve studio-plan-prompt K10 etiketi düzeltildi.",
   "Sır koruması ve yayın doğrulaması güçlendirildi: conversation-tools.js artık sbp_, sb_secret_, gfa_, EAA... ve SSH private key biçimlerini sohbette engeller; users.github_token AES-256-GCM ile şifrelenir (geriye uyumlu); Hostinger VPS dağıtımı aday konteyner sağlık kontrolüyle güvenli geçiş yapar ve Adım 4'te gerçek HTTP + TLS doğrulaması (verifyLiveUrl + probeDomainTls) çalıştırır.",

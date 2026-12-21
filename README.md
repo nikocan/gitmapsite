@@ -17,6 +17,20 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## WhatsApp İşletme Bağlamı Arayüzü ve CI Uyumu (v9.60.0)
+
+### Nerede
+- İstemci: `spectrum/publish-center.js` (`#pc-channels-card`, `vpsSteps`).
+- Sunucu & testler: `server/server.mjs`, `server/mobile-chatgpt-shell-v9506.test.mjs`, `server/readiness-v9590.test.mjs`.
+
+### Ne yapar
+- Yayın Merkezi WhatsApp formuna `autoDraft` onay kutusu, `businessContext` (menü/fiyat/saat/adres/SSS) metin alanı ve tek tıkla örnek şablon doldurma düğmesi ekler.
+- VPS canlı dağıtım başlatıldığında `vpsSteps` sıfırlamasında `Adım 4: Canlı Site & TLS Doğrulaması` adımını korur.
+- `server.mjs` satır sayısını `4.195` (`< 4.200`) olarak tutar ve `mobile-chatgpt-shell-v9506.test.mjs` tarih regex'ini genelleştirir.
+
+### Testler
+- `node --test server/readiness-v9590.test.mjs server/mobile-chatgpt-shell-v9506.test.mjs server/phase5-backend-consolidation-v95211.test.mjs server/ui-copy-discipline-v95214.test.mjs`
+
 ## Yayın Doğrulama, Token Şifreleme ve WhatsApp Hazırlığı (v9.59.0)
 
 ### Nerede

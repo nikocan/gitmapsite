@@ -150,6 +150,8 @@ window.GitmappPublishCenter = function ({
     const [waVerifyTok, setWaVerifyTok] = useState("");
     const [waAppSecret, setWaAppSecret] = useState("");
     const [waAccessTok, setWaAccessTok] = useState("");
+    const [waAutoDraft, setWaAutoDraft] = useState(false);
+    const [waBizCtx, setWaBizCtx] = useState("");
     const [tgEnabled, setTgEnabled] = useState(false);
     const [tgBotUser, setTgBotUser] = useState("");
     const [tgBotTok, setTgBotTok] = useState("");
@@ -451,6 +453,8 @@ window.GitmappPublishCenter = function ({
         if (wa) {
           setWaEnabled(!!wa.enabled);
           setWaPhoneId(wa.config?.phoneNumberId || "");
+          setWaAutoDraft(!!wa.config?.autoDraft);
+          setWaBizCtx(wa.config?.businessContext || "");
         }
         if (tg) {
           setTgEnabled(!!tg.enabled);
@@ -479,6 +483,8 @@ window.GitmappPublishCenter = function ({
         const j = await api("PUT", `/api/apps/${encodeURIComponent(a.id)}/channels/whatsapp`, {
           enabled: waEnabled,
           phoneNumberId: waPhoneId.trim(),
+          autoDraft: waAutoDraft,
+          businessContext: waBizCtx,
           ...(waVerifyTok.trim() ? { verifyToken: waVerifyTok.trim() } : {}),
           ...(waAppSecret.trim() ? { appSecret: waAppSecret.trim() } : {}),
           ...(waAccessTok.trim() ? { accessToken: waAccessTok.trim() } : {}),
@@ -1164,7 +1170,8 @@ window.GitmappPublishCenter = function ({
       setVpsSteps([
         { n: 1, state: "running", title: "Adım 1: GitHub Deposuna Gönderiliyor", detail: "Bağlantı kuruluyor..." },
         { n: 2, state: "idle", title: "Adım 2: Docker Build Alınıyor", detail: "Bekliyor" },
-        { n: 3, state: "idle", title: "Adım 3: SSL Sertifikası ve Domain Aktif", detail: "Bekliyor" }
+        { n: 3, state: "idle", title: "Adım 3: Caddy ve Alan Adı Yönlendirildi", detail: "Bekliyor" },
+        { n: 4, state: "idle", title: "Adım 4: Canlı Site & TLS Doğrulaması", detail: "Bekliyor" }
       ]);
 
       try {
@@ -1845,6 +1852,14 @@ window.GitmappPublishCenter = function ({
                     <input class="pc-in" type="password" autocomplete="new-password" aria-label="WhatsApp Verify Token" placeholder=${chData?.channels?.whatsapp?.secrets?.hasVerifyToken ? `Verify Token (${chData.channels.whatsapp.secrets.verifyTokenHint})` : "Verify Token (boşsa otomatik üretilir)"} value=${waVerifyTok} onInput=${(e) => setWaVerifyTok(e.target.value)} />
                     <input class="pc-in" type="password" autocomplete="new-password" aria-label="WhatsApp App Secret" placeholder=${chData?.channels?.whatsapp?.secrets?.hasAppSecret ? `App Secret (${chData.channels.whatsapp.secrets.appSecretHint})` : "App Secret (HMAC doğrulama)"} value=${waAppSecret} onInput=${(e) => setWaAppSecret(e.target.value)} />
                     <input class="pc-in" type="password" autocomplete="new-password" aria-label="WhatsApp Access Token" placeholder=${chData?.channels?.whatsapp?.secrets?.hasAccessToken ? `Access Token (${chData.channels.whatsapp.secrets.accessTokenHint})` : "Access Token (gönderim için)"} value=${waAccessTok} onInput=${(e) => setWaAccessTok(e.target.value)} />
+                    <label style=${{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px" }}>
+                      <input type="checkbox" aria-label="Gelen mesajda otomatik taslak oluştur" checked=${waAutoDraft} onChange=${(e) => setWaAutoDraft(e.target.checked)} />
+                      Gelen mesajda otomatik taslak (pending) oluştur
+                    </label>
+                    <textarea class="pc-ta" aria-label="İşletme bilgileri (menü, fiyat, saat, adres, SSS)" rows="3" placeholder="Çalışma saatleri: Her gün 11:00 - 22:30&#10;Adres: Mahalle, Cadde, İlçe/Şehir&#10;Öne çıkan ürün: Fiyat TL" value=${waBizCtx} onInput=${(e) => setWaBizCtx(e.target.value)}></textarea>
+                    <div class="pc-actions-row">
+                      <button type="button" class="btn g s" onClick=${() => setWaBizCtx("Çalışma saatleri: Her gün 11:00 - 22:30\nAdres: Örnek Mah. Merkez Cad. No:1, İstanbul\nÖne çıkan ürünler:\n- Ana Ürün 1: 490 TL\n- Yan Ürün: 180 TL\nNot: Kesin sipariş ve rezervasyon onayı ekip tarafından verilir.")}>Örnek Şablon Doldur</button>
+                    </div>
                     ${chData?.webhookUrls?.whatsapp && html`
                       <div class="pc-actions-row">
                         <code class="pc-mono" style=${{ fontSize: "11px", wordBreak: "break-all", flex: 1 }}>${chData.webhookUrls.whatsapp}</code>

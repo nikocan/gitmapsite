@@ -218,8 +218,7 @@ function userRule(user, before = false, kind = null) {
   return parts.length ? "\n\nKULLANICI TERCİHLERİ (Ayarlar > Profil; kayıtlı varsayılanlardır. Son açık tasarım isteği eski görsel tercihi değiştirebilir; güvenlik, yetki ve yanıt biçimi gereklilikleri korunur):\n" + parts.join("\n") : "";
 }
 function authUser(req) {
-  const h = req.headers.authorization || "";
-  const t = verify(h.startsWith("Bearer ") ? h.slice(7) : "");
+  const h = req.headers.authorization || ""; const t = verify(h.startsWith("Bearer ") ? h.slice(7) : "");
   if (!t?.uid || t.purpose || t.prov) return null;
   const user = q("SELECT * FROM users WHERE id=?").get(t.uid);
   if (!user || (t.version ?? 0) !== user.session_version) return null;
@@ -227,19 +226,12 @@ function authUser(req) {
   return user;
 }
 function upsertOAuthUser({ email, name, github_login, github_token, google_sub, ref }) {
-  email = email.toLowerCase();
-  let u = q("SELECT * FROM users WHERE email=?").get(email);
+  email = email.toLowerCase(); let u = q("SELECT * FROM users WHERE email=?").get(email);
   if (!u) { const id = rid(); const w = email === CFG.admin ? { ref: null, credits: 0 } : referrals.welcomeFor(ref); const welcome = w.credits; q("INSERT INTO users(id,email,name,email_verified,credits,ref_by) VALUES(?,?,?,1,?,?)").run(id, email, name || "", welcome, w.ref); if (welcome) q("INSERT INTO credit_log(user_id,amount,reason) VALUES(?,?,?)").run(id, welcome, w.reason); u = q("SELECT * FROM users WHERE id=?").get(id); }
-  else {
-    if (email === CFG.admin && !u.email_verified) {
-      q("UPDATE users SET pass=NULL, github_login=NULL, github_token=NULL, google_sub=NULL, session_version=session_version+1 WHERE id=?").run(u.id);
-    }
-    q("UPDATE users SET email_verified=1, name=COALESCE(NULLIF(name,''),?) WHERE id=?").run(name || "", u.id);
-  }
+  else { if (email === CFG.admin && !u.email_verified) q("UPDATE users SET pass=NULL, github_login=NULL, github_token=NULL, google_sub=NULL, session_version=session_version+1 WHERE id=?").run(u.id); q("UPDATE users SET email_verified=1, name=COALESCE(NULLIF(name,''),?) WHERE id=?").run(name || "", u.id); }
   if (github_login) q("UPDATE users SET github_login=?, github_token=? WHERE id=?").run(github_login, encGhToken(github_token), u.id);
   if (google_sub) q("UPDATE users SET google_sub=? WHERE id=?").run(google_sub, u.id);
-  workspaceConnectors.invalidate(u.id);
-  const fresh = q("SELECT * FROM users WHERE id=?").get(u.id);
+  workspaceConnectors.invalidate(u.id); const fresh = q("SELECT * FROM users WHERE id=?").get(u.id);
   if (fresh?.github_token) fresh.github_token = decGhToken(fresh.github_token);
   return fresh;
 }
