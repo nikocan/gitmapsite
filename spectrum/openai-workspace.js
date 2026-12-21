@@ -43,7 +43,7 @@
     const deep = list.find(m => m.tier === "guclu" || /gemini-.*pro|neon|astra|pro|sonnet|gpt-5\.5/i.test(m.id));
     const isPlatform = provider === "gitmapp";
     return [
-      ...(isPlatform ? [{id:"",label:"Gopilot (Neon Orkestra)",description:"Varsayılan · Uygulama, web sitesi ve oyun geliştirici."}] : []),
+      ...(isPlatform ? [{id:"",label:"Gopilot",description:"Varsayılan · Uygulama, web sitesi ve oyun geliştirici."}] : []),
       ...(fast ? [{id:fast.id,label:"Hızlı",description:isPlatform ? "Hızlı yanıt ve doğrudan küçük güncellemeler" : (fast.label || fast.name || fast.id)}] : []),
       ...(deep && deep.id !== fast?.id ? [{id:deep.id,label:"Ayrıntılı",description:isPlatform ? "Derin analiz ve kapsamlı üretim" : (deep.label || deep.name || deep.id)}] : [])
     ];

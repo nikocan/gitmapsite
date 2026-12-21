@@ -195,7 +195,7 @@
         "Çalışma saatlerini ve bildirim tercihlerini belirle.",
         "‘Tüm çalıştırmalar’ sekmesinden geçmiş sonuçları incele."
       ],
-      tip: "Tüm ajanlar otomatik olarak Neon Orkestra akıllı yönlendirmesiyle çalışır."
+      tip: "Tüm ajanlar Gopilot akıllı yönlendirmesiyle otomatik çalışır."
     },
     yonetim: {
       title: "Yönetim Merkezi",

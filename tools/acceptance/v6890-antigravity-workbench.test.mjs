@@ -201,7 +201,7 @@ test("v6.89.1 Hareketli Ödüllü Web Sunumu (AwardWebShowcase), Akış Sahnesi 
   }));
   assert.ok(showcaseHtml.includes("GitHub · nikocan/gitmapsite · main"));
   assert.ok(showcaseHtml.includes("Gitmapp Ajanı & Denetmen Ne Yapar?"));
-  assert.ok(showcaseHtml.includes("Dil Modeli (Neon / Carbon / Hydrogen) Ne Yapar?"));
+  assert.ok(showcaseHtml.includes("Gopilot Ne Yapar?"));
   assert.ok(showcaseHtml.includes("İstanbul Studio"));
   assert.ok(showcaseHtml.includes("Aether 3B"));
   assert.ok(showcaseHtml.includes("Kinetik Hazine"));

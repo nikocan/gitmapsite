@@ -103,7 +103,7 @@ async function startTestServer(t, extra = {}) {
   return { base, call, admin, dir };
 }
 
-test("v9.19.0: Normal kullanıcıda model adları gizlenip Antigravity · Neon Orkestra gösterilir, yönetici tam görür", async t => {
+test("v9.19.0 / v9.61: Normal kullanıcıda model adları gizlenip Gopilot gösterilir, yönetici tam görür", async t => {
   const aiBase = await mockAiProvider(t);
   const { call, admin } = await startTestServer(t, {
     GEMINI_API_KEY: "AIzaSyTestFixture919000001",
@@ -126,19 +126,19 @@ test("v9.19.0: Normal kullanıcıda model adları gizlenip Antigravity · Neon O
   assert.equal(memberUsage.status, 200);
   assert.ok(memberUsage.usage.length >= 1);
   for (const row of memberUsage.usage) {
-    assert.equal(row.model, "Antigravity · Neon Orkestra");
+    assert.equal(row.model, "Gopilot");
     assert.equal(row.provider, "gitmapp");
     assert.equal(row.requested, null);
     assert.equal(row.served, null);
   }
-  assert.equal(memberUsage.summary.byModel[0].model, "Antigravity · Neon Orkestra");
+  assert.equal(memberUsage.summary.byModel[0].model, "Gopilot");
 
   const memberLive = await call("GET", "me/ai-live", null, user.token);
   assert.equal(memberLive.status, 200);
   assert.equal(memberLive.admin, false);
-  assert.equal(memberLive.engine, "Antigravity · Neon Orkestra");
-  assert.equal(memberLive.routing.engineName, "Neon Orkestra");
-  assert.equal(memberLive.routing.roles[0].model, "Neon Orkestra");
+  assert.equal(memberLive.engine, "Gopilot");
+  assert.equal(memberLive.routing.engineName, "Gopilot");
+  assert.equal(memberLive.routing.roles[0].model, "Gopilot");
   assert.deepEqual(memberLive.routing.fallbacks, []);
 
   const adminLive = await call("GET", "me/ai-live", null, admin.token);

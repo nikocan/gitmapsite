@@ -31,15 +31,17 @@
     if (run.status !== "error" || run.cancelled || run.code === 499) return { type: "none", state: st };
     if (st.task && run.task && st.task !== run.task) Object.assign(st, { attempts: 0, switched: false });
     st.task = run.task || st.task;
-    const reason = (run.error || "neden bildirilmedi") + (run.code ? " (" + run.code + ")" : "");
+    // v9.61 — Kullanıcıya model/sağlayıcı adı gösterilmez.
+    const publicText = typeof root.gmPublicText === "function" ? root.gmPublicText : (v => v);
+    const reason = publicText(run.error || "neden bildirilmedi") + (run.code ? " (" + run.code + ")" : "");
     if (needsHuman(run, ctx) || run.canRetry === false) return { type: "ask", note: "İş durdu: " + reason + ". Bu kredi, anahtar veya yetki kararı; senin onayın gerekiyor.", state: st };
     if (!ctx.auto) return { type: "ask", note: "İş hata verdi: " + reason + ". Onaylı kiptesin; “yeniden dene” dersen hemen başlatırım.", state: st };
-    if (st.attempts >= MAX_TRIES) return { type: "exhausted", note: MAX_TRIES + " deneme de olmadı (model değişimi dahil): " + reason + ".", state: st };
+    if (st.attempts >= MAX_TRIES) return { type: "exhausted", note: MAX_TRIES + " deneme de olmadı (yedek yol dahil): " + reason + ".", state: st };
     st.attempts++;
     const canSwitch = !st.switched && (st.attempts >= 2 || run.code === 404) && ctx.provider === "gitmapp" && !ctx.autoModel && modelFault(run);
     if (canSwitch) {
       st.switched = true;
-      return { type: "switch_retry", note: "Seçili model yanıt vermedi (" + reason + "). Oti Koruyucu Gopilot'a (Neon Orkestra) geçip yeniden deniyor (" + st.attempts + "/" + MAX_TRIES + ").", state: st };
+      return { type: "switch_retry", note: "Yanıt alınamadı (" + reason + "). Oti Koruyucu işi yedek yoldan yeniden deniyor (" + st.attempts + "/" + MAX_TRIES + ").", state: st };
     }
     return { type: "retry", note: "Hata algılandı: " + reason + ". Oti Koruyucu son işi kendisi yeniden deniyor (" + st.attempts + "/" + MAX_TRIES + ").", state: st };
   }

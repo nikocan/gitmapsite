@@ -3597,7 +3597,7 @@ function Kokpit({close,user,html:h,model,radar,health,reHealth,applyFix,buildFix
   <div class="kok-grid">
    ${window.__gmIsAdmin
     ? html`<section class="kok-card kok-wide"><h4><span class="kok-pulse"></span>Canlı · modeller ve harcama <small>anlık, 4 sn'de bir</small></h4><${AiLivePanel} compact=${true}/></section>`
-    : html`<section class="kok-card kok-wide"><h4><span class="kok-pulse"></span>Çalışma Motoru · Antigravity Neon Orkestra</h4><p style=${{fontSize:12.5,color:"var(--mut)",margin:"6px 0 0"}}>Tüm üretimler ve kalite kontrolleri arka planda otomatik motorla çalışır; kredi bakiyen yukarıdaki göstergede canlı izlenir.</p></section>`}
+    : html`<section class="kok-card kok-wide"><h4><span class="kok-pulse"></span>Çalışma Motoru · Gopilot</h4><p style=${{fontSize:12.5,color:"var(--mut)",margin:"6px 0 0"}}>Tüm üretimler ve kalite kontrolleri arka planda otomatik motorla çalışır; kredi bakiyen yukarıdaki göstergede canlı izlenir.</p></section>`}
    <section class="kok-card"><h4><${Icon} n="plug" s=${14}/>Bağlayıcılar<button type="button" class="kok-mini" onClick=${()=>reHealth(true)}><${Icon} n="refresh" s=${12}/>Tara</button></h4>
     <div class="kok-lamps">${lamps.map(l=>html`<button type="button" key=${l.id} class=${"kok-lamp "+l.st+(sel===l.id?" sel":"")} onClick=${()=>setSel(sel===l.id?null:l.id)} title=${l.msg}><i style=${{"--c":KOK_ST[l.st][0]}}></i><span>${l.n}</span></button>`)}
      ${!lamps.length&&html`<p class="kok-mute">${user?"Taranıyor…":"Giriş yapınca hesap bağlantıların görünür."}</p>`}</div>

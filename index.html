@@ -153,9 +153,9 @@
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
 <script src="spectrum/dot-aurora.js?v=9.52.11"></script>
 <script src="spectrum/dot-session.js?v=8.7.0"></script>
-<script src="spectrum/openai-workspace.js?v=9.41.0"></script>
+<script src="spectrum/openai-workspace.js?v=9.61.0"></script>
 <script src="spectrum/openai-realtime.js?v=9.0.0"></script>
-<script src="spectrum/gemini-live.js?v=9.52.25"></script>
+<script src="spectrum/gemini-live.js?v=9.61.0"></script>
 <script src="spectrum/dot-audio.js?v=9.52.25"></script>
 <script src="spectrum/dot-spatial.js?v=9.52.21"></script>
 <script src="spectrum/dot-call.js?v=9.52.21"></script>
@@ -167,15 +167,15 @@
 <script src="spectrum/studio-web-intent.js?v=9.52.18"></script>
 <script src="spectrum/right-web-panel.js?v=9.52.21"></script>
 <script src="spectrum/workspace-context-bar.js?v=9.27.0"></script>
-<script src="spectrum/multi-repo.js?v=9.52.15"></script>
+<script src="spectrum/multi-repo.js?v=9.61.0"></script>
 <script src="spectrum/studio-controls.js?v=8.5.1"></script>
 <script src="spectrum/night-stage.js?v=9.26.0"></script>
 <script src="spectrum/dot-bridge.js?v=9.50.6"></script>
-<script src="spectrum/dot-guardian.js?v=9.5.0"></script>
+<script src="spectrum/dot-guardian.js?v=9.61.0"></script>
 <script src="spectrum/oti-build-guide.js?v=9.51.0"></script>
 <script src="spectrum/editorial-showcase.js?v=9.51.0"></script>
 <script src="spectrum/gitmapp-store-page.js?v=9.52.0"></script>
-<script src="spectrum/dot.js?v=9.59.1"></script>
+<script src="spectrum/dot.js?v=9.61.0"></script>
 <script src="spectrum/agent-mcp-actions.js?v=9.37.0"></script>
 <script src="spectrum/antigravity-flow.js?v=9.61.0"></script>
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
@@ -204,13 +204,13 @@
 <script src="spectrum/project-workspace.js?v=9.52.24"></script>
 <script src="spectrum/antigravity-chrome.js?v=9.52.24"></script>
 <script src="spectrum/top-menu-drawer.js?v=9.59.1"></script>
-<script src="spectrum/antigravity-award-showcase.js?v=9.52.6"></script>
-<script src="spectrum/antigravity-discovery-hub.js?v=9.59.2"></script>
+<script src="spectrum/antigravity-award-showcase.js?v=9.61.0"></script>
+<script src="spectrum/antigravity-discovery-hub.js?v=9.61.0"></script>
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=6.62.0"></script>
 <script src="catalog/template-screens.js?v=6.59.0"></script>
-<script src="spectrum/info-help.js?v=9.24.0"></script>
+<script src="spectrum/info-help.js?v=9.61.0"></script>
 <script src="spectrum/phone-themes.js?v=9.32.0"></script>
 <script src="spectrum/assistant-creator.js?v=9.37.0"></script>
 <script src="spectrum/celebration-fx.js?v=9.19.0"></script>
@@ -364,6 +364,7 @@ const CHANGELOG=[
   "Ekran kalabalığı kaldırıldı: sohbetteki iş kayıtları artık dönmez ve aşama çizgisi taşımaz, tek satır özet olarak kalır; sohbetin üstündeki sabit iş satırı, üstteki canlı çubuk (çalışırken), prompt içindeki “İsteğini inceliyorum” çipi ve tekrar eden depo etiketleri kaldırıldı. Askıda kalmış eski “çalışıyor” kayıtları artık dönmez.",
   "Prompt düğmeleri toparlandı: mikrofon, Oti'yi ara ve gönder aynı ölçüde (34 px), aynı boşlukta ve aynı odak halkasıyla. Oti görüşmesi sırasında prompt içindeki ikinci mikrofon, sessize alma ve “Canlı” düğmesi gizlenir; bu kontroller yalnız üstteki görüşme çubuğunda durur.",
   "Kullanıcı tarafında hiçbir yapay zekâ modeli ya da sağlayıcı adı görünmez: “gpt-5.4-mini boş yanıt döndü (bitiş: length)…” gibi teknik satırlar artık “Yanıt beklenenden kısa geldi; işi kesmeden yeniden deniyorum.” olarak yazılır. Sunucu etkinlik metinlerini (server/public-text.mjs) ve arayüz akışını aynı süzgeçten geçirir; ayrıntı yalnız sunucu günlüğünde kalır. Akış rozetlerindeki “Dil Modeli” etiketi “Üretim” oldu.",
+  "Model adı temizliği tüm kullanıcı ekranlarına yayıldı: Ödüllü Web & Sunum vitrini, Keşif merkezi, Modeller sayfası, kullanım ve kredi kayıtları, Oti Koruyucu bildirimleri, depo yönlendirme ipuçları ve Oti sesli görüşme durumları artık “Gemini 4 Live”, “OpenAI Realtime”, “Neon Orkestra”, “Hydrogen” gibi adlar yerine yalnız “Gopilot”, “Oti sesi” ve “Yedek ses” yazar. Yönetici panellerindeki ayrıntılar değişmedi.",
   "İş sürerken yazdığın mesaj artık Claude'daki gibi sohbetin sonunda kendi baloncuğunda bekler: altında “Bekliyor · Şimdi gönder ⌘↵”, düzenle ve kaldır. Süren iş bitince kendiliğinden gönderilir; “Şimdi gönder” (veya boş istem kutusunda ⌘/Ctrl+↵) süren işi durdurup mesajı hemen gönderir. Sohbet modundaki sorular da artık reddedilmez, sıraya girer. Prompt üstündeki ağır “Sıradaki Mesajlar” paneli kaldırıldı."
  ]},
  {v:"9.60.0",date:"2026-12-21",items:[
@@ -2413,7 +2414,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
 <script src="spectrum/seven-studio.js?v=9.61.0"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.7"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.59.1"></script>
+<script src="spectrum/seven-pages.js?v=9.61.0"></script>
 <script>
 const getPublishCenterMod=()=>_lazyMods.publishCenter||(_lazyMods.publishCenter=window.GitmappPublishCenter?window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog}):null);
 const PublishCenter=lazyView("publish-center",()=>getPublishCenterMod()?.PublishCenter,"Yayın Merkezi yükleniyor…");

@@ -632,7 +632,7 @@ async function gptRoute(user, body, kind, opts = {}) {
   });
   const activeEntry = choosePlatformEntry(pool, kind, opts.orchestrationContext?.kind || body.kind || "app", plan.activeModel)
     || choosePlatformEntry(pool, kind, opts.orchestrationContext?.kind || body.kind || "app");
-  need(activeEntry, 503, "Gopilot (Neon Orkestra) için kullanılabilir platform modeli bulunamadı.");
+  need(activeEntry, 503, "Yapay zekâ bağlantısı şu an kullanılamıyor. Biraz sonra yeniden dene.");
   const plannerEntry = plan.plannerModel ? choosePlatformEntry(pool, "plan", opts.orchestrationContext?.kind || body.kind || "app", plan.plannerModel) : null;
   const executorEntry = plan.executorModel ? choosePlatformEntry(pool, kind, opts.orchestrationContext?.kind || body.kind || "app", plan.executorModel) : null;
   const neonProfile = resolveAntigravityModel(NEON_ORCHESTRATOR_ID, poolIds, E)?.profile;
@@ -2610,9 +2610,9 @@ route("GET", "/api/me/usage", ({ user }) => {
   const truth = { picked: picked.length, same: picked.filter((r) => normId(r.requested) === normId(r.model)).length };
   const admin = isAdmin(user);
   const safeReason = (reason) => admin ? reason : String(reason || "").replace(/^([a-z-]+):.+$/i, "$1:otomatik");
-  const safeByModel = admin ? byModel : [{ model: "Antigravity · Neon Orkestra", provider: "gitmapp", s: sum(d30).s, n: sum(d30).n, t: byModel.reduce((a, b) => a + (b.t || 0), 0) }];
+  const safeByModel = admin ? byModel : [{ model: "Gopilot", provider: "gitmapp", s: sum(d30).s, n: sum(d30).n, t: byModel.reduce((a, b) => a + (b.t || 0), 0) }];
   const rawUsage = q("SELECT created,kind,provider,model,tokens,credits,requested,served FROM usage WHERE user_id=? ORDER BY id DESC LIMIT 50").all(user.id);
-  const usageRows = admin ? rawUsage : rawUsage.map((r) => ({ ...r, provider: "gitmapp", model: "Antigravity · Neon Orkestra", requested: null, served: null }));
+  const usageRows = admin ? rawUsage : rawUsage.map((r) => ({ ...r, provider: "gitmapp", model: "Gopilot", requested: null, served: null }));
   const rawLog = q("SELECT created,amount,reason FROM credit_log WHERE user_id=? ORDER BY id DESC LIMIT 30").all(user.id);
   const logRows = admin ? rawLog : rawLog.map((r) => ({ ...r, reason: safeReason(r.reason) }));
   return { summary: { today: sum(d0), week: sum(d7), month: sum(d30), byKind, byModel: safeByModel, daily, received: topup, truth: admin ? truth : { picked: 0, same: 0 } }, unlimitedCredits: admin, credits: q("SELECT credits FROM users WHERE id=?").get(user.id).credits ?? 0, usage: usageRows, log: logRows };
@@ -3119,7 +3119,7 @@ function dotGeminiKeys(user, provider = "gitmapp") {
 }
 function resolveGitAdminEngine() {
   const primary = primaryPlatformAccount();
-  return { persona: "git", provider: primary?.upstream || "gemini", model: otiModel(true) || NEON_ORCHESTRATOR_ID, label: "Oti · Gopilot (Neon Orkestra)", fallbackAvailable: fallbackChain().length > 0 };
+  return { persona: "git", provider: primary?.upstream || "gemini", model: otiModel(true) || NEON_ORCHESTRATOR_ID, label: "Oti · Gopilot", fallbackAvailable: fallbackChain().length > 0 };
 }
 const dotChatFn = otiChat;
 const gitAdminChatFn = (user, messages, options = {}) => otiChat(user, messages, {...options, admin: true});
@@ -3827,19 +3827,19 @@ route("GET", "/api/me/ai-live", async ({ user }) => {
   const admin = isAdmin(user);
   if (!admin) {
     const running = [...JOBS.values()].filter((j) => j.uid === user.id && j.status === "running").map((j) => ({ ...jobPublic(j), model: null }));
-    const credits = q("SELECT created,kind,'Antigravity · Neon Orkestra' AS model,credits FROM usage WHERE user_id=? ORDER BY id DESC LIMIT 15").all(user.id);
+    const credits = q("SELECT created,kind,'Gopilot' AS model,credits FROM usage WHERE user_id=? ORDER BY id DESC LIMIT 15").all(user.id);
     return {
       managed: true,
       admin: false,
       unlimitedCredits: false,
-      engine: "Antigravity · Neon Orkestra",
+      engine: "Gopilot",
       routing: {
-        primary: "Neon Orkestra (Otomatik)",
-        displayBrand: "Antigravity",
-        engineName: "Neon Orkestra",
+        primary: "Gopilot (Otomatik)",
+        displayBrand: "Gopilot",
+        engineName: "Gopilot",
         direct: true,
         cache: E.PROMPT_CACHE !== "0",
-        roles: [{ id: "build", label: "Otomatik Üretim Motoru", model: "Neon Orkestra", note: "Arka planda yönetici tarafından otomatik yönetilir" }],
+        roles: [{ id: "build", label: "Otomatik Üretim Motoru", model: "Gopilot", note: "Arka planda yönetici tarafından otomatik yönetilir" }],
         fallbacks: [],
         models: []
       },

@@ -92,7 +92,7 @@
     const onEvent = typeof o.onEvent === "function" ? o.onEvent : function () {};
     const onLevel = typeof o.onLevel === "function" ? o.onLevel : function () {};
     const token = String(o.token || "").trim();
-    if (!token) throw new Error("Gemini Live oturum anahtarı eksik.");
+    if (!token) throw new Error("Canlı ses oturumu başlatılamadı.");
 
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function" || !AudioCtx || typeof WebSocket !== "function") {

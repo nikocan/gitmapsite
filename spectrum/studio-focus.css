@@ -105,7 +105,7 @@
 .sfx-toggle:hover,
 .sfx-act:hover { background: var(--sfx-line); }
 .sfx-toggle:focus-visible,
-.sfx-act:focus-visible { outline: 2px solid var(--sfx-accent); outline-offset: 1px; }
+.sfx-act:focus-visible { outline: none; background: var(--sfx-soft); box-shadow: 0 0 10px 1px var(--sfx-soft); }
 .sfx-toggle svg { transition: transform .2s ease; transform: rotate(180deg); }
 .sfx-toggle[aria-expanded="true"] svg { transform: rotate(0deg); }
 .sfx-toggle[aria-expanded="true"] { background: var(--sfx-line); }
@@ -192,8 +192,9 @@
 .prompt-editor-actions .gm-prompt-mini-mute:focus-visible,
 .prompt-editor-actions .gm-prompt-live-dot:focus-visible,
 .prompt-editor-actions .prompt-submit:focus-visible {
-  outline: 2px solid var(--spectrum-accent, #e3c33c);
-  outline-offset: 2px;
+  outline: none;
+  background: color-mix(in srgb, var(--spectrum-accent, #e3c33c) 16%, transparent);
+  box-shadow: 0 0 12px 2px color-mix(in srgb, var(--spectrum-accent, #e3c33c) 30%, transparent);
 }
 .prompt-editor-actions .composer-mic:disabled { opacity: .4; cursor: not-allowed; }
 .prompt-editor-actions .gm-prompt-live-dot svg,
@@ -276,5 +277,5 @@
 }
 .gm-queued-tools button:hover { background: color-mix(in srgb, var(--spectrum-text, #f2f1ed) 9%, transparent); color: var(--spectrum-text, #f2f1ed); }
 .gm-queued-now:focus-visible,
-.gm-queued-tools button:focus-visible { outline: 2px solid var(--spectrum-accent, #e3c33c); outline-offset: 1px; }
+.gm-queued-tools button:focus-visible { outline: none; background: color-mix(in srgb, var(--spectrum-accent, #e3c33c) 16%, transparent); box-shadow: 0 0 10px 1px color-mix(in srgb, var(--spectrum-accent, #e3c33c) 30%, transparent); }
 :root[data-spectrum="light"] .gm-queued-now { color: #181715; }
