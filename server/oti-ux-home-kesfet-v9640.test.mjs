@@ -195,7 +195,7 @@ test("v9.64.0 Chrome E2E: Anasayfa vitrini, Keşfet temizliği, OtiDock büyütm
   await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, mobile: false, deviceScaleFactor: 1 });
   const base = `http://127.0.0.1:${web.address().port}/`;
   await cdp("Page.addScriptToEvaluateOnNewDocument", {
-    source: `localStorage.setItem("gms_tok",JSON.stringify("tok-v9640"));localStorage.setItem("gm_oti_dock",JSON.stringify({open:false,side:"right",top:72,width:380,compact:false}));localStorage.removeItem("gm_oti_dock_msgs");`,
+    source: `localStorage.setItem("gms_tok",JSON.stringify("tok-v9640"));localStorage.setItem("gms_otiDock",JSON.stringify({open:false,side:"right",top:72,width:380,compact:false}));localStorage.removeItem("gms_otiDockMsgs");`,
   });
   await cdp("Page.navigate", { url: base + "#ana" });
   await until("document.querySelector('.app[data-screen=\"ana\"] .gm-home-gallery-sheet .gm-gmapp-banner')");
