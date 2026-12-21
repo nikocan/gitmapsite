@@ -86,7 +86,8 @@
 
     function OtiDock({ sessions = [], openSession, onCall, liveReady = false, signedIn = false, hidden = false }) {
       const saved = useMemo(() => readLS(STORE_KEY, {}), []);
-      const [open, setOpen] = useState(!!saved.open);
+      // İlk kez gelen masaüstü kullanıcısında Oti yanda açık başlar (keşfedilsin); sonra son tercih hatırlanır
+      const [open, setOpen] = useState(saved.open == null ? !!(global.matchMedia?.("(min-width: 1280px)").matches) : !!saved.open);
       const [side, setSide] = useState(saved.side === "left" ? "left" : "right");
       const [top, setTop] = useState(Number.isFinite(saved.top) ? saved.top : 72);
       const [width, setWidth] = useState(Math.min(MAX_W, Math.max(MIN_W, saved.width || DEF_W)));
@@ -97,6 +98,7 @@
       const [busy, setBusy] = useState(false);
       const [route, setRoute] = useState(null);
       const [live, setLive] = useState(() => global.__gmDotLiveState || null);
+      const [vw, setVw] = useState(() => global.innerWidth || 0);
       const [, bump] = useState(0);
       const prevStatus = useRef({});
       const listRef = useRef(null);
@@ -111,7 +113,7 @@
         const o = (e) => { const d = e.detail || {}; setOpen(d.open == null ? (v) => !v : !!d.open); if (d.prompt) setInput(String(d.prompt)); if (d.open !== false) requestAnimationFrame(() => inputRef.current?.focus()); };
         const k = (e) => { if (e.altKey && (e.key === "o" || e.key === "O")) { e.preventDefault(); setOpen((v) => !v); } };
         const lv = (e) => setLive(e.detail || null);
-        const rs = () => bump((n) => n + 1);
+        const rs = () => setVw(global.innerWidth || 0);
         addEventListener("gm:dot-live-state", lv); addEventListener("resize", rs);
         addEventListener("gm:studio", r); addEventListener("gm:studio-run", r); addEventListener("gm:oti-dock", o); addEventListener("keydown", k);
         return () => { removeEventListener("gm:dot-live-state", lv); removeEventListener("resize", rs); removeEventListener("gm:studio", r); removeEventListener("gm:studio-run", r); removeEventListener("gm:oti-dock", o); removeEventListener("keydown", k); };
@@ -224,6 +226,39 @@
         }
       }
 
+      // Sağ taraf tek yuva: Oti ile Teknik Alan / Web Yakalama paneli aynı anda açılmaz; önizleme açıkken dar ekranda Oti küreye iner
+      const [paneOpen, setPaneOpen] = useState(false);
+      const autoClosed = useRef(false);
+      const rightOpen = useRef(false);
+      const autoReopen = useRef(false);
+      const openRef = useRef(open); openRef.current = open;
+      useEffect(() => {
+        const poll = setInterval(() => setPaneOpen(!!global.document?.querySelector(".spectrum-studio.workspace-open")), 700);
+        const onRight = (e) => { const d = e.detail || {}; if (d.source === "dot") return; rightOpen.current = !!d.open; if (d.open && openRef.current) { autoClosed.current = true; setOpen(false); } };
+        addEventListener("gm:right-panel-state", onRight);
+        return () => { clearInterval(poll); removeEventListener("gm:right-panel-state", onRight); };
+      }, []);
+      useEffect(() => {
+        const roomy = global.innerWidth >= 1680;
+        if (paneOpen && !roomy && openRef.current) { autoClosed.current = true; setOpen(false); }
+        else if (!paneOpen && autoClosed.current && !rightOpen.current) { autoClosed.current = false; autoReopen.current = true; setOpen(true); }
+      }, [paneOpen]);
+      useEffect(() => {
+        if (!open) return;
+        autoClosed.current = false;
+        if (autoReopen.current) { autoReopen.current = false; return; }
+        if (rightOpen.current) dispatchEvent(new CustomEvent("gm:close-right-panel", { detail: { source: "oti-dock" } }));
+      }, [open]);
+      // Sağa yapışık açıkken çalışma alanı daralır: Oti önizlemenin ve istem kutusunun üstüne binmez
+      useEffect(() => {
+        const root = global.document?.documentElement;
+        if (!root) return;
+        const wide = global.matchMedia?.("(min-width: 1100px)").matches;
+        const reserve = open && !hidden && wide && side === "right" && !drag && (!paneOpen || global.innerWidth >= 1680);
+        if (reserve) { root.dataset.otiDock = "right"; root.style.setProperty("--od-w", width + "px"); }
+        else delete root.dataset.otiDock;
+        return () => { delete root.dataset.otiDock; };
+      }, [open, hidden, side, width, !!drag, paneOpen, vw]);
       const voiceOn = !!(live && (live.ready || live.ringing));
       useEffect(() => { if (voiceOn) setOpen(true); }, [voiceOn]);
       if (hidden) return null;
@@ -249,8 +284,8 @@
         <header class="od-head" onPointerDown=${phone ? undefined : startDrag} onPointerMove=${moveDrag} onPointerUp=${endDrag} onPointerCancel=${endDrag}>
           <${OtiOrb} size=${28} state=${voiceOn || liveReady ? "live" : busy || runningCount ? "busy" : "idle"}/>
           <div class="od-title">
-            <b>Oti</b>
-            <small>${active ? (active.title || "Çalışma") + (active.branch ? " · " + active.branch : "") : "Seninle konuşmaya ve çalışmaya hazır"}</small>
+            <b>${active?.title || "Sohbet"}</b>
+            <small>${active ? [active.branch ? active.branch.replace(/^oti\//, "") : "", STATUS[active.status]?.label || ""].filter(Boolean).join(" · ") || "Bu çalışmada seninleyim" : "Fikrini konuş, işi birlikte takip edelim"}</small>
           </div>
           ${!voiceOn && html`<button type="button" class=${"od-ib od-call" + (liveReady ? " is-live" : "")} aria-label=${liveReady ? "Sesli görüşmeyi Oti penceresinde aç" : "Oti ile sesli konuş"} title="Sesli görüşme" onClick=${() => onCall?.()}><${Icon} n="mic" s=${16}/></button>`}
           <button type="button" class="od-ib" aria-label="Oti'yi tam ekranda aç" title="Tam ekran sohbet" onClick=${() => { setOpen(false); dispatchEvent(new CustomEvent("gm:show-page", { detail: { view: "chat", full: true } })); }}><${Icon} n="expand" s=${15}/></button>

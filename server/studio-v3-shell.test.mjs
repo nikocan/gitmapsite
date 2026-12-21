@@ -77,7 +77,9 @@ test("v9.30.0 Pin + top renkleri gece/gündüz, durum işaretleri ve Yan sohbet"
   assert.match(html, /st==="done"&&html`<i role="img" class="thread-done" title="Tamamlandı" aria-label="Tamamlandı">/);
   assert.match(html, /\{v:"9\.30\.0",date:"2026-12-19",items:\[\n  "Yeni renkler/);
   const js = read("spectrum/right-web-panel.js");
-  assert.match(js, /\["chat", "chat", "Yan sohbet"\]/);
+  // v9.64: sağ paneldeki ayrı Yan sohbet sekmesi kaldırıldı; "chat" isteği Oti yan penceresini açar
+  assert.doesNotMatch(js, /\["chat", "chat", "Yan sohbet"\]/);
+  assert.match(js, /else if \(t === "chat"\) \{ if \(window\.GitmappOtiDock\)/);
   const chat = js.slice(js.indexOf("function SideChat("), js.indexOf("function RightWebPanel("));
   assert.match(chat, /api\("POST", "\/api\/ai\/copilot", \{\s*mode: "sohbet", caps: false,\s*messages: \[\.\.\.turns\.slice\(-6\)/);
   assert.equal(/dangerouslySetInnerHTML|innerHTML/.test(chat), false, "yanıt düz yazı");
