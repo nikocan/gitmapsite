@@ -89,7 +89,7 @@ window.GitmappDownloadLegal = function ({ React, html, Icon, api, API, toast, co
 
         <article class=${"gm-dl-card" + (platform === "ios" ? " is-recommended" : "")}>
           <div class="gm-dl-card-head">
-            <h2><${Icon} n="device" s=${18}/> iPhone &amp; iPad Uygulaması</h2>
+            <h2><${Icon} n="device" s=${18}/> iPhone ve iPad Uygulaması</h2>
             <span class="gm-dl-pill ok">iOS 16+ · Tam Ekran</span>
           </div>
           <p>Apple WebClip profili ile ana ekrana tam ekran kur veya Safari’de <b>Paylaş › Ana Ekrana Ekle</b> adımlarını izle. iOS 16.4+ üzerinde bildirim destekler.</p>
@@ -120,7 +120,7 @@ window.GitmappDownloadLegal = function ({ React, html, Icon, api, API, toast, co
 
         <article class="gm-dl-card">
           <div class="gm-dl-card-head">
-            <h2><${Icon} n="package" s=${18}/> Mağaza Paketi (Google Play &amp; App Store)</h2>
+            <h2><${Icon} n="package" s=${18}/> Mağaza Paketi (Google Play ve App Store)</h2>
             <span class="gm-dl-pill">Capacitor 6 ZIP</span>
           </div>
           <p>Android Studio (AAB) ve Xcode (IPA) üzerinden mağaza yayını almak isteyen ekipler için tam ikon, izin ve yapılandırma paketi.</p>
@@ -136,7 +136,7 @@ window.GitmappDownloadLegal = function ({ React, html, Icon, api, API, toast, co
       </div>
 
       <div class="gm-dl-legal-bar">
-        <span>Uluslararası standartlar: GDPR · 6698 KVKK · EU AI Act · App Store &amp; Google Play</span>
+        <span>Uluslararası standartlar: GDPR · 6698 KVKK · EU AI Act · App Store ve Google Play</span>
         <nav class="gm-dl-legal-links" aria-label="Yasal belgeler">
           <a href="yasal/#gizlilik" target="_blank" rel="noopener">Gizlilik Politikası</a>
           <a href="yasal/#kvkk" target="_blank" rel="noopener">KVKK</a>

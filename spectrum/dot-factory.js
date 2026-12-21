@@ -547,13 +547,11 @@
         <header class="df-hero">
           <div>
             <h1>Asistanlarım</h1>
-            <p>Sesle veya yazarak telefonuna mini uygulamalar kuran, 148+ hazır aracı bağlayan ve işini takip eden kişisel yapay zekâ asistanını üret veya örnekleri dene.</p>
-            <div class="fs-actions">
-              <button type="button" class="fs-btn primary" onClick=${() => setTab("sihirbaz")}><${Icon} n="sparkles" s=${15}/> Adım adım kur</button>
-              <button type="button" class="fs-btn" onClick=${() => setTab("araclar")}><${Icon} n="grid" s=${15}/> 148+ Hazır Araç</button>
-              <button type="button" class="fs-btn" onClick=${() => setTab("paketler")}><${Icon} n="download" s=${15}/> Örnek Asistanlar</button>
-              ${window.GitmappInfoHelp?.render?.("dot-fabrika")}
-            </div>
+            <p>Sesle veya yazarak kişisel asistanını kur: telefonuna mini uygulamalar ekler, hazır araçlara bağlanır ve işlerini takip eder.</p>
+          </div>
+          <div class="df-hero-actions">
+            ${window.GitmappInfoHelp?.render?.("dot-fabrika")}
+            <button type="button" class="fs-btn primary" onClick=${() => setTab("sihirbaz")}><${Icon} n="plus" s=${15}/> Yeni asistan</button>
           </div>
         </header>
 
@@ -572,15 +570,15 @@
 
         <nav class="fs-tabs df-nav-pills" role="tablist" aria-label="Kişisel Ajan görünümleri">
           ${[
-            ["sahne", `Asistanlar (${state?.agents?.length || 0})`],
+            ["sahne", "Asistanlar", state?.agents?.length || 0],
             ["telefon", "Telefon ve görünüm"],
-            ["araclar", "Hazır Araçlar (148+)"],
-            ["vitrin", "Keşfet & Uyarla"],
-            ["sihirbaz", "İhtiyaç Sihirbazı"],
-            ["paketler", `Örnek Asistanlar (${(catalog?.frontierShowcase?.length || 6) + (catalog?.packs?.length || 6)})`],
-            ["guvenlik", `Güvenlik & Bağdaştırıcı (${state?.summary?.pendingApprovals || 0})`],
-            ["bulut", "Bulut, Mobil & Beceriler"],
-          ].map(([k, l]) => html`<button type="button" role="tab" key=${k} aria-selected=${tab === k} class=${"fs-tab" + (tab === k ? " on" : "")} onClick=${() => setTab(k)}>${l}</button>`)}
+            ["araclar", "Hazır araçlar"],
+            ["vitrin", "Keşfet"],
+            ["sihirbaz", "Sihirbaz"],
+            ["paketler", "Örnekler", (catalog?.frontierShowcase?.length || 6) + (catalog?.packs?.length || 6)],
+            ["guvenlik", "Güvenlik", state?.summary?.pendingApprovals || 0],
+            ["bulut", "Bulut ve beceriler"],
+          ].map(([k, l, n]) => html`<button type="button" role="tab" key=${k} aria-selected=${tab === k} class=${"fs-tab" + (tab === k ? " on" : "")} onClick=${() => setTab(k)}>${l}${n > 0 ? html`<span class="df-tab-count">${n}</span>` : null}</button>`)}
         </nav>
 
         ${tab === "sahne" && html`
@@ -596,41 +594,42 @@
               : html`<div class="fs-panel"><b>İlk Ajanını Üret</b></div>`}
           </div>` : html`<div style=${{ display: "flex", flexDirection: "column", gap: "16px" }}>
             <div class="df-stage-layout">
-              <aside class="fs-panel" aria-label="Kişisel Ajanlarım">
-                <b>Ajan Ekibim (${state.agents.length})</b>
-                <div class="fs-deal-list">
-                  ${state.agents.map((a) => html`<div key=${a.id} class="df-agent-row" style=${{ display: "flex", gap: "6px", alignItems: "stretch" }}><button type="button"
-                    style=${{ flex: 1, minWidth: 0 }}
-                    class=${"fs-deal-card" + (a.id === selectedId ? " on" : "")}
-                    onClick=${() => {
-                      setSelectedId(a.id);
-                      const rev = [...(a.turns || [])].reverse();
-                      setSurface(rev.find((t) => t.surface)?.surface || null);
-                      setLatestA2ui(rev.find((t) => t.a2ui)?.a2ui || null);
-                      setDeckIndex(0);
-                      loadSuggestions(a.id);
-                    }}>
-                    <div style=${{ display: "flex", alignItems: "center", gap: "10px" }}>
-                      <span class="df-agent-thumb" style=${{ background: a.accent || "#2563eb" }}>
+              <aside class="fs-panel df-team" aria-label="Kişisel asistanlarım">
+                <div class="df-team-head"><h2>Ekibim · ${state.agents.length}</h2></div>
+                <ul class="df-team-list">
+                  ${state.agents.map((a) => html`<li key=${a.id} class=${"df-team-item" + (a.id === selectedId ? " on" : "")}>
+                    <button type="button" class="df-team-pick" aria-current=${a.id === selectedId ? "true" : undefined}
+                      onClick=${() => {
+                        setSelectedId(a.id);
+                        const rev = [...(a.turns || [])].reverse();
+                        setSurface(rev.find((t) => t.surface)?.surface || null);
+                        setLatestA2ui(rev.find((t) => t.a2ui)?.a2ui || null);
+                        setDeckIndex(0);
+                        loadSuggestions(a.id);
+                      }}>
+                      <span class="df-agent-thumb" style=${{ background: a.accent || "#2563eb" }} aria-hidden="true">
                         ${a.avatarUrl ? html`<img src=${a.avatarUrl} alt=""/>` : html`<${Icon} n="sparkles" s=${16}/>`}
                       </span>
-                      <div style=${{ flex: 1, minWidth: 0 }}>
-                        <b><span style=${{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>${a.name}</span><span class="fs-badge">v${a.version}</span></b>
-                        <small>${a.atmosphere?.toUpperCase?.() || "AURORA"} · ${a.modules.length} modül</small>
-                      </div>
-                    </div>
-                  </button><button type="button" class="fs-btn sm" style=${{ minWidth: "40px", padding: "0 10px" }} aria-label=${a.name + " asistanını sil"} title="Asistanı sil" onClick=${() => setDelAgent(a)}><${Icon} n="trash" s=${15}/></button></div>`)}
-                </div>
-                ${delAgent && html`<div class="fs-panel" role="alertdialog" aria-labelledby="df-del-t" aria-describedby="df-del-d" style=${{ border: "1px solid rgba(220,38,38,.45)" }}>
+                      <span class="df-team-text">
+                        <span class="df-team-name" title=${a.name}>${a.name}</span>
+                        <span class="df-team-meta">v${a.version} · ${(a.atmosphere || "aurora").charAt(0).toLocaleUpperCase("tr") + (a.atmosphere || "aurora").slice(1)} · ${a.modules.length} modül</span>
+                      </span>
+                    </button>
+                    <button type="button" class="df-team-del" aria-label=${a.name + " asistanını sil"} title="Asistanı sil" onClick=${() => setDelAgent(a)}><${Icon} n="trash" s=${15}/></button>
+                  </li>`)}
+                </ul>
+                ${delAgent && html`<div class="df-confirm" role="alertdialog" aria-labelledby="df-del-t" aria-describedby="df-del-d">
                   <b id="df-del-t">“${delAgent.name}” silinsin mi?</b>
-                  <p id="df-del-d" style=${{ margin: "6px 0 10px", fontSize: "13px" }}>Asistanın modülleri, kayıtları, rutinleri ve telefon bağlantıları silinir. Bağlı projelerin silinmez. Bu işlem geri alınamaz.</p>
-                  <div style=${{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                  <p id="df-del-d">Asistanın modülleri, kayıtları, rutinleri ve telefon bağlantıları silinir. Bağlı projelerin silinmez. Bu işlem geri alınamaz.</p>
+                  <div class="fs-actions">
                     <button type="button" class="fs-btn sm" disabled=${busy === "delete"} onClick=${() => setDelAgent(null)}>Vazgeç</button>
                     <button type="button" class="fs-btn sm danger" disabled=${busy === "delete"} onClick=${() => void deleteAgent()}><${Icon} n="trash" s=${14}/> ${busy === "delete" ? "Siliniyor…" : "Asistanı sil"}</button>
                   </div>
                 </div>`}
-                <button type="button" class="fs-btn sm primary" onClick=${() => setTab("sihirbaz")}><${Icon} n="plus" s=${14}/> Yeni Ajan Tasarla</button>
-                <button type="button" class="fs-btn sm" onClick=${() => setTab("paketler")}><${Icon} n="download" s=${14}/> Örnek Asistanlar</button>
+                <div class="df-team-foot">
+                  <button type="button" class="fs-btn sm" onClick=${() => setTab("sihirbaz")}><${Icon} n="plus" s=${14}/> Yeni</button>
+                  <button type="button" class="fs-btn sm" onClick=${() => setTab("paketler")}><${Icon} n="download" s=${14}/> Örnekler</button>
+                </div>
               </aside>
 
               <section class="am3-phone-shell is-wide" aria-label="Canlı 3B Mobil Ajan Sahnesi">

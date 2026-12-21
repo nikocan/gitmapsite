@@ -1165,8 +1165,8 @@ html.light .thread-row-wrap[data-status="running"] .thread-link > span:first-of-
 }
 
 .ag-st-nav button.on {
-  background: var(--ag-surface-active);
-  color: color-mix(in srgb, var(--oti-cyan) 65%, var(--oti-ink, #fff));
+  background: var(--spectrum-button-selected);
+  color: var(--spectrum-text);
   font-weight: 600;
 }
 
@@ -1227,8 +1227,8 @@ html.light .thread-row-wrap[data-status="running"] .thread-link > span:first-of-
 }
 
 .ag-layout-card.is-on {
-  border-color: color-mix(in srgb, var(--oti-azure) 60%, var(--ag-hairline));
-  background: var(--ag-surface-active);
+  border-color: transparent;
+  background: var(--spectrum-button-selected);
 }
 
 .ag-layout-preview {
@@ -1248,7 +1248,11 @@ html.light .thread-row-wrap[data-status="running"] .thread-link > span:first-of-
 
 .ag-layout-preview span {
   border-radius: 5px;
-  background: color-mix(in srgb, var(--oti-azure) 25%, rgba(255, 255, 255, 0.08));
+  background: var(--ag-surface-strong, rgba(255, 255, 255, 0.08));
+}
+
+.ag-layout-card.is-on .ag-layout-preview span {
+  background: color-mix(in srgb, var(--spectrum-accent) 30%, transparent);
 }
 
 .ag-layout-card b {
@@ -1284,8 +1288,8 @@ html.light .thread-row-wrap[data-status="running"] .thread-link > span:first-of-
 }
 
 .ag-trust-card.is-on {
-  border-color: color-mix(in srgb, var(--oti-cyan) 55%, var(--ag-hairline));
-  background: var(--ag-surface-active);
+  border-color: transparent;
+  background: var(--spectrum-button-selected);
 }
 
 .ag-trust-card b {

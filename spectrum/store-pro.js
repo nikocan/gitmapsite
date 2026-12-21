@@ -162,7 +162,7 @@
           </div>
           <div style=${{ display: "flex", gap: "12px", flexWrap: "wrap", marginTop: "10px", fontSize: "12px" }}>
             <a href="/kurumsal/gizlilik.html" target="_blank" rel="noopener noreferrer">Gizlilik Politikası ↗</a>
-            <a href="/kurumsal/kullanim-kosullari.html" target="_blank" rel="noopener noreferrer">Kullanım Koşulları &amp; İade ↗</a>
+            <a href="/kurumsal/kullanim-kosullari.html" target="_blank" rel="noopener noreferrer">Kullanım Koşulları ve İade ↗</a>
             <a href="/kurumsal/hesap-silme.html" target="_blank" rel="noopener noreferrer">Hesap ve Veri Silme ↗</a>
             <a href="/kurumsal/destek.html" target="_blank" rel="noopener noreferrer">Destek Merkezi ↗</a>
           </div>
@@ -342,7 +342,7 @@
                 <input id="pc-name" value=${profile.fullName || profile.companyName || ""} onInput=${(e) => setProfile({ ...profile, fullName: e.target.value, companyName: "" })} placeholder="Ad Soyad veya Şirket"/>
               </div>
               <div class="gm-field">
-                <label for="pc-email">Lisans &amp; Fatura E-postası</label>
+                <label for="pc-email">Lisans ve Fatura E-postası</label>
                 <input id="pc-email" type="email" value=${profile.email || ""} onInput=${(e) => setProfile({ ...profile, email: e.target.value })} placeholder="ornek@domain.com"/>
               </div>
               <div class="gm-field">
@@ -611,7 +611,7 @@
 
         <form class="box" style=${{ margin: 0 }} onSubmit=${saveProSettings}>
           <div style=${{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", marginBottom: "10px", flexWrap: "wrap" }}>
-            <h3>$199 Gitmapp Pro &amp; Kurumsal Ödeme Ayarları</h3>
+            <h3>$199 Gitmapp Pro ve Kurumsal Ödeme Ayarları</h3>
             <button type="submit" class="btn s" disabled=${busy === "pro"}>${busy === "pro" ? "Kaydediliyor…" : "Pro Ayarlarını Kaydet"}</button>
           </div>
           <div class="gm-form-grid">
@@ -687,7 +687,7 @@
         ${sl && html`<form class="box" style=${{ margin: 0 }} onSubmit=${saveStoreConfig}>
           <div style=${{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", marginBottom: "10px", flexWrap: "wrap" }}>
             <div>
-              <h3>App Store &amp; Google Play Yayın Merkezi</h3>
+              <h3>App Store ve Google Play Yayın Merkezi</h3>
               <p class="sub" style=${{ margin: "2px 0 0", fontSize: "12px" }}>Web: ${ready?.byChannel?.web ? "Hazır ✓" : "Eksik"} · Google Play: ${ready?.byChannel?.googlePlay ? "Hazır ✓" : "Eksik"} · App Store: ${ready?.byChannel?.appStore ? "Hazır ✓" : "Eksik"}</p>
             </div>
             <div style=${{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
@@ -719,7 +719,7 @@
               <input id="st-androidPkg" name="androidPackage" defaultValue=${cfg.androidPackage || "com.gitmapp.app"}/>
             </div>
             <div class="gm-field">
-              <label for="st-ver">Sürüm &amp; Build Kodu</label>
+              <label for="st-ver">Sürüm ve Build Kodu</label>
               <div style=${{ display: "flex", gap: "6px" }}>
                 <input id="st-ver" name="versionName" aria-label="Sürüm adı" defaultValue=${cfg.versionName || "9.21.0"}/>
                 <input name="versionCode" type="number" aria-label="Build kodu" defaultValue=${cfg.versionCode || 9210} style=${{ maxWidth: "90px" }}/>

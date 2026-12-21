@@ -1,0 +1,362 @@
+/* Gitmapp v9.63.0 — Kabuk uyumu (shell-harmony.css)
+ * Tüm sayfalarda tek görsel dil: düğme ve alan tabanı, sayfa başlığı, sekmeler,
+ * katalog alt menüsü, sade görsel rehber başlığı ve Asistanlarım ekranı.
+ * Yalnız Gitmapp kabuğunu etkiler; önizleme iframe'lerine ve üretilen projelere girmez.
+ * Renkler spectrum/tokens.css'ten gelir; açık ve koyu temada aynı rolleri kullanır.
+ * Durum: renk dolgusu + yumuşak ışıma; yan/alt çizgi veya kalın çerçeve yok (K2c).
+ */
+
+/* ── 1. Kontrol tabanı ───────────────────────────────────────────────────────
+ * Sınıfı stil almamış (veya stil dosyası henüz yüklenmemiş) kontroller tarayıcının gri,
+ * çıkıntılı varsayılan görünümüne düşmesin. :where() özgüllüğü sıfırdır; her bileşen
+ * kuralı bunu ezer, yalnız boşluk kalırsa devreye girer. */
+:where(#root .view-in, dialog, .gm-modal) :where(button):where(:not([class*="gm-tb"])) {
+  font: inherit;
+  color: inherit;
+  background-color: transparent;
+  border: 1px solid var(--spectrum-line);
+  border-radius: var(--spectrum-control-radius, 12px);
+  cursor: pointer;
+}
+:where(#root .view-in, dialog, .gm-modal) :where(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]), textarea, select) {
+  font: inherit;
+  color: var(--spectrum-text);
+  background-color: var(--spectrum-panel);
+  border: 1px solid var(--spectrum-line);
+  border-radius: var(--spectrum-control-radius, 12px);
+}
+:where(#root .view-in, dialog, .gm-modal) :where(button, input, textarea, select):where(:focus-visible) {
+  outline: 0;
+  box-shadow: 0 0 0 3px var(--gm-focus-ring, rgba(224,145,69,.24));
+}
+:where(#root .view-in, dialog, .gm-modal) :where(button:disabled) { opacity: .5; cursor: not-allowed; }
+
+/* ── 1b. Sayfa çerçevesi ──────────────────────────────────────────────────────
+ * Sayfalar arasında geçerken başlık ve içerik aynı sol hizada kalsın: içerik en çok 1200 px,
+ * ortalanmış. Tam ekran sahneler (ana sayfa, Stüdyo, Saha) hariç. */
+#root .app.work-shell .view-in:not([data-view="ana"],[data-view="studio"],[data-view="saha"],[data-view="saha-merkez"],[data-view="yonetim-komuta"],[data-view="detay"]) > :where(section, div, header, nav, article):not(.catalog-tool-nav, dialog, [class*="dock"], [class*="toast"], [role="dialog"]) {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+#root .app.work-shell .view-in:not([data-view="ana"],[data-view="studio"],[data-view="saha"],[data-view="saha-merkez"],[data-view="yonetim-komuta"],[data-view="detay"]) > .catalog-tool-nav {
+  margin-inline: max(0px, calc((100% - 1200px) / 2));
+}
+
+/* İç sarmalayıcılar kendi yan boşluğunu eklemesin; kartlar sayfa kenarıyla hizalı. */
+#root .app.work-shell .view-in > :is(.connector-workspace) > .gm-connector-center,
+#root .app.work-shell .view-in > :is(.spectrum-effects, .gm-dl-page, .mail-page, .brief-page, .explore) {
+  max-width: 1200px;
+  padding-inline: 0;
+}
+#root .app.work-shell .view-in > .connector-workspace > .gm-connector-center { max-width: none; }
+
+/* Koleksiyon başlıkları (Şablonlar, Efektler, Geliştirici atölyesi …): kart yerine sade başlık */
+#root .app.work-shell .view-in .spectrum-collection-hero {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 4px 0 6px;
+  min-height: 0;
+  border-radius: 0;
+}
+#root .app.work-shell .view-in .spectrum-collection-hero::before,
+#root .app.work-shell .view-in .spectrum-collection-hero::after { content: none; display: none; }
+
+/* ── 2. Sayfa başlığı ────────────────────────────────────────────────────────
+ * Ana sayfa, Stüdyo ve tanıtım sahneleri kendi başlık ölçüsünü korur. */
+#root .app.work-shell .view-in:not([data-view="ana"],[data-view="studio"],[data-view="pro"],[data-view="kreator"],[data-view="saha"],[data-view="magaza"]) h1 {
+  font-size: clamp(24px, 2.2vw, 30px);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -.022em;
+  color: var(--spectrum-text);
+}
+
+/* ── 3. Görsel rehber başlığı (VisualPageHero) ───────────────────────────────
+ * Degrade kart ve sahte arayüz çizimi kaldırıldı; başlık, açıklama ve eylemler sade.
+ * "Nasıl kullanılır?" adımları katlanır. */
+#root .app.work-shell .gm-vhero {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 4px 0 6px;
+  margin: 0 0 18px;
+  border-radius: 0;
+  overflow: visible;
+}
+#root .app.work-shell .gm-vhero::before,
+#root .app.work-shell .gm-vhero::after { content: none; display: none; }
+#root .app.work-shell .gm-vhero .gm-vhero-grid { display: block; padding: 0; }
+#root .app.work-shell .gm-vhero .gm-vhero-copy { max-width: 760px; display: flex; flex-direction: column; gap: 8px; }
+#root .app.work-shell .gm-vhero .gm-vhero-eyebrow {
+  align-self: flex-start;
+  background: none; border: 0; padding: 0;
+  color: var(--spectrum-muted);
+  font-size: 12.5px; font-weight: 500; letter-spacing: 0; text-transform: none;
+}
+#root .app.work-shell .gm-vhero .gm-vhero-eyebrow i { display: none; }
+#root .app.work-shell .gm-vhero .gm-vhero-title { margin: 0; }
+#root .app.work-shell .gm-vhero .gm-vhero-desc { margin: 0; color: var(--spectrum-muted); font-size: 14.5px; line-height: 1.55; }
+#root .app.work-shell .gm-vhero .gm-vhero-actions { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 8px; }
+#root .app.work-shell .gm-vhero-howto { margin-top: 12px; }
+#root .app.work-shell .gm-vhero-howto > summary {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px;
+  padding: 0 12px; border-radius: 999px; cursor: pointer; list-style: none;
+  color: var(--spectrum-muted); font-size: 13px; font-weight: 500;
+  background: var(--ag-surface, rgba(255,255,255,.04));
+}
+#root .app.work-shell .gm-vhero-howto > summary::-webkit-details-marker { display: none; }
+#root .app.work-shell .gm-vhero-howto > summary::after { content: "▾"; font-size: 11px; opacity: .7; transition: transform .18s ease; }
+#root .app.work-shell .gm-vhero-howto[open] > summary::after { transform: rotate(180deg); }
+#root .app.work-shell .gm-vhero-howto > summary:hover { color: var(--spectrum-text); background: var(--ag-surface-strong, rgba(255,255,255,.07)); }
+#root .app.work-shell .gm-vhero-howto > summary:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--gm-focus-ring); }
+#root .app.work-shell .gm-vhero .gm-vsteps {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px;
+  margin: 10px 0 0; padding: 0;
+}
+#root .app.work-shell .gm-vhero .gm-vstep {
+  background: var(--ag-surface, rgba(255,255,255,.04)); border: 0; border-radius: 12px;
+  padding: 12px; box-shadow: none;
+}
+#root .app.work-shell .gm-vhero .gm-vstep-num {
+  background: var(--spectrum-button-selected); color: var(--spectrum-button-ink); border: 0; box-shadow: none;
+}
+
+/* ── 4. Sekmeler ─────────────────────────────────────────────────────────────
+ * Sayfa içi sekmeler: çerçevesiz hap; seçili = yumuşak ton dolgusu. */
+#root .app.work-shell .view-in:not([data-view="studio"]) [role="tablist"] > button[role="tab"] {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--spectrum-muted);
+  border-radius: 999px;
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color .16s ease, color .16s ease;
+}
+#root .app.work-shell .view-in:not([data-view="studio"]) [role="tablist"] > button[role="tab"]:hover {
+  color: var(--spectrum-text);
+  background: var(--spectrum-hover);
+}
+#root .app.work-shell .view-in:not([data-view="studio"]) [role="tablist"] > button[role="tab"]:is([aria-selected="true"], .on) {
+  color: var(--spectrum-text);
+  background: var(--spectrum-button-selected);
+  font-weight: 600;
+}
+#root .app.work-shell .view-in:not([data-view="studio"]) [role="tablist"] > button[role="tab"]:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 3px var(--gm-focus-ring);
+}
+
+/* ── 5. Katalog alt menüsü (Keşfet · Şablonlar · Temalar …) ──────────────────
+ * Simge üstte küçük yazı yerine tek satır hap; "Diğer bölümler" aynı satırın sonunda. */
+#root .app.work-shell .view-in > .catalog-tool-nav {
+  display: flex; align-items: center; gap: 4px; flex-wrap: nowrap;
+  padding: 4px; margin: 0 0 20px; border: 0; border-radius: 999px;
+  background: var(--ag-surface, rgba(255,255,255,.04));
+  width: fit-content; max-width: 100%;
+  container-type: normal; /* inline-size kapsaması fit-content genişliğini sıfıra indiriyordu */
+}
+#root .app.work-shell .view-in > .catalog-tool-nav > .catalog-primary {
+  display: flex; gap: 2px; flex: 0 1 auto; min-width: 0; overflow: visible;
+}
+@media (max-width: 900px) {
+  #root .app.work-shell .view-in > .catalog-tool-nav { width: 100%; container-type: inline-size; }
+  #root .app.work-shell .view-in > .catalog-tool-nav > .catalog-primary { flex: 1 1 auto; overflow-x: auto; scrollbar-width: none; }
+}
+#root .app.work-shell .view-in > .catalog-tool-nav :is(.direct-tool, .catalog-more > summary) {
+  flex-direction: row; gap: 7px; min-width: 0; min-height: 36px; padding: 0 13px;
+  border: 0; border-radius: 999px; background: transparent; box-shadow: none;
+  color: var(--spectrum-muted); font-size: 13px; font-weight: 500; white-space: nowrap;
+}
+#root .app.work-shell .view-in > .catalog-tool-nav .direct-tool svg { width: 15px; height: 15px; }
+#root .app.work-shell .view-in > .catalog-tool-nav :is(.direct-tool, .catalog-more > summary):hover {
+  color: var(--spectrum-text); background: var(--spectrum-hover);
+}
+#root .app.work-shell .view-in > .catalog-tool-nav .direct-tool[aria-current="page"] {
+  color: var(--spectrum-text); background: var(--spectrum-button-selected); font-weight: 600;
+}
+#root .app.work-shell .view-in > .catalog-tool-nav > .catalog-more { position: relative; margin: 0; flex: none; }
+#root .app.work-shell .view-in > .catalog-tool-nav > .catalog-more > summary { display: inline-flex; align-items: center; list-style: none; cursor: pointer; }
+#root .app.work-shell .view-in > .catalog-tool-nav > .catalog-more > summary span { display: none; }
+
+/* ── 6. Asistanlarım (#dot-fabrika) ──────────────────────────────────────────
+ * Ekran field-sales.css'teki fs-* sınıflarını kullanıyordu; o dosya yalnız Saha'da yüklendiği için
+ * düğmeler gri tarayıcı görünümüne düşüyordu. Bileşenler burada kabuk tokenlarıyla tanımlanır. */
+#root .df-wrap { --df-gap: 16px; display: flex; flex-direction: column; gap: var(--df-gap); padding: 0; max-width: 1240px; margin-inline: auto; }
+
+/* Başlık */
+#root .df-wrap .df-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 4px 0 0; background: none; border: 0; }
+#root .df-wrap .df-hero h1 { margin: 0 0 6px; }
+#root .df-wrap .df-hero p { margin: 0; max-width: 680px; color: var(--spectrum-muted); font-size: 14.5px; line-height: 1.55; }
+#root .df-wrap .df-hero-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+
+/* Düğmeler */
+#root .df-wrap .fs-btn,
+dialog.df-try-dialog .fs-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 40px; padding: 0 15px; border-radius: var(--spectrum-control-radius, 12px);
+  border: 1px solid var(--spectrum-line); background: var(--spectrum-button-secondary);
+  color: var(--spectrum-text); font: 600 13.5px/1.1 inherit; white-space: nowrap; text-decoration: none;
+  box-shadow: none; transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+#root .df-wrap .fs-btn:hover:not(:disabled),
+dialog.df-try-dialog .fs-btn:hover:not(:disabled) { background: var(--spectrum-button-secondary-hover); border-color: var(--spectrum-line-strong); }
+#root .df-wrap .fs-btn.primary,
+dialog.df-try-dialog .fs-btn.primary { background: var(--spectrum-button-primary); border-color: transparent; color: var(--spectrum-on-action); }
+#root .df-wrap .fs-btn.primary:hover:not(:disabled),
+dialog.df-try-dialog .fs-btn.primary:hover:not(:disabled) { background: var(--spectrum-button-primary-hover); }
+#root .df-wrap .fs-btn.danger { background: color-mix(in srgb, var(--spectrum-state-failed) 18%, transparent); border-color: transparent; color: var(--spectrum-state-failed); }
+#root .df-wrap .fs-btn.success { background: color-mix(in srgb, var(--spectrum-state-done) 18%, transparent); border-color: transparent; color: var(--spectrum-state-done); }
+#root .df-wrap .fs-btn.sm { min-height: 36px; padding: 0 12px; font-size: 12.5px; }
+#root .df-wrap .fs-btn.xs { min-height: 32px; padding: 0 10px; font-size: 12px; }
+#root .df-wrap .fs-btn:disabled { opacity: .5; cursor: not-allowed; }
+#root .df-wrap .fs-btn:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--gm-focus-ring); }
+#root .df-wrap .fs-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Paneller, alanlar, rozetler */
+#root .df-wrap .fs-panel {
+  display: flex; flex-direction: column; gap: 14px; min-width: 0;
+  padding: 18px; border-radius: var(--spectrum-radius, 16px);
+  border: 1px solid var(--spectrum-line-soft); background: var(--spectrum-panel); box-shadow: none;
+}
+#root .df-wrap .fs-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+#root .df-wrap .fs-field label { font-size: 12.5px; font-weight: 600; color: var(--spectrum-muted); }
+#root .df-wrap :is(.fs-input, .fs-select, .fs-textarea) {
+  width: 100%; min-height: 42px; padding: 9px 12px; border-radius: var(--spectrum-control-radius, 12px);
+  border: 1px solid var(--spectrum-line); background: var(--spectrum-bg); color: var(--spectrum-text); font: 14px/1.4 inherit;
+}
+#root .df-wrap .fs-textarea { min-height: 88px; resize: vertical; }
+#root .df-wrap :is(.fs-input, .fs-select, .fs-textarea):focus { outline: 0; border-color: var(--spectrum-line-strong); box-shadow: 0 0 0 3px var(--gm-focus-ring); }
+#root .df-wrap .fs-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+#root .df-wrap .fs-badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; border: 0;
+  background: var(--ag-surface-strong, rgba(255,255,255,.07)); color: var(--spectrum-muted);
+  font-size: 11.5px; font-weight: 600; white-space: nowrap;
+}
+#root .df-wrap .fs-badge.ok { background: color-mix(in srgb, var(--spectrum-state-done) 16%, transparent); color: var(--spectrum-state-done); }
+#root .df-wrap .fs-badge.warn { background: color-mix(in srgb, var(--spectrum-state-waiting) 16%, transparent); color: var(--spectrum-state-waiting); }
+#root .df-wrap .fs-badge.danger { background: color-mix(in srgb, var(--spectrum-state-failed) 16%, transparent); color: var(--spectrum-state-failed); }
+#root .df-wrap .fs-badge.info { background: var(--spectrum-button-selected); color: var(--spectrum-button-ink); }
+#root .df-wrap .fs-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+#root .df-wrap .fs-kpi { padding: 14px; border-radius: 14px; background: var(--ag-surface); display: flex; flex-direction: column; gap: 4px; }
+#root .df-wrap .fs-kpi small { color: var(--spectrum-muted); font-size: 12.5px; font-weight: 600; }
+#root .df-wrap .fs-kpi strong { font-size: 22px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+#root .df-wrap .fs-dot-feed { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 14px; overflow: auto; border: 1px solid var(--spectrum-line-soft); }
+#root .df-wrap .fs-msg { padding: 9px 12px; border-radius: 12px; font-size: 13.5px; line-height: 1.48; max-width: 92%; width: fit-content; word-break: break-word; }
+#root .df-wrap .fs-msg small { display: block; font-size: 11px; opacity: .8; margin-bottom: 3px; font-weight: 700; }
+
+/* Sekmeler: yatay kayan tek satır */
+#root .df-wrap .df-nav-pills {
+  display: flex; gap: 2px; padding: 4px; margin: 0; border-radius: 999px;
+  background: var(--ag-surface, rgba(255,255,255,.04));
+  overflow-x: auto; scrollbar-width: none; width: fit-content; max-width: 100%; flex: none; align-self: flex-start;
+}
+#root .df-wrap .df-nav-pills .fs-tab { min-height: 36px; padding: 0 14px; flex: none; }
+#root .df-wrap .df-nav-pills .fs-tab .df-tab-count {
+  margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+  background: var(--ag-surface-strong, rgba(255,255,255,.07)); color: var(--spectrum-muted);
+}
+
+/* Asistan listesi + sahne */
+#root .df-wrap .df-stage-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+#root .df-wrap .df-team { padding: 10px; gap: 8px; position: sticky; top: 12px; }
+#root .df-wrap .df-team-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 6px 2px; }
+#root .df-wrap .df-team-head h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--spectrum-muted); letter-spacing: 0; }
+#root .df-wrap .df-team-list { display: flex; flex-direction: column; gap: 2px; max-height: min(560px, calc(var(--app-h, 100dvh) - 300px)); overflow-y: auto; margin: 0; padding: 0; list-style: none; scrollbar-width: thin; }
+#root .df-wrap .df-team-item { position: relative; display: flex; align-items: center; border-radius: 12px; }
+#root .df-wrap .df-team-item:hover { background: var(--spectrum-hover); }
+#root .df-wrap .df-team-item.on { background: var(--spectrum-button-selected); }
+#root .df-wrap .df-team-pick {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left;
+  min-height: 52px; padding: 6px 8px; border: 0; border-radius: 12px; background: transparent; color: var(--spectrum-text);
+}
+#root .df-wrap .df-team-pick:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--gm-focus-ring); }
+#root .df-wrap .df-agent-thumb { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #fff; overflow: hidden; }
+#root .df-wrap .df-agent-thumb img { width: 100%; height: 100%; object-fit: cover; }
+#root .df-wrap .df-team-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#root .df-wrap .df-team-name { font-size: 13.5px; font-weight: 600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#root .df-wrap .df-team-meta { font-size: 12px; color: var(--spectrum-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#root .df-wrap .df-team-del {
+  flex: none; width: 34px; height: 34px; margin-right: 6px; padding: 0; display: grid; place-items: center;
+  border: 0; border-radius: 10px; background: transparent; color: var(--spectrum-muted);
+  opacity: 0; transition: opacity .15s ease, background-color .15s ease, color .15s ease;
+}
+#root .df-wrap .df-team-item:is(:hover, :focus-within, .on) .df-team-del { opacity: 1; }
+#root .df-wrap .df-team-del:hover { color: var(--spectrum-state-failed); background: color-mix(in srgb, var(--spectrum-state-failed) 14%, transparent); }
+#root .df-wrap .df-team-del:focus-visible { opacity: 1; outline: 0; box-shadow: 0 0 0 3px var(--gm-focus-ring); }
+#root .df-wrap .df-team-foot { display: flex; gap: 6px; padding-top: 4px; }
+#root .df-wrap .df-team-foot .fs-btn { flex: 1; }
+#root .df-wrap .df-confirm { padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--spectrum-state-failed) 10%, transparent); border: 0; display: flex; flex-direction: column; gap: 8px; }
+#root .df-wrap .df-confirm p { margin: 0; font-size: 12.5px; color: var(--spectrum-muted); line-height: 1.5; }
+
+/* Sahne üst satırı ve kart gezinmesi */
+#root .df-wrap .am3-stage { border-radius: var(--spectrum-radius, 16px); }
+#root .df-wrap .am3-top-row { gap: 10px; flex-wrap: wrap; }
+#root .df-wrap .df-stage-actions .am3-btn,
+#root .df-wrap .df-atmo-menu summary { min-height: 36px; padding: 0 12px; border-radius: 10px; font-size: 13px; }
+#root .df-wrap .am3-proactive-pill { border-radius: 12px; }
+
+/* Telefon ve tablet */
+@media (max-width: 980px) {
+  #root .df-wrap .df-stage-layout { grid-template-columns: minmax(0, 1fr); }
+  #root .df-wrap .df-team { position: static; }
+  #root .df-wrap .df-team-list { flex-direction: row; overflow-x: auto; max-height: none; gap: 6px; }
+  #root .df-wrap .df-team-item { flex: 0 0 min(240px, 78vw); background: var(--ag-surface); }
+  #root .df-wrap .df-team-del { opacity: 1; }
+}
+@media (max-width: 680px) {
+  #root .df-wrap .df-hero { align-items: flex-start; }
+  #root .df-wrap .df-hero-actions { width: 100%; }
+  #root .df-wrap .df-hero-actions .fs-btn { flex: 1; }
+  #root .df-wrap .fs-grid2 { grid-template-columns: minmax(0, 1fr); }
+  #root .df-wrap .df-nav-pills { border-radius: 14px; width: 100%; }
+}
+@media (hover: none) {
+  #root .df-wrap .df-team-del { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .df-wrap *, #root .gm-vhero-howto > summary::after { transition: none !important; }
+}
+
+/* ── 7. Ayarlar (#ayar) ──────────────────────────────────────────────────────
+ * Bölüm kartları; solda etiket + açıklama, sağda kontrol. Emoji yerine düz etiket. */
+#root .set-page { display: flex; flex-direction: column; gap: 16px; }
+#root .set-head { display: flex; flex-direction: column; gap: 6px; margin-bottom: 4px; }
+#root .set-head h1 { margin: 0; }
+#root .set-head p { margin: 0; color: var(--spectrum-muted); font-size: 14.5px; }
+#root .set-error { margin: 0; padding: 10px 14px; border-radius: 12px; color: var(--spectrum-state-failed); background: color-mix(in srgb, var(--spectrum-state-failed) 12%, transparent); }
+#root :is(.set-card, .set-page > .box) {
+  margin: 0; padding: 4px 20px; border-radius: var(--spectrum-radius, 16px);
+  background: var(--spectrum-panel); border: 1px solid var(--spectrum-line-soft); box-shadow: none;
+}
+#root .set-page > .box { padding: 18px 20px; }
+#root .set-page > .box h2 { margin: 0 0 6px; font-size: 16px; }
+#root .set-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 0; border-bottom: 1px solid var(--spectrum-line-soft); }
+#root .set-card-head h2 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
+#root .set-card-head p { margin: 3px 0 0; color: var(--spectrum-muted); font-size: 13px; }
+#root .set-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+#root .set-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 420px); gap: 20px; align-items: center; padding: 16px 0; }
+#root .set-row + .set-row { border-top: 1px solid var(--spectrum-line-soft); }
+#root .set-row-text label { font-weight: 600; font-size: 14px; }
+#root .set-row-text p { margin: 4px 0 0; color: var(--spectrum-muted); font-size: 12.5px; line-height: 1.5; }
+#root .set-row-control { display: flex; justify-content: flex-end; min-width: 0; }
+#root .set-row-control .in { width: 100%; min-height: 40px; }
+#root .set-inline { display: flex; gap: 8px; width: 100%; }
+#root .set-inline .in { flex: 1; min-width: 0; }
+#root .set-danger { color: var(--spectrum-state-failed); }
+#root .set-price-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; padding: 16px 0 18px; }
+#root .set-price { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: var(--spectrum-muted); }
+#root .set-money { position: relative; display: block; }
+#root .set-money .in { width: 100%; min-height: 40px; padding-right: 30px; font-variant-numeric: tabular-nums; color: var(--spectrum-text); }
+#root .set-money i { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--spectrum-muted); font-size: 13px; pointer-events: none; }
+@media (max-width: 760px) {
+  #root .set-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  #root .set-row-control { justify-content: stretch; }
+  #root :is(.set-card, .set-page > .box) { padding-inline: 14px; }
+}
