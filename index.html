@@ -355,8 +355,14 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.24";
+const VERSION="9.52.25";
 const CHANGELOG=[
+ {v:"9.52.25",date:"2026-12-20",items:[
+  "Oti’ye salt okunur kod ve şema kanıt toplama döngüsü (server/dot-evidence.mjs) eklendi: bağlı GitHub deposundaki dosya ağacı, ekran rotaları, SQL tabloları ve örnek ortam değişken adları gizli dosya/değerler okunmadan önbellekli biçimde incelenir.",
+  "Proje sağlık ve güvenlik denetimi bağlama bağlandı: demo/test giriş dosyaları, sabit katalog ile göç uyuşmazlığı, eksik otomatik yedekleme (cron/pg_dump), eksik izleme bağlantısı ve PWA durumu risk sırasıyla Oti yanıtlarına aktarılır.",
+  "Konuşmada kalıcı yol haritası (dot_roadmaps, GET/POST /api/dot/roadmap) eklendi: çok aşamalı planlar kaydedilir, “Sırayla devam et”, “2’den başla” ve “Planı temizle” komutları ya da kart düğmeleriyle onay gerektiren eşikler korunarak aşama aşama ilerlenir.",
+  "Sohbet akışına katlanabilir “İnceleme adımları (N)” özeti ve etkileşimli yol haritası kartı eklendi."
+ ]},
  {v:"9.52.24",date:"2026-12-20",items:[
   "Proje ve Sohbet (Proje → Sohbet) mimarisi eklendi: sunucuda workspace_projects, workspace_project_resources ve workspace_conversations tabloları ile /api/projects ve /api/conversations uç noktaları kuruldu; projeyi silmek bağlı sohbetleri silmez, proje dışına taşır.",
   "Sol menü /api/conversations ile birleştirildi ve proje gruplaması varsayılan yapıldı: aynı projedeki çoklu sohbetler ayrı satır olarak listelenip her cihazdan tam mesajlarıyla açılır; boş projeler, kaynak sayısı rozeti, her proje için ‘+’ yeni sohbet ve ‘Proje ayarları’ düğmeleri ile her sohbet satırında ‘Projeye taşı’ eylemi eklendi.",

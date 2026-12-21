@@ -19,6 +19,18 @@ import { createOpenAIRealtimeCall, openAIRealtimeVoice, OPENAI_TRANSCRIPTION_MOD
 import { createGeminiLiveToken, geminiLiveModel } from "./gemini-live.mjs";
 import { createDotVoiceQuota } from "./dot-voice-quota.mjs";
 import { analyzeLocalBranchRelations } from "./version-control.mjs";
+import {
+  resolveCandidateRepos,
+  shouldCollectRepoEvidence,
+  collectRepoEvidence,
+  sanitizeTrace,
+  parseRoadmapCommand,
+  applyRoadmapCommand,
+  ensureRoadmapTable,
+  loadActiveRoadmap,
+  saveRoadmap,
+  sanitizeRoadmapPhases
+} from "./dot-evidence.mjs";
 
 const prefix = "/api/admin/dot";
 const liveStates = ["calisiyor", "soru"];
@@ -457,6 +469,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, geminiKey
   if (!dotMsgCols.some(column => column.name === "meta")) {
     db.exec("ALTER TABLE dot_messages ADD COLUMN meta TEXT");
   }
+  ensureRoadmapTable(db);
   const voiceQuota = createDotVoiceQuota({ db, need, clock });
   const providerError = (error, provider, userId, res, unlimited = false) => {
     const quota = voiceQuota.usage(userId, { unlimited });
@@ -541,7 +554,12 @@ export function registerDot({ db, route, need, codeAgent, keys, model, geminiKey
         ...(Array.isArray(parsed.suggestions) && parsed.suggestions.length ? { suggestions: parsed.suggestions } : {}),
         ...(parsed.webSearch && typeof parsed.webSearch === "object" ? { webSearch: parsed.webSearch } : {}),
         ...(parsed.branchAction && typeof parsed.branchAction === "object" ? { branchAction: parsed.branchAction } : {}),
-        ...(parsed.repoRouting && typeof parsed.repoRouting === "object" ? { repoRouting: parsed.repoRouting } : {})
+        ...(parsed.repoRouting && typeof parsed.repoRouting === "object" ? { repoRouting: parsed.repoRouting } : {}),
+        ...(typeof parsed.focus === "string" && parsed.focus ? { focus: parsed.focus } : {}),
+        ...(Array.isArray(parsed.steps) && parsed.steps.length ? { steps: parsed.steps } : {}),
+        ...(parsed.verification && typeof parsed.verification === "object" ? { verification: parsed.verification } : {}),
+        ...(Array.isArray(parsed.trace) && parsed.trace.length ? { trace: parsed.trace } : {}),
+        ...(parsed.roadmap && typeof parsed.roadmap === "object" ? { roadmap: parsed.roadmap } : {})
       };
     } catch {
       return row;
@@ -831,8 +849,37 @@ export function registerDot({ db, route, need, codeAgent, keys, model, geminiKey
       const pid = threadKey(projectFor(url.searchParams.get("project"), false, user), url.searchParams.get("studio"), url.searchParams.get("conversation"));
       tx(() => {
         q("DELETE FROM dot_messages WHERE user_id=? AND project_id=?").run(user.id, pid);
+        q("DELETE FROM dot_roadmaps WHERE user_id=? AND project_id=?").run(user.id, pid);
       });
       return { ok: true };
+    }));
+
+    route("GET", basePrefix + "/roadmap", wrap(({ user, url }) => {
+      const pid = threadKey(projectFor(url.searchParams.get("project"), false, user), url.searchParams.get("studio"), url.searchParams.get("conversation"));
+      return { roadmap: loadActiveRoadmap(db, user.id, pid) };
+    }));
+
+    route("POST", basePrefix + "/roadmap/status", wrap(({ user, body }) => {
+      const pid = threadKey(projectFor(body.project, false, user), body.studio, body.conversation);
+      const current = loadActiveRoadmap(db, user.id, pid);
+      if (body.action === "clear") {
+        saveRoadmap(db, user.id, pid, { status: "cleared", phases: [] }, clock());
+        return { roadmap: null };
+      }
+      need(current, 404, "Bu sohbette etkin bir yol haritası bulunamadı");
+      if (body.action === "phase") {
+        const idx = Number(body.index);
+        const status = String(body.status || "").trim().toLowerCase();
+        need(Number.isInteger(idx) && idx >= 0 && idx < current.phases.length, 400, "Geçersiz aşama numarası");
+        need(["pending", "in_progress", "done", "blocked", "skipped"].includes(status), 400, "Geçersiz aşama durumu");
+        const phases = current.phases.map((p, i) => i === idx ? { ...p, status } : p);
+        const saved = saveRoadmap(db, user.id, pid, { ...current, phases: sanitizeRoadmapPhases(phases), currentIndex: idx }, clock());
+        return { roadmap: saved };
+      }
+      const next = applyRoadmapCommand(current, body.action === "jump"
+        ? { action: "jump", phaseNumber: Number(body.phaseNumber) }
+        : { action: "next" });
+      return { roadmap: saveRoadmap(db, user.id, pid, next, clock()) };
     }));
 
     route("POST", basePrefix + "/chat", wrap(async ({ req, user, body }) => {
@@ -892,6 +939,26 @@ export function registerDot({ db, route, need, codeAgent, keys, model, geminiKey
         });
         const wpId = String(body?.workspaceProjectId || body?.projectId || "").trim();
         const workspaceProject = projects && user?.id && wpId ? projects.getProjectForUser(user.id, wpId) : null;
+        const turnTrace = [];
+        let activeRoadmap = loadActiveRoadmap(db, user.id, pid);
+        const rmCmd = parseRoadmapCommand(text);
+        if (rmCmd && activeRoadmap) {
+          const nextRm = applyRoadmapCommand(activeRoadmap, rmCmd);
+          activeRoadmap = saveRoadmap(db, user.id, pid, nextRm, clock());
+          turnTrace.push({
+            kind: "roadmap",
+            label: rmCmd.action === "clear"
+              ? "Aktif yol haritası temizlendi"
+              : activeRoadmap
+                ? `Aşama ${activeRoadmap.currentIndex + 1} etkinleştirildi`
+                : "Yol haritası güncellendi",
+            ...(activeRoadmap?.phases?.[activeRoadmap.currentIndex]?.title
+              ? { target: activeRoadmap.phases[activeRoadmap.currentIndex].title }
+              : {}),
+            status: "done",
+            ms: 0
+          });
+        }
         const sysContext = buildDotSystemContext({
           db,
           user,
@@ -911,8 +978,36 @@ export function registerDot({ db, route, need, codeAgent, keys, model, geminiKey
           multiRepos: activeWorkspaceRepos,
           repoRouting,
           researchCaptures: Array.isArray(body.researchCaptures) ? body.researchCaptures.slice(0, 12) : null,
-          workspaceProject
+          workspaceProject,
+          activeRoadmap
         });
+        const candidateEvidenceRepos = resolveCandidateRepos({
+          workspaceProject,
+          activeRepo: resolvedRepo,
+          project,
+          multiRepos: activeWorkspaceRepos
+        });
+        if (
+          typeof ghApi === "function" &&
+          user?.github_token &&
+          shouldCollectRepoEvidence({
+            query: text,
+            taskMode: sysContext.taskMode?.mode || "",
+            repos: candidateEvidenceRepos
+          })
+        ) {
+          const evRes = await collectRepoEvidence({
+            ghApi,
+            token: user.github_token,
+            userId: user.id,
+            repo: candidateEvidenceRepos[0],
+            branch: String(body.liveScreen?.branch || ""),
+            query: text,
+            now: clock()
+          });
+          if (evRes.evidence) sysContext.repoEvidence = evRes.evidence;
+          if (Array.isArray(evRes.trace) && evRes.trace.length) turnTrace.push(...evRes.trace);
+        }
         if (allowWorkspace && typeof getInventorySummary === "function") {
           try { sysContext.inventory = getInventorySummary(user); } catch { }
         }
@@ -991,6 +1086,29 @@ export function registerDot({ db, route, need, codeAgent, keys, model, geminiKey
           userQuery: text,
           briefMode: sysContext.communicationMode?.mode === "brief"
         });
+        let persistedRoadmap = activeRoadmap;
+        if (answer.roadmap && Array.isArray(answer.roadmap.phases) && answer.roadmap.phases.length >= 2) {
+          persistedRoadmap = saveRoadmap(db, user.id, pid, {
+            ...answer.roadmap,
+            id: `rm_${replyId}`,
+            sourceMsgId: replyId
+          }, clock());
+          turnTrace.push({
+            kind: "roadmap",
+            label: `${persistedRoadmap.phases.length} aşamalı yol haritası kaydedildi`,
+            target: persistedRoadmap.title,
+            status: "done",
+            ms: 0
+          });
+        } else if (!persistedRoadmap && ["architect", "diagnose"].includes(sysContext.taskMode?.mode) && Array.isArray(answer.steps) && answer.steps.length >= 3) {
+          persistedRoadmap = saveRoadmap(db, user.id, pid, {
+            id: `rm_${replyId}`,
+            sourceMsgId: replyId,
+            title: answer.focus || "Uygulama yol haritası",
+            phases: answer.steps.map(s => ({ title: s.title, status: s.status === "in_progress" ? "in_progress" : (s.status === "done" ? "done" : "pending") }))
+          }, clock());
+        }
+        const safeTrace = sanitizeTrace(turnTrace);
         const stage = allowWorkspace ? answer.stage : null;
         const proposal = !allowWorkspace && answer.proposal?.kind === "mail_draft" ? null : answer.proposal;
         const cleanRouting = repoRouting?.detectedRepo ? {
@@ -1008,6 +1126,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, geminiKey
           ...(answer.focus ? { focus: answer.focus } : {}),
           ...(answer.steps?.length ? { steps: answer.steps } : {}),
           ...(answer.verification ? { verification: answer.verification } : {}),
+          ...(safeTrace.length ? { trace: safeTrace } : {}),
+          ...(persistedRoadmap ? { roadmap: persistedRoadmap } : {}),
           ...(answer.uiActions?.length ? { uiActions: answer.uiActions } : {}),
           ...(failoverNote ? { failoverNote } : {}),
           ...(answer.blueprint ? { blueprint: answer.blueprint } : {}),

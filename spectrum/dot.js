@@ -3757,7 +3757,7 @@
             }
             const mrLatest = window.GitmappMultiRepo?.store?.getState?.() || mrNow;
             if (pendingDotImgs.length) setDotImages([]);
-            const { proposal: suggested, uiActions, failoverNote, blueprint, suggestions: replySuggestions, stage: stageDirective, webSearch, branchAction, repoRouting: replyRouting, focus: replyFocus, steps: replySteps, verification: replyVerification, ...reply } = await request("POST", "/chat", {
+            const { proposal: suggested, uiActions, failoverNote, blueprint, suggestions: replySuggestions, stage: stageDirective, webSearch, branchAction, repoRouting: replyRouting, focus: replyFocus, steps: replySteps, verification: replyVerification, trace: replyTrace, roadmap: replyRoadmap, ...reply } = await request("POST", "/chat", {
               ...entry, ...context, zone, policy, workspaceMode: isAdmin ? workspaceMode : "musteri", screen, liveScreen: desc, studioState,
               images: pendingDotImgs.map(i => i.data),
               workspaceRepos: mrLatest?.repos || [],
@@ -3786,6 +3786,8 @@
                 ...(replyFocus ? { focus: replyFocus } : {}),
                 ...(Array.isArray(replySteps) && replySteps.length ? { steps: replySteps } : {}),
                 ...(replyVerification ? { verification: replyVerification } : {}),
+                ...(Array.isArray(replyTrace) && replyTrace.length ? { trace: replyTrace } : {}),
+                ...(replyRoadmap && Array.isArray(replyRoadmap.phases) ? { roadmap: replyRoadmap } : {}),
                 ...(resolvedRouting ? { repoRouting: resolvedRouting } : {}),
                 final: true
               }
@@ -5670,12 +5672,54 @@
                       : html`<small class="night-voice"><${Orb} size=${16} compact=${true} state="speaking" level=${orbLevel}/> Oti konuşuyor</small>`)}
                     <b class="gm-dot-sr">${item.role === "user" ? "Sen" : assistantName}</b>
                     ${item.role==="assistant" && item.focus && html`<div class="ag-msg-focus"><span class="ag-msg-focus-dot" aria-hidden="true"></span><span>${item.focus}</span></div>`}
+                    ${item.role==="assistant" && Array.isArray(item.trace) && item.trace.length>0 && html`<details class="ag-oti-trace">
+                      <summary class="ag-oti-trace-sum">
+                        <span class="ag-oti-trace-dot" aria-hidden="true"></span>
+                        <span>İnceleme adımları (${item.trace.length})</span>
+                      </summary>
+                      <ul class="ag-oti-trace-list">
+                        ${item.trace.map((ev, tIdx) => html`<li key=${tIdx} data-status=${ev.status || "done"}>
+                          <span class="ag-oti-trace-lbl">${ev.label}</span>
+                          ${ev.target && html`<code class="ag-oti-trace-tgt">${ev.target}</code>`}
+                          ${Number.isFinite(ev.ms) && ev.ms > 0 && html`<time class="ag-oti-trace-ms">${ev.ms} ms</time>`}
+                        </li>`)}
+                      </ul>
+                    </details>`}
                     ${item.role==="assistant" && item.activities?.length>0 && html`<${ActivityList} steps=${item.activities.filter(showActivity)} projectCtx=${{ activeProject, studio, projectOptions }}/>`}
                     ${item.role==="assistant" && item.research?.sources?.length>0 && html`<div class="oti-results">${item.research.sources.slice(0,5).map((source,i)=>html`<${WebSourceCard} key=${i} item=${source} compact=${true}/>`)}</div>`}
                     ${item.role === "user" ? html`<p>${item.text}</p>` : html`<${DotMessageBody} text=${item.text}/>`}
                     ${item.role==="assistant" && Array.isArray(item.steps) && item.steps.length>0 && html`<ol class="ag-oti-checklist" aria-label="Uygulama adımları">
                       ${item.steps.map((st, sIdx) => html`<li key=${sIdx} data-status=${st.status || "pending"}><i aria-hidden="true">${stepMarks[st.status] || "○"}</i><span>${st.title}</span></li>`)}
                     </ol>`}
+                    ${item.role==="assistant" && item.roadmap && Array.isArray(item.roadmap.phases) && item.roadmap.phases.length>0 && (() => {
+                      const rm = item.roadmap;
+                      const isLatestRm = !messages.slice(idx + 1).some(m => m.role === "assistant" && m.roadmap?.phases?.length > 0);
+                      const rmLabels = { done: "Tamamlandı", in_progress: "Devam ediyor", pending: "Sırada", blocked: "Engelli", skipped: "Atlandı" };
+                      return html`<section class="ag-oti-roadmap" aria-label=${rm.title || "Yol haritası"}>
+                        <div class="ag-oti-rm-hd">
+                          <strong>${rm.title || "Yol haritası"}</strong>
+                          <span class="ag-oti-rm-prog">${rm.phases.filter(p => p.status === "done").length}/${rm.phases.length} tamam</span>
+                        </div>
+                        <ol class="ag-oti-rm-list">
+                          ${rm.phases.map((p) => html`<li key=${p.index} data-status=${p.status || "pending"}>
+                            <span class="ag-oti-rm-num" aria-hidden="true">${p.status === "done" ? "✓" : p.index}</span>
+                            <div class="ag-oti-rm-body">
+                              <div class="ag-oti-rm-title">
+                                <span>${p.title}</span>
+                                <span class="ag-oti-rm-st">${rmLabels[p.status] || "Sırada"}</span>
+                                ${p.approvalRequired && html`<span class="ag-oti-rm-gate">Onay gerekir</span>`}
+                              </div>
+                              ${p.summary && html`<small>${p.summary}</small>`}
+                            </div>
+                            ${isLatestRm && p.status !== "done" && html`<button type="button" class="ag-oti-rm-go" disabled=${!!pending} onClick=${() => sendTextContent(`${p.index}'den başla`)}>Başlat</button>`}
+                          </li>`)}
+                        </ol>
+                        ${isLatestRm && rm.status !== "done" && html`<div class="ag-oti-rm-acts">
+                          <button type="button" class="gm-dot-b is-pri" disabled=${!!pending} onClick=${() => sendTextContent("Sırayla devam et")}>Sıradaki aşamayı başlat</button>
+                          <button type="button" class="gm-dot-b" disabled=${!!pending} onClick=${() => sendTextContent("Planı temizle")}>Planı temizle</button>
+                        </div>`}
+                      </section>`;
+                    })()}
                     ${item.role==="assistant" && item.verification && (item.verification.checked?.length > 0 || item.verification.remaining?.length > 0) && html`<div class="ag-oti-verify" role="region" aria-label="Doğrulama özeti">
                       ${item.verification.checked?.length > 0 && html`<div class="ag-oti-verify-row is-ok"><b>Doğrulandı:</b><span>${item.verification.checked.join(" · ")}</span></div>`}
                       ${item.verification.remaining?.length > 0 && html`<div class="ag-oti-verify-row is-rem"><b>Kalan / Onay:</b><span>${item.verification.remaining.join(" · ")}</span></div>`}

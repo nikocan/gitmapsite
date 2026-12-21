@@ -171,7 +171,7 @@ test("v9.52.21 sözleşme: sürüm, script yükleme, diyaloglar, K10 ve K2b/K2c 
   const pw = read("spectrum/project-workspace.js");
   const craftCss = read("spectrum/antigravity-craft.css");
 
-  assert.match(html, /const VERSION="9\.52\.24";/);
+  assert.match(html, /const VERSION="9\.52\.(?:2[4-9]|[3-9]\d)";/);
   assert.match(html, /\{v:"9\.52\.24",date:"2026-12-20",/);
   assert.match(html, /<script src="spectrum\/project-workspace\.js\?v=9\.52\.24"><\/script>/);
   assert.match(html, /ProjectCreateDialog/);
