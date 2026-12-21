@@ -1887,7 +1887,7 @@ function ActionCenter({auth,go,toast,orders}){
  apps.filter(a=>a.status==="published"&&(a.opens||0)>0).slice(0,2).forEach(a=>items.push(["chart",`“${a.title}” ${fmt(a.opens)} kez açıldı`,`${fmt(a.downloads||0)} indirme. Mağazada listeleyerek daha çok kişiye ulaşabilirsin.`,"Aç",()=>go("app/"+a.slug)]));
  if(!Object.values(st).some(v=>v&&v.on))items.push(["plug","Uygulamalarına servis bağla","WhatsApp, harita, ödeme bağlantısı ya da bulut kayıt ekle; yapay zekâ kendisi yerleştirsin.","Bağlantılar",()=>go("baglantilar")]);
  items.push(["download",`Yeni sürüm: v${CHANGELOG[0].v}`,CHANGELOG[0].items[0].replace(/^\S+\s/,""),"Güncellemeler",()=>go("guncel")]);
- return html`<div class="explore" style=${{maxWidth:960}}>
+ return html`<div class="explore action-center-page">
   <${VisualPageHero}
    eyebrow="Bildirim & Kontrol Kutusu"
    title="Eylem Merkezi"

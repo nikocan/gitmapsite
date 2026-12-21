@@ -451,7 +451,7 @@
         <!-- 4b) Öğrenen Asistan Hafızası & Kişisel Şifreli Metin Becerileri -->
         <article class="acm-card is-wide" aria-label="Öğrenen Asistan Hafızası ve Kişisel Beceriler">
           <div class="acm-head">
-            <h3><${Icon} n="shield" s=${18}/> Öğrenen Hafıza &amp; Şifreli Metin Becerileri</h3>
+            <h3><${Icon} n="shield" s=${18}/> Öğrenen Hafıza ve Şifreli Metin Becerileri</h3>
             <span class="acm-pill">${agent?.learning?.milestones?.length || 0} rozet</span>
           </div>
           <div class="acm-row">

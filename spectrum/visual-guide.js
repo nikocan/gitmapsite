@@ -408,16 +408,16 @@
             ${description && html`<p class="gm-vhero-desc">${description}</p>`}
             ${actions && html`<div class="gm-vhero-actions">${actions}</div>`}
           </div>
-          <div class="gm-vhero-art">
-            <${HeroScene} scene=${scene}/>
-          </div>
         </div>
-        ${steps.length > 0 && html`<ol class="gm-vsteps" aria-label="Nasıl kullanılır?">
-          ${steps.map((s, i) => html`<li key=${s.title || i} class="gm-vstep">
-            <span class="gm-vstep-num" aria-hidden="true">${i + 1}</span>
-            <div><strong>${s.title}</strong><small>${s.desc}</small></div>
-          </li>`)}
-        </ol>`}
+        ${steps.length > 0 && html`<details class="gm-vhero-howto">
+          <summary>Nasıl kullanılır?</summary>
+          <ol class="gm-vsteps" aria-label="Nasıl kullanılır?">
+            ${steps.map((s, i) => html`<li key=${s.title || i} class="gm-vstep">
+              <span class="gm-vstep-num" aria-hidden="true">${i + 1}</span>
+              <div><strong>${s.title}</strong><small>${s.desc}</small></div>
+            </li>`)}
+          </ol>
+        </details>`}
         ${legend.length > 0 && html`<div class="gm-vlegend" aria-label="Bilgi açıklamaları">
           ${legend.map((item, i) => html`<span key=${item.label || i} class="gm-vlegend-item">
             <i class="gm-vlegend-dot" style=${{ "--dot": item.color || tones.tone }} aria-hidden="true"></i>

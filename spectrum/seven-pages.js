@@ -1705,11 +1705,11 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
      </tbody></table></div></div>
   <p class="sub">${isAdminUser ? "Varsayılan motor Gopilot. İstersen Gemini, OpenAI veya OpenRouter API anahtarını bağlayarak doğrudan kendi hesabından da çalıştırabilirsin; kişisel hesaplar birbirinden bağımsızdır." : "Çalışma alanın Gopilot ile otomatik çalışır."}</p>
   <div class="box gm-account-legal-bar" style=${{display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:10,margin:"10px 0 12px"}}>
-   <div style=${{fontSize:13}}><b>Uygulama, Veri &amp; Yasal Haklar</b><div style=${{color:"var(--mut)",fontSize:12}}>GDPR · 6698 KVKK · EU AI Act · Mağaza uyumu</div></div>
+   <div style=${{fontSize:13}}><b>Uygulama, Veri ve Yasal Haklar</b><div style=${{color:"var(--mut)",fontSize:12}}>GDPR · 6698 KVKK · EU AI Act · Mağaza uyumu</div></div>
    <div style=${{display:"flex",gap:8,flexWrap:"wrap"}}>
     <button type="button" class="btn g s" onClick=${()=>go("indir")}><${Icon} n="download" s=${14}/> Uygulamayı İndir</button>
     <button type="button" class="btn g s" onClick=${async()=>{try{const d=await api("GET","/api/me/export");const bl=new Blob([JSON.stringify(d,null,2)],{type:"application/json;charset=utf-8"});const u=URL.createObjectURL(bl);const a=document.createElement("a");a.href=u;a.download="gitmapp-verilerim-"+(auth.user?.id||"hesap")+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);toast("Veri dışa aktarımın indirildi")}catch(e){toast(e.message||"Veri indirilemedi")}}}><${Icon} n="download" s=${14}/> Verilerimi indir</button>
-    <a class="btn g s" href="yasal/#gizlilik" target="_blank" rel="noopener">Yasal &amp; Gizlilik</a>
+    <a class="btn g s" href="yasal/#gizlilik" target="_blank" rel="noopener">Yasal ve Gizlilik</a>
     ${!isAdminUser&&html`<button type="button" class="btn g s" style=${{color:"var(--err,#f87171)"}} onClick=${()=>dispatchEvent(new Event("gm:delete-account"))}>Hesabımı Sil</button>`}
    </div>
   </div>

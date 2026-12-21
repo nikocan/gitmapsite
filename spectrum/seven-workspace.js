@@ -1114,7 +1114,7 @@ Bitince canlı URL'yi ver ve sipariş durumunu güncelle.`;try{await navigator.c
 }
 
 function SettingsEditor({toast,config}){
- if(!config.data)return html`<div><h1>Ayarlar</h1><${LoadState} request=${config}/></div>`;
+ if(!config.data)return html`<div class="set-page"><header class="set-head"><h1>Ayarlar</h1><p>İşletme bilgileri, paket fiyatları ve bu tarayıcıya ait tercihler.</p></header><${LoadState} request=${config}/></div>`;
  return html`<${Settings2} toast=${toast} initial=${siteSettings||config.data}/>`;
 }
 /* ---------- v5.74 Şablon maliyet tablosu: gerçek model fiyatı × şablon boyutu × kullanıcıdan alınan kredi ---------- */
@@ -1165,20 +1165,29 @@ function Settings2({toast,initial}){
   if(busy)return;setBusy(true);setError("");
   try{siteSettings=await api("PATCH","/api/admin/settings",body);toast("Ayarlar kaydedildi");return siteSettings}catch(e){setError(e.message)}finally{setBusy(false)}
  }
- const PL={site:"⚡ Hızlı Site",is:"💼 İş Uygulaması",platform:"🏗️ Gelişmiş Platform",mobil:"📱 Mobil paket",bakim:"🛠️ Bakım (aylık)",hosting:"🌐 Barındırma (aylık)",ai:"🤖 AI eklentisi (aylık)"};
- return html`<div><h1>Ayarlar</h1>${error&&html`<p role="alert">${error}</p>`}
-  <div class="box"><b>İşletme ayarları</b>
-   <label style=${{display:"block",marginTop:10}}>Talepleri alacağınız WhatsApp numarası<input class="in" style=${{width:"100%",marginTop:4}} placeholder="905xxxxxxxxx" value=${S.whatsapp||""} onInput=${e=>setS({...S,whatsapp:e.target.value})}/></label>
-   <p style=${{color:"var(--mut)",fontSize:12}}>Dolu olursa, müşteri talep gönderdiğinde özet WhatsApp'ta size hazır mesaj olarak açılır.</p>
-   <label style=${{display:"block",marginTop:6}}>Hostinger referans / partner bağlantınız<input class="in" style=${{width:"100%",marginTop:4}} placeholder="https://hostinger.com?REFERRALCODE=…" value=${S.hostingerRef||""} onInput=${e=>setS({...S,hostingerRef:e.target.value})}/></label>
-   <p style=${{color:"var(--mut)",fontSize:12}}>Sihirbazdaki "Hostinger'da sorgula" butonu bu bağlantıyı kullanır; komisyon size yazılır.</p>
-   <button class="btn" disabled=${busy} onClick=${()=>persist({business:S})}>Kaydet</button></div>
-  <div class="box"><b>Paket fiyatları (₺)</b><div style=${{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(230px,1fr))",gap:10,marginTop:10}}>${Object.keys(PL).map(k=>html`<label>${PL[k]}<input class="in" type="number" style=${{width:"100%",marginTop:4}} value=${P[k]} onInput=${e=>setP({...P,[k]:+e.target.value||0})}/></label>`)}</div>
-   <div style=${{display:"flex",gap:8,marginTop:10}}><button class="btn" disabled=${busy} onClick=${()=>persist({prices:P})}>Fiyatları kaydet</button><button class="btn g" disabled=${busy} onClick=${()=>{setP({...DEFAULT_PRICES});persist({prices:DEFAULT_PRICES})}}>Varsayılana dön</button></div></div>
+ const PL={site:"Hızlı site",is:"İş uygulaması",platform:"Gelişmiş platform",mobil:"Mobil paket",bakim:"Bakım · aylık",hosting:"Barındırma · aylık",ai:"Yapay zekâ eklentisi · aylık"};
+ const row=(id,label,hint,control)=>html`<div class="set-row"><div class="set-row-text"><label for=${id}>${label}</label>${hint&&html`<p>${hint}</p>`}</div><div class="set-row-control">${control}</div></div>`;
+ return html`<div class="set-page">
+  <header class="set-head"><h1>Ayarlar</h1><p>İşletme bilgileri, paket fiyatları ve bu tarayıcıya ait tercihler.</p></header>
+  ${error&&html`<p class="set-error" role="alert">${error}</p>`}
+  <section class="set-card" aria-labelledby="set-biz">
+   <header class="set-card-head"><div><h2 id="set-biz">İşletme</h2><p>Müşteri talepleri ve barındırma yönlendirmesi.</p></div>
+    <button class="btn" disabled=${busy} onClick=${()=>persist({business:S})}>${busy?"Kaydediliyor…":"Kaydet"}</button></header>
+   ${row("set-wa","WhatsApp numarası","Doluysa müşteri talebi gönderdiğinde özet WhatsApp'ta hazır mesaj olarak açılır.",html`<input id="set-wa" class="in" inputmode="tel" placeholder="905xxxxxxxxx" value=${S.whatsapp||""} onInput=${e=>setS({...S,whatsapp:e.target.value})}/>`)}
+   ${row("set-hr","Hostinger partner bağlantısı","Sihirbazdaki “Hostinger'da sorgula” düğmesi bu bağlantıyı kullanır; komisyon sana yazılır.",html`<input id="set-hr" class="in" inputmode="url" placeholder="https://hostinger.com?REFERRALCODE=…" value=${S.hostingerRef||""} onInput=${e=>setS({...S,hostingerRef:e.target.value})}/>`)}
+  </section>
+  <section class="set-card" aria-labelledby="set-price">
+   <header class="set-card-head"><div><h2 id="set-price">Paket fiyatları</h2><p>Türk lirası olarak; teklif ve sihirbaz ekranlarında görünür.</p></div>
+    <div class="set-actions"><button class="btn g" disabled=${busy} onClick=${()=>{setP({...DEFAULT_PRICES});persist({prices:DEFAULT_PRICES})}}>Varsayılana dön</button><button class="btn" disabled=${busy} onClick=${()=>persist({prices:P})}>Fiyatları kaydet</button></div></header>
+   <div class="set-price-grid">${Object.keys(PL).map(k=>html`<label key=${k} class="set-price"><span>${PL[k]}</span><span class="set-money"><input class="in" type="number" min="0" inputmode="numeric" value=${P[k]} onInput=${e=>setP({...P,[k]:+e.target.value||0})}/><i aria-hidden="true">₺</i></span></label>`)}</div>
+  </section>
   <${TemplateCostTable}/>
-  <div class="box"><b>GitHub token (isteğe bağlı)</b><p style=${{color:"var(--mut)",fontSize:12}}>Saatlik limit 60 → 5000. Sadece bu tarayıcıda saklanır, yetki gerekmez.</p>
-   <div style=${{display:"flex",gap:8}}><input class="in" type="password" style=${{flex:1}} value=${t} onInput=${e=>setT(e.target.value)} aria-label="GitHub token" placeholder="github_pat_…"/><button class="btn" onClick=${()=>{LS.set("token",t.trim());toast("Kaydedildi")}}>Kaydet</button></div></div>
-  <div class="box"><b>Veri</b><p style=${{color:"var(--mut)",fontSize:12}}>Bu tarayıcıdaki proje listesi, kuyruk ve yerel talep kopyalarını temizleyebilirsiniz.</p><button class="btn g" onClick=${()=>{if(!confirm("Bu tarayıcıdaki yerel kayıtlar temizlensin mi?"))return;["saved","secs","builds","q","orders"].forEach(k=>LS.set(k,null));location.reload()}}>Yerel kayıtları temizle</button></div></div>`;
+  <section class="set-card" aria-labelledby="set-local">
+   <header class="set-card-head"><div><h2 id="set-local">Bu tarayıcı</h2><p>Yalnız bu cihazda saklanır; sunucuya gönderilmez.</p></div></header>
+   ${row("set-gh","GitHub erişim anahtarı","İsteğe bağlı. Saatlik GitHub sorgu sınırını 60'tan 5000'e çıkarır; yetki gerekmez.",html`<span class="set-inline"><input id="set-gh" class="in" type="password" autocomplete="off" value=${t} onInput=${e=>setT(e.target.value)} placeholder="github_pat_…"/><button class="btn g" onClick=${()=>{LS.set("token",t.trim());toast("Kaydedildi")}}>Kaydet</button></span>`)}
+   ${row("set-clear","Yerel kayıtlar","Proje listesi, kuyruk ve talep kopyalarını bu tarayıcıdan siler.",html`<button id="set-clear" class="btn g set-danger" onClick=${()=>{if(!confirm("Bu tarayıcıdaki yerel kayıtlar temizlensin mi?"))return;["saved","secs","builds","q","orders"].forEach(k=>LS.set(k,null));location.reload()}}>Yerel kayıtları temizle</button>`)}
+  </section>
+ </div>`;
 }
 
 /* ================= v3.0 — STÜDYO · MAĞAZA · API ================= */
@@ -1515,7 +1524,7 @@ function SettingsPanel({tab0,auth,toast,go,close,health,myApps=[],onOpenFeedback
      <button type="button" class=${"ag-layout-card"+((gs.uiLayout||"sidebar")==="sidebar"?" is-on":"")} aria-pressed=${(gs.uiLayout||"sidebar")==="sidebar"} onClick=${()=>pickLayout("sidebar")}>
       <div class="ag-layout-preview" aria-hidden="true"><span></span><span></span></div>
       <b>Kenar çubuğu</b>
-      <small>Sabitlenenler, neon akışlar ve klasörler her an elinin altında.</small>
+      <small>Sabitlenenler, son işler ve klasörler hep görünür.</small>
      </button>
      <button type="button" class=${"ag-layout-card"+(gs.uiLayout==="compact"?" is-on":"")} aria-pressed=${gs.uiLayout==="compact"} onClick=${()=>pickLayout("compact")}>
       <div class="ag-layout-preview is-compact" aria-hidden="true"><span></span><span></span></div>
@@ -1585,7 +1594,7 @@ function SettingsPanel({tab0,auth,toast,go,close,health,myApps=[],onOpenFeedback
    <${StRow} t="Uygulama bağlantıları" d="Ödeme, WhatsApp, harita, bulut kayıt gibi uygulamalarına eklenebilen hizmetler."><button class="btn g s" onClick=${()=>{close();go("baglantilar")}}><${Icon} n="plug" s=${14}/> Bağlantılar</button><//>`;
  }};
  return html`<${UiDialog} label="Ayarlar" width="920px" close=${close}><div class="st ag-settings">
-  <header><button class="ib st-x" onClick=${close} aria-label="Kapat"><${Icon} n="x" s=${18}/></button><h2>Ayarlar</h2><${GuideLink} topic="ayarlar-paneli"/></header>
+  <header><button class="ib st-x" onClick=${close} aria-label="Kapat"><${Icon} n="x" s=${18}/></button><h2>Ayarlar</h2></header>
   <div class="ag-st-shell">
    <aside class="ag-st-rail">
     <label class="ag-st-search"><${Icon} n="search" s=${14}/><input type="search" aria-label="Ayarlarda ara" placeholder="Ayarlarda ara…" value=${stQuery} onInput=${e=>setStQuery(e.target.value)}/></label>
