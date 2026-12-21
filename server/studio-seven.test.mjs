@@ -122,6 +122,8 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   await until("document.querySelectorAll('.sv-grid article').length===36");
   assert.equal(await js("new Set([...document.querySelectorAll('.sv-grid .sv-caption strong')].map(e=>e.textContent)).size"),36);
   assert.equal(await js("document.querySelectorAll('.sv-grid [data-design=kare-studio]').length"),1);
+  await js("[...document.querySelectorAll('.sv-packs .sv-pack-row [data-design^=pack-]')].forEach(el=>{el.scrollIntoView({behavior:'instant',block:'center',inline:'center'});const img=el.querySelector('img');if(img)img.loading='eager';})");
+  await until("[...document.querySelectorAll('.sv-packs .sv-pack-row [data-design^=pack-]')].filter(a=>a.querySelector('img').naturalWidth>300).length===3");
   assert.equal(await js("[...document.querySelectorAll('.sv-packs .sv-pack-row [data-design^=pack-]')].filter(a=>a.querySelector('img').naturalWidth>300).length"),3);
   assert.equal(await js("document.querySelectorAll('.sv-grid [data-design^=commerce-]').length"),12);
   await js("[...document.querySelectorAll('.sv-filters button')].find(b=>b.textContent==='İş araçları').click()");

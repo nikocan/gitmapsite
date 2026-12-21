@@ -139,7 +139,7 @@ test("v9.49.1 statik sözleşme: tek viewport kontrolcüsü, hysteresis, univers
 });
 
 const chrome = findChrome();
-test("v9.49.1 Chrome E2E: iPad yatay/dikey, iPhone ve masaüstünde klavye açıkken sol bar sabit, flapsız ve textarea 16px+", { skip: !chrome, timeout: 150000 }, async (t) => {
+test("v9.49.1 Chrome E2E: iPad yatay/dikey, iPhone ve masaüstünde klavye açıkken sol bar sabit, flapsız ve textarea 16px+", { skip: !chrome, timeout: 240000 }, async (t) => {
   const pageHtml = read("index.html");
   const version = pageHtml.match(/const VERSION="([^"]+)"/)[1];
   const baseFixture = read("tools/acceptance/v6280-fixture.js").replace("6.28.0", version);

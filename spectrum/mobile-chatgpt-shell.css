@@ -679,8 +679,10 @@
       .studio-room-start .gin.prompt-editor,
       .ws-in .gin.prompt-editor
     ) .prompt-submit.stop .prompt-send-ring {
-      border-color: color-mix(in srgb, var(--sv3-acc, #FF4F7B) 25%, transparent) !important;
-      border-top-color: var(--sv3-acc, #FF4F7B) !important;
+      background: transparent !important;
+      border: 1.5px solid color-mix(in srgb, var(--sv3-acc, var(--spectrum-accent, #FF4F7B)) 22%, transparent) !important;
+      border-top-color: var(--sv3-acc, var(--spectrum-accent, #FF4F7B)) !important;
+      border-right-color: color-mix(in srgb, var(--sv3-acc, var(--spectrum-accent, #FF4F7B)) 55%, transparent) !important;
     }
 
     /* Studio composer tools cleanly inside bottom row */

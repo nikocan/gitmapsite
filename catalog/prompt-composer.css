@@ -123,9 +123,9 @@
 .prompt-submit:disabled::before {display:none!important}
 .prompt-submit[data-send-state="busy"]::before {background:var(--prompt-send-busy,#d0def8)}
 .prompt-send-ring {
- position:absolute;inset:1px;border:1px solid var(--spectrum-line);
- border-top-color:var(--spectrum-focus);border-right-color:var(--spectrum-accent);border-radius:50%;
- pointer-events:none;animation:spin 1.2s linear infinite;
+ position:absolute;inset:-4px;border:1.5px solid color-mix(in srgb,var(--sv3-acc,var(--spectrum-accent,#FF4F7B)) 20%,transparent);
+ border-top-color:var(--sv3-acc,var(--spectrum-accent,#FF4F7B));border-radius:50%;
+ pointer-events:none;z-index:1;animation:spin 1.15s linear infinite;
 }
 .prompt-editor .prompt-editor-actions :is(button,summary):focus-visible {
  outline:0 !important;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--spectrum-focus) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--spectrum-focus) 22%,transparent) !important;outline-offset:1px;
