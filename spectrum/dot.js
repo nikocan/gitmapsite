@@ -2370,7 +2370,7 @@
         if (item.name === "ekran_ac") {
           const view = String(args?.view || "").trim();
           const label = String(args?.label || view + " açılıyor");
-          const adminOnlyViews = new Set(["yonetim", "yonetim-komuta", "core", "filo", "portfoy", "siparisler", "kullanicilar", "yonetim-projeler", "odemeler", "eposta", "yapay-zeka", "maliyetler", "radar", "kesfet", "uretim-ajani", "beceri-avcisi", "ux", "github-ayar", "saha-merkez", "kod-ajani", "ayar", "plan", "musteri-avi", "yetenek", "kategori", "liste", "kuyruk"]);
+          const adminOnlyViews = new Set(["yonetim", "yonetim-komuta", "core", "filo", "portfoy", "siparisler", "kullanicilar", "yonetim-projeler", "odemeler", "eposta", "yapay-zeka", "maliyetler", "radar", "kesfet", "uretim-ajani", "beceri-avcisi", "ux", "github-ayar", "saha-merkez", "ayar", "plan", "musteri-avi", "yetenek", "kategori", "liste", "kuyruk"]);
           if (!isAdmin && adminOnlyViews.has(view)) {
             return { error: "Bu ekran yalnız yönetici modunda açılır." };
           }
