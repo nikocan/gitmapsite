@@ -38,5 +38,5 @@ test("Teknik Alan satırı sola hizalı ve önbellek sürümleri güncel", () =>
   assert.match(css, /\.thread-active-group \.thread-link\{display:flex;[^}]*text-align:left/);
   assert.match(index, /antigravity-craft\.css\?v=9\.62\.0/);
   assert.match(index, /repo-pipeline\.js\?v=9\.62\.0/);
-  assert.match(index, /seven-tools\.js\?v=9\.62\.0/);
+  assert.match(index, /seven-tools\.js\?v=9\.62\.1/);
 });
