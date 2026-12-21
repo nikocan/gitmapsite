@@ -450,11 +450,11 @@ test("v7.10.0: Yönetim Komuta görünümü, sunucu/EczaB2B Oti katalog araçlar
   const userVoice = buildDotSovereignPrompt({
     channel: "voice",
     timing: "12 Aralık 2026",
-    context: { activeFleetAgent: { id: "secret" }, fleetAgents: [{ id: "secret" }] },
+    context: { activeFleetAgent: { id: "fleet_secret_sentinel" }, fleetAgents: [{ id: "fleet_secret_sentinel" }] },
     adminMode: false
   });
   assert.doesNotMatch(userVoice, /sunucu_ajanina_sor/);
-  assert.doesNotMatch(userVoice, /secret/);
+  assert.doesNotMatch(userVoice, /fleet_secret_sentinel/);
 
   const rawReply = JSON.stringify({
     reply: "EczaB2B Oti seçildi ve yönetici sunumu sahneye aktarıldı.",

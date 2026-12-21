@@ -1127,7 +1127,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
         if (!pick.token) throw new Error(`GitHub deposuna erişim reddedildi (${p.repo} — 401/403; denenen anahtarlar: ${triedText(pick.tried)}). Hesabım › Bağlantılar'dan GitHub'ı özel depo izniyle yeniden bağla.`);
         const gh = githubPort({ token: pick.token, repo: p.repo, base: p.branch, head: sess?.branch || "", fetchImpl, signal: controller.signal });
         let sandbox = null;
-        if (allowRunScript && !askMode && (proj.local_sandbox || process.env.CODE_AGENT_LOCAL_SANDBOX === "1")) {
+        if (allowRunScript && runMode !== "ask" && (proj.local_sandbox || process.env.CODE_AGENT_LOCAL_SANDBOX === "1")) {
           try {
             sandbox = await createLocalRepoSandbox({ repo: p.repo, branch: sess?.branch || p.branch, token: pick.token, signal: controller.signal });
             emit({ t: "step", kind: "read", text: `Yerel shallow git klonu hazırlandı (${p.repo} · ${sess?.branch || p.branch})` });
