@@ -290,7 +290,7 @@
             <span class="ag-voice-dots ag-voice-waves" aria-hidden="true">
               <i></i><i></i><i></i>
             </span>
-            <strong class="ag-voice-name">${speakerName}</strong>
+            ${!dockedAboveComposer && html`<strong class="ag-voice-name">${speakerName}</strong>`}
             ${elapsed > 0 || state !== "connecting" && state !== "starting"
               ? html`<time class="ag-voice-timer" aria-label="Görüşme süresi">${formatVoiceTimer(elapsed)}</time>`
               : html`<span class="ag-voice-state-lbl">${baseLabel}</span>`}

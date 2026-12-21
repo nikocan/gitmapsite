@@ -1597,7 +1597,7 @@
         const changed = () => {
           const bridge = window.__gmConversation;
           const nextScope = bridge?.scope || "";
-          const nextProvider = bridge?.getContext?.().provider || "gitmapp";
+          const nextProvider = nextScope ? (bridge?.getContext?.().provider || "gitmapp") : (voiceIntentRef.current?.context?.provider || "gitmapp");
           if (rebindVoiceScopeIfRetained(nextScope, nextProvider)) {
             contextRef.current = { ...contextRef.current, conversation: nextScope, provider: nextProvider };
             setConversationScope(nextScope); setConversationRevision(value => value + 1);
@@ -1609,6 +1609,20 @@
           setConversationScope(nextScope); setConversationRevision(value => value + 1);
           void load(lifetime.current?.signal);
         };
+        const onVoiceRetain = event => {
+          retainVoiceAcrossTransition(Number(event?.detail?.ms) || 20000);
+          const nextView = event?.detail?.view;
+          if (nextView && (voice.current || liveSessionRef.current)) {
+            const ctxMsg = `[Sistem ekran güncellemesi — yanıt vermeden bağlam olarak tut] Aktif sayfa: ${String(nextView).slice(0, 80)}`;
+            liveSessionRef.current?.sendContext?.(ctxMsg);
+            if (voice.current?.channel?.readyState === "open") {
+              send(voice.current, {
+                type: "conversation.item.create",
+                item: { type: "message", role: "user", content: [{ type: "input_text", text: ctxMsg }] }
+              });
+            }
+          }
+        };
         const updated = event => {
           const bridge = window.__gmConversation;
           if (contextRef.current.project || !bridge?.scope || bridge.scope !== contextRef.current.conversation || event.detail?.scope !== bridge.scope) return;
@@ -1616,7 +1630,8 @@
         };
         addEventListener("gm:conversation-changed", changed);
         addEventListener("gm:conversation-updated", updated);
-        return () => { removeEventListener("gm:conversation-changed", changed); removeEventListener("gm:conversation-updated", updated); };
+        addEventListener("gm:voice-retain", onVoiceRetain);
+        return () => { removeEventListener("gm:conversation-changed", changed); removeEventListener("gm:conversation-updated", updated); removeEventListener("gm:voice-retain", onVoiceRetain); };
       }, []);
       useEffect(() => {
         const controller = new AbortController();
@@ -1635,7 +1650,6 @@
         poll();
         const onPageHide = () => { stopVoice(); speechRecRef.current?.abort?.(); window.GitmappDotAudio?.stopSpeaking?.(); };
         const onVisible = () => {
-          if (document.hidden) return onPageHide();
           if (!document.hidden && endpoint && !controller.signal.aborted) load(controller.signal).catch(() => {});
         };
         addEventListener("pagehide", onPageHide);
@@ -1886,7 +1900,7 @@
         if (!intent || voiceIntentRef.current !== intent || !callGate.current.valid(ticket) || lifetime.current?.signal.aborted) return false;
         if (getToken && intent.ownerToken !== getToken()) { stopVoice(); return false; }
         const nextScope = window.__gmConversation?.scope || "";
-        const nextProvider = window.__gmConversation?.getContext?.().provider || "gitmapp";
+        const nextProvider = nextScope ? (window.__gmConversation?.getContext?.().provider || "gitmapp") : (intent.context?.provider || "gitmapp");
         if (intent.scope !== nextScope || intent.context.provider !== nextProvider) {
           if (rebindVoiceScopeIfRetained(nextScope, nextProvider)) return true;
           stopVoice(); return false;

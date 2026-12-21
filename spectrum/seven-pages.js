@@ -156,8 +156,9 @@ function HomePage(props){
    <div class="home-reference-intro">
     <h1 id="home-reference-title">${homeHeading}</h1>
    </div>
-   <div class=${"gm-composer-shell"+(showMiniVoiceDock?" ag-oti-prompt-aura":"")}>
-    ${showMiniVoiceDock&&html`<${window.__gmChrome.LiveVoiceDock} active=${true} dockedAboveComposer=${true} state=${dotLive.auroraState||dotLive.status||"idle"} level=${dotLive.level||0} elapsed=${dotLive.elapsed||0} speakerName="Oti" muted=${!!dotLive.muted} speakerMuted=${!!dotLive.speakerMuted} paused=${!!dotLive.paused} expanded=${false} onToggleMute=${()=>dispatchEvent(new CustomEvent("gm:live-action",{detail:{action:"toggle-mute"}}))} onToggleSpeaker=${()=>dispatchEvent(new CustomEvent("gm:live-action",{detail:{action:"toggle-speaker"}}))} onTogglePause=${()=>dispatchEvent(new CustomEvent("gm:live-action",{detail:{action:"toggle-pause"}}))} onToggleExpand=${()=>dispatchEvent(new CustomEvent("gm:live-action",{detail:{action:"expand-panel"}}))} onEnd=${()=>dispatchEvent(new CustomEvent("gm:live-action",{detail:{action:"stop"}}))}/>`}
+   <div class="gm-composer-shell">
+    <div class=${showMiniVoiceDock?"ag-oti-prompt-aura":""} data-voice-attached=${showMiniVoiceDock?"true":"false"}>
+    ${showMiniVoiceDock&&html`<${window.__gmChrome.LiveVoiceDock} active=${true} dockedAboveComposer=${true} state=${dotLive.auroraState||dotLive.status||"idle"} level=${dotLive.level||0} elapsed=${dotLive.elapsed||0} speakerName="Oti" muted=${!!dotLive.muted} speakerMuted=${!!dotLive.speakerMuted} paused=${!!dotLive.paused} expanded=${false} onToggleMute=${()=>dispatchEvent(new CustomEvent("gm:live-action",{detail:{action:"toggle-mute"}}))} onToggleSpeaker=${()=>dispatchEvent(new CustomEvent("gm:live-action",{detail:{action:"toggle-speaker"}}))} onTogglePause=${()=>dispatchEvent(new CustomEvent("gm:live-action",{detail:{action:"toggle-pause"}}))} onEnd=${()=>dispatchEvent(new CustomEvent("gm:live-action",{detail:{action:"stop"}}))}/>`}
     <form class=${"home-reference-composer"+(homeFlowDrop?" gm-flow-drop-active":"")} data-voice-attached=${showMiniVoiceDock?"true":"false"} onPaste=${e=>{const imgs=window.GitmappMultiRepo?.extractPastedImages?window.GitmappMultiRepo.extractPastedImages(e.clipboardData):[...(e.clipboardData?.files||[])].filter(f=>String(f.type||"").startsWith("image/"));if(imgs.length){e.preventDefault();addHomeImages(imgs)}}} onSubmit=${launch} onDragOver=${e=>{if([...(e.dataTransfer?.types||[])].includes(FLOW_MIME)){e.preventDefault();e.dataTransfer.dropEffect="copy";setHomeFlowDrop(true)}}} onDragLeave=${e=>{if(!e.currentTarget.contains(e.relatedTarget))setHomeFlowDrop(false)}} onDrop=${e=>{const fc=parseFlowTransfer(e.dataTransfer);if(fc){e.preventDefault();setHomeFlowDrop(false);addHomeFlowRef(fc,"drop")}}}>
      ${homeFlowDrop&&html`<div class="gm-flow-drop-banner" role="status"><${Icon} n="sparkles" s=${14}/><span>Bırak · Seçilen şablon / görsel isteme eklensin</span></div>`}
      <${FlowRefTray} refs=${homeFlowRefs} onRemove=${id=>setHomeFlowRefs(x=>x.filter(y=>y.id!==id))} onClear=${()=>setHomeFlowRefs([])}/>
@@ -180,6 +181,7 @@ function HomePage(props){
       </div>
      </div>
     </form>
+    </div>
    </div>
    <div class="gm-start-mode-pills gm-home-starter-pills" role="group" aria-label="Proje türü seçimi">
     ${[["assistant","bot","Asistan Oluştur"],["app","layout","Uygulama"],["site","compass","Web"],["game","gamepad","Oyun"]].map(([id,icon,label])=>html`<button type="button" key=${id} data-k=${id} class=${showcase===id?"on":""} aria-pressed=${showcase===id} onClick=${()=>chooseShowcase(id)}><${Icon} n=${icon} s=${14}/><span>${label}</span></button>`)}
