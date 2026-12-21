@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { runAgent, parseStep, lessonFromFailure, PROTECTED, agentSystem, runScriptLocal, safePath } from "./code-agent.mjs";
+import { runAgent, parseStep, lessonFromFailure, PROTECTED, agentSystem, runScriptLocal, safePath, parseAllowedTestCommand, createLocalRepoSandbox } from "./code-agent.mjs";
 import { registerExpertise } from "./expertise.mjs";
 
 function fakeGh(files, script = {}) {
@@ -220,4 +220,124 @@ test("Kod Ajanı tasarım önerisini depo bağımlılıklarına göre seçer ve 
   const activity = events.filter(event => event.t === "activity").map(item => item.event);
   assert.equal(activity.find(item => item.id.endsWith(":design-direction")).text, "Liquid Experience");
   assert.ok(activity.find(item => item.id.endsWith(":design-skills")).seq < activity.find(item => item.id.endsWith(":model-0")).seq);
+});
+
+test("v9.57.0: parseAllowedTestCommand yalnız izinli test komutlarını geçirir ve kabuk enjeksiyonunu reddeder", () => {
+  assert.equal(parseAllowedTestCommand("npm test").label, "npm test");
+  assert.equal(parseAllowedTestCommand("npm run test").label, "npm run test");
+  assert.equal(parseAllowedTestCommand("node tools/rules-check.mjs").label, "node tools/rules-check.mjs");
+  assert.deepEqual(parseAllowedTestCommand("node --check server/app.mjs").args, ["--check", "server/app.mjs"]);
+  assert.deepEqual(parseAllowedTestCommand("node --test server/a.test.mjs").args, ["--test", "server/a.test.mjs"]);
+
+  for (const bad of [
+    "npm test; rm -rf /",
+    "node --test a.test.mjs && id",
+    "node -e 'console.log(1)'",
+    "node --check ../secret.mjs",
+    "bash -c 'echo hi'",
+    "node --check",
+    "node --test $(whoami).mjs",
+  ]) {
+    assert.throws(() => parseAllowedTestCommand(bad), bad);
+  }
+});
+
+test("v9.57.0: remove eylemi korumalı yolları reddeder, geçerli dosyayı PR'da null olarak siler", async () => {
+  const gh = fakeGh({ "src/old.js": "export const old = 1;", "src/keep.js": "export const keep = 1;" });
+  const events = [];
+  const llm = llmFrom([
+    { action: { type: "remove", path: ".env" } },
+    { action: { type: "remove", path: "src/old.js" } },
+    { action: { type: "list", path: "src" } },
+    { action: { type: "finish", title: "Eski dosyayı kaldır", summary: "src/old.js silindi" } },
+  ]);
+  const r = await runAgent({ task: "src/old.js dosyasını sil", project: { ...base, auto_deploy: false }, gh, llm, emit: (e) => events.push(e), ask: async () => ({}), sleep: async () => {}, pollMs: 0 });
+  assert.equal(r.status, "pr_ready");
+  assert.equal(gh.prs[0].changed["src/old.js"], null);
+  assert.ok(!(".env" in gh.prs[0].changed));
+  assert.ok(events.some((e) => e.kind === "error" && /korumalı/.test(e.text)));
+  const listEvent = events.find((e) => e.kind === "read" && /Klasör listelendi: src/.test(e.text));
+  assert.ok(listEvent);
+});
+
+test("v9.57.0: createLocalRepoSandbox tokenı URL yerine HTTP başlığından verir ve hatada redakte eder", async () => {
+  const secretToken = "ghp_SUPER_SECRET_TOKEN_123456";
+  let seenUrl = "";
+  let seenEnv = null;
+  await assert.rejects(
+    createLocalRepoSandbox({
+      repo: "nikocan/eczab2b",
+      branch: "main",
+      token: secretToken,
+      cloneFn: async ({ remoteUrl, env }) => {
+        seenUrl = remoteUrl;
+        seenEnv = env;
+        return { exitCode: 128, output: "fatal: auth failed for " + secretToken };
+      },
+    }),
+    (err) => {
+      assert.ok(!err.message.includes(secretToken));
+      assert.match(err.message, /\[GİZLİ\]/);
+      return true;
+    }
+  );
+  assert.equal(seenUrl, "https://github.com/nikocan/eczab2b.git");
+  assert.equal(seenEnv.GIT_CONFIG_COUNT, "1");
+  assert.equal(seenEnv.GIT_CONFIG_KEY_0, "http.https://github.com/.extraheader");
+  assert.match(seenEnv.GIT_CONFIG_VALUE_0, /^AUTHORIZATION: basic /);
+});
+
+test("v9.57.0: yerel klonda ripgrep arama, syncStaged, sembolik bağlantı engeli ve ayıklanmış ortamda test", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gma-local-sbx-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(dir, "src"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "src/math.mjs"), "export function add(a, b) { return a + b; }\n");
+  fs.writeFileSync(path.join(dir, "src/obsolete.mjs"), "export const old = true;\n");
+
+  const sbx = await createLocalRepoSandbox({ localDir: dir });
+  const sr1 = await sbx.rgSearch({ pattern: "function add", subPath: "src" });
+  assert.equal(sr1.ok, true);
+  assert.match(sr1.output, /src\/math\.mjs:1:/);
+
+  const staged = new Map([
+    ["src/obsolete.mjs", null],
+    ["src/math.test.mjs", 'import test from "node:test"; import assert from "node:assert/strict"; import { add } from "./math.mjs"; test("add", () => { assert.equal(add(2, 3), 5); assert.equal(process.env.GMA_ENV_LEAK, undefined); });\n'],
+  ]);
+  sbx.syncStaged(staged);
+  assert.equal(fs.existsSync(path.join(dir, "src/obsolete.mjs")), false);
+  assert.throws(() => sbx.syncStaged(new Map([["../escape.txt", "x"]])));
+
+  const oldLeak = process.env.GMA_ENV_LEAK;
+  process.env.GMA_ENV_LEAK = "SHOULD_NOT_LEAK";
+  try {
+    const tr = await sbx.runTests("node --test src/math.test.mjs");
+    assert.equal(tr.ok, true, tr.output);
+  } finally {
+    if (oldLeak === undefined) delete process.env.GMA_ENV_LEAK;
+    else process.env.GMA_ENV_LEAK = oldLeak;
+  }
+});
+
+test("v9.57.0: runAgent yerel sandbox'ta PR öncesi run_tests hatasını görüp düzeltir ve PR açar", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gma-agent-prepr-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const files = {
+    "calc.mjs": "export const double = (n) => n * 3;\n",
+    "calc.test.mjs": 'import test from "node:test"; import assert from "node:assert/strict"; import { double } from "./calc.mjs"; test("double", () => assert.equal(double(4), 8));\n',
+  };
+  for (const [k, v] of Object.entries(files)) fs.writeFileSync(path.join(dir, k), v);
+  const sbx = await createLocalRepoSandbox({ localDir: dir });
+  const gh = fakeGh(files);
+  const llm = llmFrom([
+    { action: { type: "search_local", pattern: "double" } },
+    { action: { type: "run_tests", command: "node --test calc.test.mjs" } },
+    { action: { type: "edit", path: "calc.mjs", old: "n * 3", new: "n * 2" } },
+    { action: { type: "run_tests", command: "node --test calc.test.mjs" } },
+    { action: { type: "finish", title: "double düzeltmesi", summary: "PR öncesi yerel test geçti" } },
+  ]);
+  const r = await runAgent({ task: "double fonksiyonunu düzelt", project: { ...base, auto_deploy: false }, gh, llm, sandbox: sbx, emit: () => {}, ask: async () => ({}), sleep: async () => {}, pollMs: 0 });
+  assert.equal(r.status, "pr_ready");
+  assert.equal(gh.prs.length, 1);
+  assert.equal(gh.prs[0].changed["calc.mjs"], "export const double = (n) => n * 2;\n");
+  assert.equal(r.verification.checks.find((c) => c.id === "local_tests")?.status, "passed");
 });

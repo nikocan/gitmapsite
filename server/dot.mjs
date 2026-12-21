@@ -201,12 +201,12 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
       tool_choice: "auto",
       tools: [
         tool("ekran_durumu", "Kullanıcının şu an baktığı ekranı, açık Stüdyo/depo projesini, aktif çalışma dalını ve varsa son hatayı canlı okur."),
-        optTool("yeni_proje_baslat", "Sıfırdan yeni bir uygulama, web sitesi veya oyun projesi başlatır ve Stüdyo'da üretimi açar.", {
+        optTool("yeni_proje_baslat", "Yalnızca ne üretileceği konuşularak netleştiğinde ve kullanıcı başlatmayı onayladığında sıfırdan yeni uygulama, web sitesi veya oyun projesi önerir/başlatır. 'Yeni bir çalışma yapabilir miyiz?' gibi genel veya belirsiz sorularda ASLA çağırma; önce sorarak fikri netleştir.", {
           text: string("Üretilecek uygulamanın, sitenin veya oyunun net ve kapsamlı Türkçe tarifi"),
           kind: { type: "string", enum: ["app", "site", "game"], description: "Hedef proje türü: app, site veya game" },
           template: string("İsteğe bağlı hazır şablon adı veya kimliği")
         }, ["text"]),
-        tool("studyo_oner", "Açık Stüdyo projesinde üretim veya değişiklik yapar; açık Stüdyo yoksa yeni proje başlatır.", { text: string("Stüdyo için net görev metni") }),
+        tool("studyo_oner", "Yalnızca somut ve netleştirilmiş bir üretim/değişiklik görevi olduğunda Stüdyo önerisi hazırlar. Belirsiz veya sohbet amaçlı sorularda ASLA çağırma.", { text: string("Stüdyo için net görev metni") }),
         tool("studyo_durumu", "Açık Stüdyo oturumunun güncel çalışma durumunu, önizleme hazır mı bilgisini ve son hatayı okur."),
         optTool("studyo_ayar", "Stüdyo'da önizleme/tasarım/kod paneli açar, kontrol eder, kaydeder veya Canlıya Al çekmecesini hazırlar.", {
           action: { type: "string", enum: ["onizleme_ac", "tasarim_ac", "kod_ac", "kontrol_et", "kaydet", "yayin_hazirla"], description: "Uygulanacak Stüdyo eylemi" }
@@ -402,7 +402,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, geminiKey
   allowLocal = false, clock = Date.now, fetchImpl = fetch, interval = 10000,
   capabilities = null, onReminderDue = null, getInventorySummary = null, onSlaSweep = null, slaInterval = 15 * 60 * 1000,
   getFleetAgentSummary = null, listFleetAgents = null,
-  userPrefix = "", reconcileJob = null, ownApp = null, ghApi = null, ttsAvailable = null, multiRepo = null }) {
+  userPrefix = "", reconcileJob = null, ownApp = null, ghApi = null, ttsAvailable = null, multiRepo = null, projects = null }) {
   const q = sql => db.prepare(sql);
   const safeAll = (sql, ...args) => { try { return q(sql).all(...args); } catch { return []; } };
   const safeGet = (sql, ...args) => { try { return q(sql).get(...args); } catch { return null; } };
@@ -890,6 +890,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, geminiKey
             ? { repo: r, isActive: r === resolvedRepo }
             : { ...r, repo: name, isActive: resolvedRepo ? name === resolvedRepo : Boolean(r?.isActive || r?.active) };
         });
+        const wpId = String(body?.workspaceProjectId || body?.projectId || "").trim();
+        const workspaceProject = projects && user?.id && wpId ? projects.getProjectForUser(user.id, wpId) : null;
         const sysContext = buildDotSystemContext({
           db,
           user,
@@ -908,7 +910,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, geminiKey
           workspaceMode,
           multiRepos: activeWorkspaceRepos,
           repoRouting,
-          researchCaptures: Array.isArray(body.researchCaptures) ? body.researchCaptures.slice(0, 12) : null
+          researchCaptures: Array.isArray(body.researchCaptures) ? body.researchCaptures.slice(0, 12) : null,
+          workspaceProject
         });
         if (allowWorkspace && typeof getInventorySummary === "function") {
           try { sysContext.inventory = getInventorySummary(user); } catch { }
@@ -1002,6 +1005,9 @@ export function registerDot({ db, route, need, codeAgent, keys, model, geminiKey
         } : null;
         const extra = {
           tone: answer.tone,
+          ...(answer.focus ? { focus: answer.focus } : {}),
+          ...(answer.steps?.length ? { steps: answer.steps } : {}),
+          ...(answer.verification ? { verification: answer.verification } : {}),
           ...(answer.uiActions?.length ? { uiActions: answer.uiActions } : {}),
           ...(failoverNote ? { failoverNote } : {}),
           ...(answer.blueprint ? { blueprint: answer.blueprint } : {}),
@@ -1030,6 +1036,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, geminiKey
     route("GET", basePrefix + "/context", wrap(({ user, url }) => {
       const project = projectFor(url.searchParams.get("project"), false, user);
       const work = project ? workView(user.id, project) : null;
+      const wpId = String(url.searchParams.get("workspaceProjectId") || url.searchParams.get("projectId") || "").trim();
+      const workspaceProject = projects && user?.id && wpId ? projects.getProjectForUser(user.id, wpId) : null;
       return {
         persona,
         engine: resolveEngine(user),
@@ -1044,7 +1052,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, geminiKey
           query: url.searchParams.get("q") || "",
           recentActivity: null,
           adminMode: adminRoute,
-          workspaceMode: String(url.searchParams.get("workspaceMode") || "")
+          workspaceMode: String(url.searchParams.get("workspaceMode") || ""),
+          workspaceProject
         }),
         tools: DOT_TOOL_CATALOG
       };
@@ -1081,6 +1090,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, geminiKey
       const clientVoiceRepos = Array.isArray(body.workspaceRepos) ? body.workspaceRepos : null;
       const storedVoiceRepos = multiRepo ? multiRepo.listUserRepos(user.id) : [];
       const voiceRepos = clientVoiceRepos && clientVoiceRepos.length ? clientVoiceRepos : storedVoiceRepos;
+      const wpId = String(body?.workspaceProjectId || body?.projectId || "").trim();
+      const workspaceProject = projects && user?.id && wpId ? projects.getProjectForUser(user.id, wpId) : null;
       const sysContext = buildDotSystemContext({
         db,
         user,
@@ -1097,7 +1108,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, geminiKey
         pendingProposal: body.pendingProposal === true,
         adminMode: adminRoute,
         workspaceMode,
-        multiRepos: voiceRepos
+        multiRepos: voiceRepos,
+        workspaceProject
       });
       if (allowWorkspace && typeof getInventorySummary === "function") {
         try { sysContext.inventory = getInventorySummary(user); } catch { }

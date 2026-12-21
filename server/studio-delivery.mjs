@@ -12,8 +12,8 @@ const secretLeak=/(?:sk-ant-[A-Za-z0-9_-]{16,}|sk-(?:proj-)?[A-Za-z0-9]{24,}|ghp
 assert(!secretLeak.test(cleanSource),"İstemci kodunda gizli anahtar veya service_role kalıbı bulundu");
 const hasAuth=/GitmappAuth|\\/_auth\\/|supabase\\.auth/i.test(cleanSource);
 const usesCollection=/GitmappDB\\.collection\\s*\\(/i.test(cleanSource);
-const hasRowIsolation=/privateCollection\\s*\\(|ownerOnly\\s*:\\s*true|collection\\s*\\(\\s*["'](?:my_|private_)/i.test(cleanSource);
-assert(!(hasAuth&&usesCollection&&!hasRowIsolation),"Çok kullanıcılı uygulamada privateCollection veya ownerOnly:true satır izolasyonu zorunludur; yayından önce 2 farklı hesapla doğrula");
+const hasRowIsolation=/(?:privateCollection|orgCollection)\\s*\\(|(?:ownerOnly|orgId)\\s*:|collection\\s*\\(\\s*["'](?:my_|private_|org_|team_)/i.test(cleanSource);
+assert(!(hasAuth&&usesCollection&&!hasRowIsolation),"Çok kullanıcılı uygulamada privateCollection/orgCollection veya my_/private_/org_/team_ satır izolasyonu zorunludur; yayından önce 2 farklı hesapla doğrula");
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined});
 try {
   for(const [width,height] of [[390,844],[834,1194],[1440,900]]) {

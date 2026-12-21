@@ -85,21 +85,23 @@ test("kullanıcı kendi projesini yönetir; başka hesabın projesi, dersi ve ç
 
   const made = s.call("POST", "/api/agent/projects", {
     user: u1,
-    body: { repo: "u1/my-app", title: "Benim Uygulamam", auto_deploy: true, deploy_workflow: "deploy-prod.yml", workflows: ["deploy.yml"] },
+    body: { repo: "u1/my-app", title: "Benim Uygulamam", auto_deploy: true, deploy_workflow: "deploy-prod.yml", workflows: ["deploy.yml"], local_sandbox: true },
   });
   const pid = made.project.id;
   assert.equal(made.project.auto_deploy, false, "normal kullanıcı auto_deploy açamaz");
   assert.equal(made.project.deploy_workflow, "", "normal kullanıcı yayın iş akışı tanımlayamaz");
+  assert.equal(made.project.local_sandbox, false, "normal kullanıcı local_sandbox açamaz");
   assert.deepEqual(made.project.workflows, [], "normal kullanıcı sunucu iş akışı ekleyemez");
 
   // PATCH de ayrıcalıklı alanları sıfırlar
   const patched = s.call("PATCH", "/api/agent/projects/:id", {
     user: u1,
     params: { id: pid },
-    body: { title: "Yeni Ad", auto_deploy: true, deploy_workflow: "deploy-prod.yml", workflows: ["secret.yml"] },
+    body: { title: "Yeni Ad", auto_deploy: true, deploy_workflow: "deploy-prod.yml", workflows: ["secret.yml"], local_sandbox: true },
   });
   assert.equal(patched.project.auto_deploy, false);
   assert.equal(patched.project.deploy_workflow, "");
+  assert.equal(patched.project.local_sandbox, false);
   assert.deepEqual(patched.project.workflows, []);
 
   // Listeleme izolasyonu

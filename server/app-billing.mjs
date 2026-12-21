@@ -384,8 +384,14 @@ export function registerAppBilling({
     try { members = q("SELECT COUNT(*) AS c FROM app_org_members WHERE scope=? AND org_id=?").get(scope, orgId)?.c || 0; } catch {}
     try { records = q("SELECT COUNT(*) AS c FROM app_records WHERE scope=? AND org_id=?").get(scope, orgId)?.c || 0; } catch {}
     try {
-      const since = Date.now() - 86400000;
-      fnCallsDay = q("SELECT COUNT(*) AS c FROM app_route_logs WHERE app_id=? AND created_at>=?").get(appId, since)?.c || 0;
+      const hasDaily = !!q("SELECT 1 FROM sqlite_master WHERE type='table' AND name='app_fn_usage_daily'").get();
+      if (hasDaily) {
+        const dayUtc = new Date().toISOString().slice(0, 10);
+        fnCallsDay = q("SELECT calls FROM app_fn_usage_daily WHERE app_id=? AND scope=? AND org_id=? AND day_utc=?").get(appId, scope, orgId, dayUtc)?.calls || 0;
+      } else {
+        const since = Date.now() - 86400000;
+        fnCallsDay = q("SELECT COUNT(*) AS c FROM app_route_logs WHERE app_id=? AND created_at>=?").get(appId, since)?.c || 0;
+      }
     } catch {}
     return { members, records, fnCallsDay };
   }

@@ -252,3 +252,22 @@ test("Gemini Live client rejects untrusted WebSocket origins", async () => {
   await assert.rejects(session.ready, error => error.code === "voice_provider_invalid_response" && error.scope === "provider");
   assert.equal(h.sockets.length, 0);
 });
+
+test("Gemini Live client greet() sends turnComplete:true only while opened and ignores empty/closed calls", async () => {
+  const h = makeHarness();
+  const session = h.create({ history: [] });
+  assert.equal(session.greet("Merhaba, ben Oti."), false, "must ignore greet before setupComplete");
+  await h.settle();
+  const ws = h.sockets[0];
+  ws.receive({ setupComplete: {} });
+  await session.ready;
+  assert.equal(session.greet("   "), false, "must ignore empty greeting");
+  assert.equal(session.greet("Merhaba, ben Oti. Bugün ne yapıyoruz?"), true);
+  const greetMsg = ws.sent.find(m => m.clientContent?.turnComplete === true);
+  assert.ok(greetMsg, "expected clientContent message with turnComplete:true");
+  assert.equal(greetMsg.clientContent.turns[0].role, "user");
+  assert.equal(greetMsg.clientContent.turns[0].parts[0].text, "Merhaba, ben Oti. Bugün ne yapıyoruz?");
+  session.close();
+  assert.equal(session.greet("Kapatıldıktan sonra"), false, "must ignore greet after close");
+});
+

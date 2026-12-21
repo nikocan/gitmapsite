@@ -37,14 +37,28 @@ export const ACTIONS = {
   grep: "{pattern, path?}: düzenli ifadeyle ara (yalnız metin dosyaları, en fazla 80 dosya)",
   write: "{path, content}: dosyayı tamamen yaz (yeni ya da mevcut)",
   edit: "{path, old, new}: dosyada TAM ve TEK eşleşen metni değiştir",
+  remove: "{path}: dosyayı depodan sil (PR'da silinir; korumalı yollar yasaktır)",
+  search_local: "{pattern, path?, glob?}: yerel klon içinde ripgrep (rg) ile hızlı arama (klon yoksa otomatik API grep'e düşer)",
   ask: "{questions:[{question, header, options:[{label, description?}]}]}: kullanıcıya en fazla 3 çoktan seçmeli soru (yalnız gerçekten kararsız kaldığında)",
   run_script: "{language:'node', code}: Node betiği çalıştır (yalnız geçici klasörü okur, dosya yazamaz, 20 sn). Ağ/işletim sistemi izolasyonu yoktur; yerel Python kapalıdır. Python için izinli run_workflow kullan",
+  run_tests: "{command?}: PR açmadan önce izinli test/doğrulama komutunu yerel klon sandbox'ında çalıştır (node --check ..., node --test ..., node tools/rules-check.mjs, npm test)",
   run_workflow: "{workflow, inputs?}: bağlı deponun izin verilen GitHub Actions iş akışını çalıştır ve sonucunu/günlüğünü al (sunucu/DB erişimi bu yolla)",
   finish: "{title, summary, suggestions?:[...]} : değişiklikleri dala yaz ve PR aç; summary sonuç, değişen davranış/dosyalar, gerekçe ve doğrulama durumunu ayrıntılı ve kanıta dayalı özetler; suggestions kullanıcıya en çok 3 kısa, sade Türkçe sonraki adım önerisi. Model notları kendiliğinden kalıcı ders olarak kaydedilmez; kullanıcı istediğinde ders panelinden veya proje kuralı değişikliğiyle kaydedilir.",
   give_up: "{reason}: iş yapılamıyorsa dur",
 };
 export function buildFileDiff(filePath, before, after) {
   const prevLines = before == null ? [] : String(before).replace(/\r\n/g, "\n").split("\n");
+  if (after === null) {
+    const previewLines = prevLines.slice(0, 60).map((l) => "-" + l);
+    if (prevLines.length > 60) previewLines.push(`… (-${prevLines.length - 60} satır daha)`);
+    return {
+      path: filePath,
+      status: "deleted",
+      additions: 0,
+      deletions: prevLines.length,
+      preview: clip(`--- a/${filePath}\n+++ /dev/null\n@@ -1,${prevLines.length} +0,0 @@\n` + previewLines.join("\n"), 2400),
+    };
+  }
   const nextLines = String(after ?? "").replace(/\r\n/g, "\n").split("\n");
   if (before === null || before === undefined) {
     const previewLines = nextLines.slice(0, 60).map((l) => "+" + l);
@@ -88,8 +102,8 @@ export function agentSystem({ project, lessons = [], guides = "", workflows = []
   return [
     `Sen Gitmapp Kod Ajanısın: ${project.repo} deposunda (${project.branch} dalı) çalışan, Antigravity ve Claude Code disiplininde titiz bir yazılım mühendisisin. Türkçe konuş.`,
     askMode
-      ? `SOR (SALT OKUNUR ANALİZ) KİPİ: Yalnızca list, grep, read ve gerekirse ask eylemlerini kullan. write, edit, run_script ve run_workflow kapalıdır; dal veya PR açma. Soruyu kanıtlarla (dosya yolları ve satır numaralarıyla) yanıtla ve yanıtı finish eyleminin summary alanında eksiksiz paylaş.`
-      : `Çalışma şekli: önce ilgili dosyaları bul ve oku (list/grep/read), sonra en küçük doğru değişikliği yap (edit/write), sonra finish ile PR aç. Okumadan dosya değiştirme. Var olan desenleri, isimleri ve testleri izle; yeni özellik için test ekle. Depodaki AGENTS.md/CLAUDE.md amaç, güvenlik, yetki, veri ve yayın kurallarına uy. Arayüze dokunan işte depoda DESIGN.md varsa önce onu oku ve varsayılan görünüm olarak kullan. Bu dosyalardaki görsel tercihleri değişmez zorunluluk sayma; son açık tasarım isteğini aşağıdaki öncelikle uygula.`,
+      ? `SOR (SALT OKUNUR ANALİZ) KİPİ: Yalnızca list, grep, read ve gerekirse ask eylemlerini kullan. write, edit, remove, run_script, run_tests ve run_workflow kapalıdır; dal veya PR açma. Soruyu kanıtlarla (dosya yolları ve satır numaralarıyla) yanıtla ve yanıtı finish eyleminin summary alanında eksiksiz paylaş.`
+      : `Çalışma şekli: önce ilgili dosyaları bul ve oku (list/grep/search_local/read), sonra en küçük doğru değişikliği yap (edit/write/remove), yerel sandbox açıksa PR öncesi run_tests ile doğrula, sonra finish ile PR aç. Okumadan dosya değiştirme. Var olan desenleri, isimleri ve testleri izle; yeni özellik için test ekle. Depodaki AGENTS.md/CLAUDE.md amaç, güvenlik, yetki, veri ve yayın kurallarına uy. Arayüze dokunan işte depoda DESIGN.md varsa önce onu oku ve varsayılan görünüm olarak kullan. Bu dosyalardaki görsel tercihleri değişmez zorunluluk sayma; son açık tasarım isteğini aşağıdaki öncelikle uygula.`,
     DESIGN_POLICY,
     ANTIGRAVITY_FLOW_BODY,
     askMode
@@ -161,6 +175,7 @@ export function githubPort({ token, repo, base, head = "", fetchImpl = fetch, si
   };
   return {
     repo, base, head,
+    invalidateCache() { cache.clear(); treeCache = null; },
     async access() { const r = await call("GET", `/repos/${repo}`); return r.ok ? { ok: true, push: !!r.data?.permissions?.push, private: !!r.data?.private, default_branch: r.data?.default_branch } : { ok: false, status: r.status }; },
     async tree() {
       if (treeCache) return treeCache;
@@ -274,12 +289,268 @@ export function runScriptLocal({ language, code }, { timeoutMs = 20000, signal }
   });
 }
 
+// ---------- Yerel Shallow Git Clone Sandbox, ripgrep (rg) ve PR Öncesi Test Çalıştırıcı (v9.57.0) ----------
+const TEST_FILE_RE = /^[a-zA-Z0-9._/-]+\.(?:test\.)?(?:m?js|cjs)$/i;
+const SHELL_META_RE = /[;|&`$><\r\n\0]/;
+const BRANCH_RE = /^[\w./-]{1,100}$/;
+
+function redactValue(text, secret) {
+  let out = String(text ?? "");
+  const s = String(secret ?? "");
+  if (s.length >= 6) out = out.split(s).join("[GİZLİ]");
+  return out;
+}
+
+export function parseAllowedTestCommand(rawCmd = "npm test") {
+  const cmd = String(rawCmd ?? "").trim();
+  if (!cmd) return { bin: "npm", args: ["test"], label: "npm test" };
+  if (cmd.length > 300 || SHELL_META_RE.test(cmd)) {
+    throw new Error("Test komutunda kabuk karakteri veya aşırı uzunluk kabul edilmez.");
+  }
+  const tokens = cmd.split(/\s+/).filter(Boolean);
+  if (tokens.length === 2 && tokens[0] === "npm" && tokens[1] === "test") {
+    return { bin: "npm", args: ["test"], label: "npm test" };
+  }
+  if (tokens.length === 3 && tokens[0] === "npm" && tokens[1] === "run" && tokens[2] === "test") {
+    return { bin: "npm", args: ["run", "test"], label: "npm run test" };
+  }
+  if (tokens.length === 2 && tokens[0] === "node" && tokens[1] === "tools/rules-check.mjs") {
+    return { bin: process.execPath, args: ["tools/rules-check.mjs"], label: "node tools/rules-check.mjs" };
+  }
+  if (tokens[0] === "node" && (tokens[1] === "--check" || tokens[1] === "--test")) {
+    const mode = tokens[1];
+    const files = tokens.slice(2);
+    if (mode === "--check" && files.length === 0) {
+      throw new Error("node --check en az bir göreli dosya yolu gerektirir.");
+    }
+    if (files.length > 20) {
+      throw new Error("Tek seferde en fazla 20 dosya doğrulanabilir.");
+    }
+    for (const f of files) {
+      if (!safePath(f) || !TEST_FILE_RE.test(f)) {
+        throw new Error("İzin verilmeyen test/kontrol dosya yolu: " + f);
+      }
+    }
+    return { bin: process.execPath, args: [mode, ...files], label: `node ${mode}${files.length ? " " + files.join(" ") : ""}` };
+  }
+  throw new Error("İzin verilmeyen test komutu. İzinli: npm test, node tools/rules-check.mjs, node --check <dosya...>, node --test [dosya...]");
+}
+
+function runBin(bin, args, { cwd, env, timeoutMs = 15000, signal, secret = "" } = {}) {
+  if (signal?.aborted) return Promise.resolve({ exitCode: -1, cancelled: true, output: "İşlem durduruldu." });
+  return new Promise((resolve) => {
+    let out = "", done = false, timedOut = false;
+    const child = spawn(bin, args, { cwd, env, shell: false, stdio: ["ignore", "pipe", "pipe"] });
+    const finish = (r) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+      resolve({ ...r, output: clip(redactValue(r.output, secret)) });
+    };
+    const onAbort = () => { try { child.kill("SIGKILL"); } catch {} finish({ exitCode: -1, cancelled: true, output: out + "\nİşlem durduruldu." }); };
+    const take = (b) => { if (out.length < 32000) out += b.toString("utf8"); };
+    child.stdout.on("data", take);
+    child.stderr.on("data", take);
+    const timer = setTimeout(() => {
+      timedOut = true;
+      try { child.kill("SIGKILL"); } catch {}
+      finish({ exitCode: -1, timedOut: true, output: out + `\n(${timeoutMs / 1000} sn sınırı aşıldı)` });
+    }, timeoutMs);
+    signal?.addEventListener("abort", onAbort, { once: true });
+    child.on("error", (err) => finish({ exitCode: -1, error: err, output: err.message }));
+    child.on("close", (code) => finish({ exitCode: timedOut ? -1 : (code ?? 1), timedOut, output: out }));
+  });
+}
+
+function jsFallbackSearch(rootDir, { pattern, subPath = "", maxHits = 120 } = {}) {
+  let re;
+  try { re = new RegExp(String(pattern || ""), "i"); } catch { return { ok: false, output: "Geçersiz arama deseni." }; }
+  const cleanSub = String(subPath || "").replace(/^\/+|\/+$/g, "");
+  if (cleanSub && !safePath(cleanSub)) return { ok: false, output: "Geçersiz arama yolu." };
+  const resolvedRoot = path.resolve(rootDir);
+  const startDir = cleanSub ? path.resolve(resolvedRoot, cleanSub) : resolvedRoot;
+  if (startDir !== resolvedRoot && !startDir.startsWith(resolvedRoot + path.sep)) {
+    return { ok: false, output: "Sandbox dışı arama engellendi." };
+  }
+  const hits = [];
+  let scanned = 0;
+  const walk = (dir) => {
+    if (hits.length >= maxHits || scanned >= 400) return;
+    let entries = [];
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const ent of entries) {
+      if (hits.length >= maxHits || scanned >= 400) break;
+      if (ent.name === ".git" || ent.name === "node_modules") continue;
+      const full = path.join(dir, ent.name);
+      if (ent.isSymbolicLink()) continue;
+      if (ent.isDirectory()) walk(full);
+      else if (ent.isFile() && TEXT.test(ent.name)) {
+        let st;
+        try { st = fs.statSync(full); } catch { continue; }
+        if (st.size > 400000) continue;
+        scanned++;
+        const rel = path.relative(resolvedRoot, full).replace(/\\/g, "/");
+        let text = "";
+        try { text = fs.readFileSync(full, "utf8"); } catch { continue; }
+        const lines = text.split("\n");
+        for (let i = 0; i < lines.length && hits.length < maxHits; i++) {
+          if (re.test(lines[i])) hits.push(`${rel}:${i + 1}: ${lines[i].trim().slice(0, 220)}`);
+        }
+      }
+    }
+  };
+  walk(startDir);
+  return { ok: true, engine: "js-scan", hits: hits.length, output: hits.length ? hits.join("\n") : "Eşleşme yok" };
+}
+
+export async function createLocalRepoSandbox({
+  repo = "",
+  branch = "main",
+  token = "",
+  localDir = "",
+  timeoutMs = 45000,
+  signal,
+  cloneFn = null,
+} = {}) {
+  let dir = "";
+  let ownsDir = false;
+  if (localDir) {
+    dir = path.resolve(localDir);
+    if (!fs.existsSync(dir)) throw new Error("Yerel çalışma dizini bulunamadı.");
+  } else {
+    if (!validRepo(repo)) throw new Error("Geçersiz depo adı: " + repo);
+    const safeBranch = BRANCH_RE.test(branch) ? branch : "main";
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "gma-repo-"));
+    ownsDir = true;
+    const remoteUrl = `https://github.com/${repo}.git`;
+    const cloneEnv = {
+      PATH: process.env.PATH || "/usr/local/bin:/usr/bin:/bin",
+      HOME: dir,
+      TMPDIR: dir,
+      LANG: "C.UTF-8",
+      GIT_TERMINAL_PROMPT: "0",
+      ...(token
+        ? {
+            GIT_CONFIG_COUNT: "1",
+            GIT_CONFIG_KEY_0: "http.https://github.com/.extraheader",
+            GIT_CONFIG_VALUE_0: "AUTHORIZATION: basic " + Buffer.from(`x-access-token:${token}`, "utf8").toString("base64"),
+          }
+        : {}),
+    };
+    const res = cloneFn
+      ? await cloneFn({ remoteUrl, branch: safeBranch, dir, env: cloneEnv, timeoutMs, signal })
+      : await runBin("git", ["clone", "--depth=1", "--single-branch", "--branch", safeBranch, remoteUrl, dir], {
+          cwd: os.tmpdir(),
+          env: cloneEnv,
+          timeoutMs,
+          signal,
+          secret: token,
+        });
+    if (!res || res.exitCode !== 0) {
+      if (ownsDir) try { fs.rmSync(dir, { recursive: true, force: true }); } catch {}
+      throw new Error("Yerel git klonu oluşturulamadı: " + clip(redactValue(res?.output || "bilinmeyen hata", token), 300));
+    }
+  }
+
+  const rootReal = fs.realpathSync(dir);
+  const resolveContained = (relPath) => {
+    if (!safePath(relPath) || PROTECTED.test(relPath)) throw new Error(`Korumalı veya geçersiz yol: ${relPath}`);
+    const target = path.resolve(rootReal, relPath);
+    if (!target.startsWith(rootReal + path.sep)) throw new Error(`Sandbox dışı yol engellendi: ${relPath}`);
+    let ancestor = path.dirname(target);
+    while (ancestor.startsWith(rootReal) && !fs.existsSync(ancestor)) ancestor = path.dirname(ancestor);
+    if (fs.existsSync(ancestor)) {
+      const ancReal = fs.realpathSync(ancestor);
+      if (ancReal !== rootReal && !ancReal.startsWith(rootReal + path.sep)) {
+        throw new Error(`Sembolik bağlantı sandbox dışına çıkamaz: ${relPath}`);
+      }
+    }
+    return target;
+  };
+
+  return {
+    dir: rootReal,
+    isActive: () => fs.existsSync(rootReal),
+    syncStaged(stagedMap) {
+      if (!stagedMap) return;
+      for (const [rel, content] of stagedMap.entries()) {
+        const target = resolveContained(rel);
+        if (content === null) {
+          if (fs.existsSync(target)) fs.unlinkSync(target);
+        } else {
+          fs.mkdirSync(path.dirname(target), { recursive: true });
+          fs.writeFileSync(target, String(content), "utf8");
+        }
+      }
+    },
+    async rgSearch({ pattern, subPath = "", glob = "", timeoutMs: searchTimeout = 10000, signal: searchSig } = {}) {
+      const pat = String(pattern ?? "");
+      if (!pat || pat.length > 240) return { ok: false, output: "Arama deseni 1–240 karakter olmalıdır." };
+      const cleanSub = String(subPath || "").replace(/^\/+|\/+$/g, "");
+      if (cleanSub && !safePath(cleanSub)) return { ok: false, output: "Geçersiz arama yolu." };
+      const args = [
+        "--line-number",
+        "--no-heading",
+        "--color=never",
+        "--smart-case",
+        "--max-count=120",
+        "--max-filesize=400K",
+        "--glob=!.git/**",
+        "--glob=!node_modules/**",
+      ];
+      if (glob && /^[a-zA-Z0-9._*?/-]{1,80}$/.test(String(glob))) {
+        args.push("--glob", String(glob));
+      }
+      args.push("--", pat);
+      if (cleanSub) args.push(cleanSub);
+
+      const scrubbedEnv = {
+        PATH: process.env.PATH || "/usr/local/bin:/usr/bin:/bin",
+        HOME: rootReal,
+        LANG: "C.UTF-8",
+      };
+      const res = await runBin("rg", args, { cwd: rootReal, env: scrubbedEnv, timeoutMs: searchTimeout, signal: searchSig });
+      if (res.error?.code === "ENOENT") return jsFallbackSearch(rootReal, { pattern: pat, subPath: cleanSub });
+      if (res.exitCode === 1 && !res.output.trim()) return { ok: true, engine: "rg", hits: 0, output: "Eşleşme yok" };
+      if (res.exitCode !== 0 && res.exitCode !== 1) {
+        return { ok: false, engine: "rg", output: res.output || "Arama başarısız." };
+      }
+      const lines = res.output.trim().split("\n").filter(Boolean).slice(0, 120);
+      return { ok: true, engine: "rg", hits: lines.length, output: lines.length ? lines.join("\n") : "Eşleşme yok" };
+    },
+    async runTests(command = "npm test", { timeoutMs: testTimeout = 45000, signal: testSig } = {}) {
+      const parsed = parseAllowedTestCommand(command);
+      const scrubbedEnv = {
+        PATH: process.env.PATH || "/usr/local/bin:/usr/bin:/bin",
+        HOME: rootReal,
+        TMPDIR: rootReal,
+        LANG: "C.UTF-8",
+        NODE_ENV: "test",
+      };
+      const res = await runBin(parsed.bin, parsed.args, { cwd: rootReal, env: scrubbedEnv, timeoutMs: testTimeout, signal: testSig });
+      return {
+        ok: res.exitCode === 0,
+        exitCode: res.exitCode,
+        command: parsed.label,
+        cancelled: !!res.cancelled,
+        timedOut: !!res.timedOut,
+        output: res.output || "(çıktı yok)",
+      };
+    },
+    cleanup() {
+      if (!ownsDir) return;
+      try { fs.rmSync(rootReal, { recursive: true, force: true }); } catch {}
+    },
+  };
+}
+
 // ---------- Ajan motoru ----------
 /**
  * Tek bir çalıştırma. Tüm G/Ç enjekte edilir (test edilebilir): gh (githubPort), llm(messages)->text,
  * emit(event), ask(questions)->Promise<answers>, lessons(), learn(text, source), runScript, sleep, cancelled().
  */
-export async function runAgent({ task, project, gh, llm, emit, ask, lessons = () => [], learn = () => {}, runScript = runScriptLocal, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), cancelled = () => false, signal, runId, activity, pollMs = 15000, ciTimeoutMs = 25 * 60000, session = null, mode = "code", allowRunScript = true, resolveExpertise, expertiseSelection }) {
+export async function runAgent({ task, project, gh, llm, emit, ask, lessons = () => [], learn = () => {}, runScript = runScriptLocal, sandbox = null, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), cancelled = () => false, signal, runId, activity, pollMs = 15000, ciTimeoutMs = 25 * 60000, session = null, mode = "code", allowRunScript = true, resolveExpertise, expertiseSelection }) {
   // session: { branch?, pr? } → geliştirme oturumu: değişiklik oturumun tek dalında/PR'ında birikir, ajan asla kendisi birleştirmez
   const askMode = mode === "ask";
   const staged = new Map();
@@ -290,14 +561,14 @@ export async function runAgent({ task, project, gh, llm, emit, ask, lessons = ()
   const stopped = () => !!signal?.aborted || cancelled();
   const guard = () => { if (stopped()) throw new DOMException("Çalıştırma durduruldu.", "AbortError"); };
   let repairs = 0, invalid = 0, pr = null, mergedSha = null, mutationStarted = false, expertiseReceipt = null, lastDiffs = null, lastDiffStats = null;
-  let ciEvidence = { id: "ci", label: "Depo testleri", status: "not_run", detail: "Test sonucu henüz alınmadı." }, deployEvidence = null;
+  let ciEvidence = { id: "ci", label: "Depo testleri", status: "not_run", detail: "Test sonucu henüz alınmadı." }, deployEvidence = null, localTestsEvidence = null;
   const finish = (result) => {
     const failed = ["failed", "gave_up", "deploy_failed"].includes(result.status), pending = result.status === "waiting_ci";
     const phase = result.status === "cancelled" ? "cancelled" : failed ? "failed" : pending ? "waiting" : "completed";
     const text = result.status === "cancelled" ? "Çalıştırma durduruldu." : failed ? "İş tamamlanamadı; kaydedilen değişiklikler ve kontrol sonucu korunuyor." : pending ? "Değişiklik taslağı açık; test doğrulaması bekleniyor." : result.status === "answered" ? "Salt okunur analiz tamamlandı; depoda değişiklik yapılmadı." : result.status === "merged" ? "Değişiklik birleştirildi; canlı yayın doğrulanmadı." : result.status === "deployed" ? "Yayın iş akışı başarıyla tamamlandı." : "Değişiklik incelemeye hazır; depo testleri geçti.";
     if (phase === "cancelled") for (const item of feed.snapshot()) if (item.status === "waiting") feed.emit(item.id.slice(feed.runId.length + 1), { ...item, status: "cancelled", text: "Durduruldu: " + item.text });
     feed.finish(phase, text);
-    const checks = [{ ...ciEvidence }, ...(deployEvidence ? [{ ...deployEvidence }] : [])];
+    const checks = [...(localTestsEvidence ? [{ ...localTestsEvidence }] : []), { ...ciEvidence }, ...(deployEvidence ? [{ ...deployEvidence }] : [])];
     return { ...result, ...(lastDiffs ? { diffs: lastDiffs, diffStats: lastDiffStats } : {}), ...(expertiseReceipt ? { expertise: expertiseReceipt } : {}), verification: { status: checks.some(c => c.status === "failed") ? "failed" : checks.every(c => c.status === "passed") ? "passed" : "not_run", checks, note: text }, activities: feed.snapshot() };
   };
   const cancelledResult = () => finish({ status: "cancelled", ...(pr ? { pr } : {}), ...(mergedSha ? { sha: mergedSha } : {}),
@@ -312,7 +583,17 @@ export async function runAgent({ task, project, gh, llm, emit, ask, lessons = ()
   let guides = "", guideCount = 0;
   for (const g of guideFiles) { guard(); try { guides += `\n# ${g.path}\n${clip(await gh.read(g.path), 5000)}`; guideCount++; } catch { guard(); } guard(); }
   feed.emit("context", { kind: "tool", tool: "repository", phase: "explore", detail: `${tree.length} dosya · ${guideCount} kural`, meta: { repo: project.repo, base: project.branch, filesCount: tree.length }, status: "completed", text: `${tree.length} dosya listelendi; ${guideCount} kural dosyası okundu.` });
-  const current = async (p) => { guard(); const value = staged.has(p) ? staged.get(p) : await gh.read(p); guard(); return value; };
+  const current = async (p) => {
+    guard();
+    if (staged.has(p)) {
+      const v = staged.get(p);
+      if (v === null) throw new Error(`${p} silinmek üzere işaretlendi`);
+      return v;
+    }
+    const value = await gh.read(p);
+    guard();
+    return value;
+  };
   const messages = [
     { role: "system", content: agentSystem({ project, lessons: lessons(), guides, workflows, mode, allowRunScript }) },
     { role: "user", content: `${askMode ? "SORU (salt okunur analiz)" : "GÖREV"}: ${task}\n\nDepo kökü: ${[...new Set(tree.map((f) => f.path.split("/")[0]))].slice(0, 60).join(", ")}` },
@@ -359,36 +640,48 @@ export async function runAgent({ task, project, gh, llm, emit, ask, lessons = ()
     let result;
     let completedText;
     const activityKey = "action-" + i;
-    const actionPhase = ({ list: "explore", read: "explore", grep: "explore", edit: "edit", write: "edit", ask: "ask", run_script: "verify", run_workflow: "verify", finish: "pr", give_up: "done" })[type] || "work";
-    const actionDetail = type === "grep" ? `/${String(a.pattern || "").slice(0, 80)}/`
+    const actionPhase = ({ list: "explore", read: "explore", grep: "explore", search_local: "explore", edit: "edit", write: "edit", remove: "edit", ask: "ask", run_script: "verify", run_tests: "verify", run_workflow: "verify", finish: "pr", give_up: "done" })[type] || "work";
+    const actionDetail = (type === "grep" || type === "search_local") ? `/${String(a.pattern || "").slice(0, 80)}/`
       : type === "run_script" ? "node -e " + String(a.code || "").replace(/\s+/g, " ").trim().slice(0, 120)
+      : type === "run_tests" ? String(a.command || "npm test").slice(0, 120)
       : type === "run_workflow" ? String(a.workflow || "").slice(0, 120)
       : safePath(a.path) ? clip(a.path, 180) : "";
     const actionMeta = type === "run_script" ? { command: "node -e " + String(a.code || "").replace(/\s+/g, " ").trim().slice(0, 140) }
+      : type === "run_tests" ? { command: String(a.command || "npm test").slice(0, 140) }
       : type === "run_workflow" ? { workflow: String(a.workflow || "").slice(0, 120), repo: project.repo }
       : undefined;
     try {
       guard();
       const path = safePath(a.path) ? clip(a.path, 180) : "";
-      feed.emit(activityKey, { kind: "tool", tool: type, phase: actionPhase, detail: actionDetail, meta: actionMeta, status: "running", text: ({ list: "Dosya listesini alıyorum.", read: path ? `${path} okunuyor.` : "Dosya okunuyor.", grep: "Dosyalarda arıyorum.", edit: path ? `${path} düzenleniyor.` : "Dosya düzenleniyor.", write: path ? `${path} hazırlanıyor.` : "Dosya hazırlanıyor.", ask: "Soru hazırlanıyor.", run_script: "Node betiği çalıştırılıyor.", run_workflow: "İzinli iş akışı çalıştırılıyor.", finish: askMode ? "Analiz yanıtı hazırlanıyor." : "Değişiklikler dala kaydediliyor.", give_up: "Çalışma sonlandırılıyor." })[type] || "İşlem denetleniyor." });
+      feed.emit(activityKey, { kind: "tool", tool: type, phase: actionPhase, detail: actionDetail, meta: actionMeta, status: "running", text: ({ list: "Dosya listesini alıyorum.", read: path ? `${path} okunuyor.` : "Dosya okunuyor.", grep: "Dosyalarda arıyorum.", search_local: "Yerel klonda ripgrep ile arıyorum.", edit: path ? `${path} düzenleniyor.` : "Dosya düzenleniyor.", write: path ? `${path} hazırlanıyor.` : "Dosya hazırlanıyor.", remove: path ? `${path} silinmek üzere işaretleniyor.` : "Dosya siliniyor.", ask: "Soru hazırlanıyor.", run_script: "Node betiği çalıştırılıyor.", run_tests: "PR öncesi testler yerel sandbox'ta çalışıyor.", run_workflow: "İzinli iş akışı çalıştırılıyor.", finish: askMode ? "Analiz yanıtı hazırlanıyor." : "Değişiklikler dala kaydediliyor.", give_up: "Çalışma sonlandırılıyor." })[type] || "İşlem denetleniyor." });
       if (type === "list") {
         const pre = String(a.path || "").replace(/^\/+|\/+$/g, "");
-        const items = new Set(tree.filter((f) => !pre || f.path.startsWith(pre + "/")).map((f) => { const rest = pre ? f.path.slice(pre.length + 1) : f.path; const k = rest.split("/"); return k.length > 1 ? k[0] + "/" : k[0]; }));
+        const items = new Set(tree.filter((f) => staged.get(f.path) !== null && (!pre || f.path.startsWith(pre + "/"))).map((f) => { const rest = pre ? f.path.slice(pre.length + 1) : f.path; const k = rest.split("/"); return k.length > 1 ? k[0] + "/" : k[0]; }));
         result = [...items].slice(0, 300).join("\n") || "(boş)"; step("read", `Klasör listelendi: ${pre || "/"}`);
         completedText = `${items.size} dosya ve klasör girdisi bulundu.`;
       } else if (type === "read") {
         if (!safePath(a.path)) throw new Error("Geçersiz yol");
         result = numbered(await current(a.path), +a.from || 1, +a.to || undefined); step("read", `Okundu: ${a.path}`);
         completedText = `${path} okundu.`;
-      } else if (type === "grep") {
-        let re; try { re = new RegExp(String(a.pattern || ""), "i"); } catch { throw new Error("Geçersiz desen"); }
-        const pre = String(a.path || "").replace(/^\/+|\/+$/g, "");
-        const files = tree.filter((f) => TEXT.test(f.path) && f.size < 400000 && (!pre || f.path === pre || f.path.startsWith(pre + "/"))).slice(0, 80);
-        const hits = [];
-        for (const f of files) { guard(); let t; try { t = await current(f.path); } catch { guard(); continue; } t.split("\n").forEach((l, n) => { if (hits.length < 120 && re.test(l)) hits.push(`${f.path}:${n + 1}: ${l.trim().slice(0, 220)}`); }); }
-        result = hits.length ? hits.join("\n") : "Eşleşme yok" + (files.length === 80 ? " (ilk 80 dosyaya bakıldı; path ile daralt)" : "");
-        step("read", `Arandı: /${a.pattern}/ ${pre ? "· " + pre : ""} → ${hits.length} sonuç`);
-        completedText = `Dosya araması tamamlandı. ${hits.length === 120 ? "En az 120" : hits.length} eşleşme bulundu.`;
+      } else if (type === "grep" || type === "search_local") {
+        if (type === "search_local" && sandbox?.isActive?.()) {
+          sandbox.syncStaged(staged);
+          const sr = await sandbox.rgSearch({ pattern: a.pattern, subPath: a.path, glob: a.glob, signal });
+          guard();
+          if (!sr.ok) throw new Error(sr.output);
+          result = sr.output;
+          step("read", `Arandı (${sr.engine}): /${a.pattern}/ ${a.path ? "· " + a.path : ""} → ${sr.hits} sonuç`);
+          completedText = `Yerel arama tamamlandı (${sr.engine}, ${sr.hits} eşleşme).`;
+        } else {
+          let re; try { re = new RegExp(String(a.pattern || ""), "i"); } catch { throw new Error("Geçersiz desen"); }
+          const pre = String(a.path || "").replace(/^\/+|\/+$/g, "");
+          const files = tree.filter((f) => staged.get(f.path) !== null && TEXT.test(f.path) && f.size < 400000 && (!pre || f.path === pre || f.path.startsWith(pre + "/"))).slice(0, 80);
+          const hits = [];
+          for (const f of files) { guard(); let t; try { t = await current(f.path); } catch { guard(); continue; } t.split("\n").forEach((l, n) => { if (hits.length < 120 && re.test(l)) hits.push(`${f.path}:${n + 1}: ${l.trim().slice(0, 220)}`); }); }
+          result = hits.length ? hits.join("\n") : "Eşleşme yok" + (files.length === 80 ? " (ilk 80 dosyaya bakıldı; path ile daralt)" : "");
+          step("read", `Arandı: /${a.pattern}/ ${pre ? "· " + pre : ""} → ${hits.length} sonuç`);
+          completedText = `Dosya araması tamamlandı. ${hits.length === 120 ? "En az 120" : hits.length} eşleşme bulundu.`;
+        }
       } else if (type === "write" || type === "edit") {
         if (askMode) throw new Error("Sor (salt okunur) kipinde dosya değiştirilemez; yalnızca list, read ve grep kullan.");
         if (!safePath(a.path) || PROTECTED.test(a.path)) throw new Error(`${a.path} korumalı ya da geçersiz; bu yola yazılamaz`);
@@ -408,6 +701,18 @@ export async function runAgent({ task, project, gh, llm, emit, ask, lessons = ()
         result = `${a.path} hazırlandı (${next.split("\n").length} satır). Henüz commit edilmedi.`;
         step("write", `${type === "write" ? "Yazıldı" : "Düzenlendi"}: ${a.path}`);
         completedText = `${path} için değişiklik taslağa eklendi.`;
+      } else if (type === "remove") {
+        if (askMode) throw new Error("Sor (salt okunur) kipinde dosya silinemez; yalnızca list, read ve grep kullan.");
+        if (!safePath(a.path) || PROTECTED.test(a.path)) throw new Error(`${a.path} korumalı ya da geçersiz; bu dosya silinemez`);
+        if (!staged.has(a.path) && !tree.some((f) => f.path === a.path)) throw new Error(`${a.path} depoda bulunamadı`);
+        guard();
+        if (!originals.has(a.path)) {
+          try { originals.set(a.path, await gh.read(a.path)); } catch { guard(); originals.set(a.path, null); }
+        }
+        staged.set(a.path, null);
+        result = `${a.path} silinmek üzere işaretlendi. finish ile PR açıldığında depodan kaldırılır.`;
+        step("write", `Silinecek: ${a.path}`);
+        completedText = `${path} silinmek üzere taslağa eklendi.`;
       } else if (type === "ask") {
         const qs = (Array.isArray(a.questions) ? a.questions : []).slice(0, 3).map((q) => ({ question: clip(q.question, 300), header: clip(q.header || "Soru", 14), options: (q.options || []).slice(0, 4).map((o) => ({ label: clip(o.label ?? o, 60), description: o.description ? clip(o.description, 140) : "" })) })).filter((q) => q.question && q.options.length >= 2);
         if (!qs.length) throw new Error("Soru en az iki seçenek içermeli");
@@ -427,6 +732,28 @@ export async function runAgent({ task, project, gh, llm, emit, ask, lessons = ()
         guard();
         result = (r.ok ? "Başarılı.\n" : "Hata.\n") + r.output;
         if (!r.ok) throw new Error(result);
+      } else if (type === "run_tests") {
+        if (askMode) throw new Error("Sor (salt okunur) kipinde test çalıştırılamaz.");
+        if (!allowRunScript) throw new Error("Bu projede yerel test çalıştırması kapalıdır (yalnızca yönetici projelerinde etkindir).");
+        if (!sandbox?.isActive?.()) {
+          result = "Yerel klon sandbox'ı bu çalıştırmada etkin değil. Değişiklikleri finish ile PR'a gönderip depo CI kontrollerini bekleyebilirsin.";
+          completedText = "Yerel sandbox kapalı; CI kontrolü kullanılacak.";
+        } else {
+          sandbox.syncStaged(staged);
+          const cmdLabel = String(a.command || "npm test").trim();
+          step("cmd", `PR öncesi test çalışıyor: ${cmdLabel}`);
+          const tr = await sandbox.runTests(cmdLabel, { signal });
+          guard();
+          localTestsEvidence = {
+            id: "local_tests",
+            label: `Yerel test (${tr.command})`,
+            status: tr.ok ? "passed" : "failed",
+            detail: tr.ok ? `${tr.command} başarıyla geçti.` : `${tr.command} başarısız oldu (çıkış ${tr.exitCode}).`,
+          };
+          result = (tr.ok ? `Başarılı (${tr.command}).\n` : `Başarısız (${tr.command}, çıkış ${tr.exitCode}).\n`) + tr.output;
+          if (!tr.ok) throw new Error(result);
+          completedText = `${tr.command} geçti.`;
+        }
       } else if (type === "run_workflow") {
         if (askMode) throw new Error("Sor (salt okunur) kipinde iş akışı başlatılamaz.");
         const file = String(a.workflow || "");
@@ -500,6 +827,7 @@ export async function runAgent({ task, project, gh, llm, emit, ask, lessons = ()
         const mergeMeta = { pr: pr.number, branch: pr.branch, base: project.branch, repo: project.repo };
         feed.emit("merge", { kind: "tool", tool: "github", phase: "merge", detail: `${pr.branch} → ${project.branch}`, meta: mergeMeta, status: "running", text: "Doğrulanan commit birleştiriliyor." });
         const sha = await gh.merge(pr.number, title, pr.sha); mergedSha = sha;
+        gh.invalidateCache?.();
         const mergedMeta = { ...mergeMeta, sha: String(sha || "").slice(0, 7), workflow: project.deploy_workflow || undefined };
         deployEvidence = { id: "deployment", label: "Yayın iş akışı", status: "not_run", detail: "Birleştirme tamamlandı; canlı yayın doğrulanmadı.", sha };
         guard();
@@ -542,6 +870,8 @@ export async function runAgent({ task, project, gh, llm, emit, ask, lessons = ()
   } catch (error) {
     if (stopped()) return cancelledResult();
     return finish({ status: "failed", ...(pr ? { pr } : {}), error: clip(error?.message || error, 500) });
+  } finally {
+    try { sandbox?.cleanup?.(); } catch {}
   }
 }
 function tailErrors(log) {
@@ -588,6 +918,9 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
   db.exec(`CREATE TABLE IF NOT EXISTS agent_runs(id TEXT PRIMARY KEY, project_id TEXT, owner_id TEXT, task TEXT, source TEXT DEFAULT 'panel', status TEXT, result TEXT, events TEXT DEFAULT '[]', created TEXT DEFAULT (datetime('now')), updated TEXT DEFAULT (datetime('now')))`);
   db.exec(`CREATE TABLE IF NOT EXISTS agent_lessons(id TEXT PRIMARY KEY, project_id TEXT, text TEXT, source TEXT, created TEXT DEFAULT (datetime('now')))`);
   db.exec(`CREATE INDEX IF NOT EXISTS agent_runs_project ON agent_runs(project_id, created)`);
+  if (!db.prepare("PRAGMA table_info(agent_projects)").all().some((x) => x.name === "local_sandbox")) {
+    db.exec("ALTER TABLE agent_projects ADD COLUMN local_sandbox INTEGER DEFAULT 0");
+  }
   // Sunucu yeniden başlarsa yarım kalan çalıştırmalar açıkça işaretlenir (sessizce "sürüyor" görünmez).
   db.prepare(`UPDATE agent_runs SET status='interrupted', updated=datetime('now') WHERE status IN ('running','waiting')`).run();
   const q = (s) => db.prepare(s);
@@ -600,7 +933,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
   const canAccessProject = (user, p) => Boolean(user && p && (isAdmin(user) || (user.id && p.owner_id === user.id)));
   const requireProject = (user, id) => { signedIn(user); const p = project(id); need(canAccessProject(user, p), 403, "Bu projeye erişim yetkiniz yok."); return p; };
   const allowRunScriptFor = (p) => { const owner = p?.owner_id ? userById(p.owner_id) : null; return Boolean(owner && isAdmin(owner)); };
-  const pub = (p) => ({ id: p.id, repo: p.repo, branch: p.branch, title: p.title || p.repo, test_check: p.test_check, deploy_workflow: p.deploy_workflow, workflows: JSON.parse(p.workflows || "[]"), auto_deploy: !!p.auto_deploy, own_token: !!p.token_enc, has_key: !!p.key_hash, created: p.created });
+  const pub = (p) => ({ id: p.id, repo: p.repo, branch: p.branch, title: p.title || p.repo, test_check: p.test_check, deploy_workflow: p.deploy_workflow, workflows: JSON.parse(p.workflows || "[]"), auto_deploy: !!p.auto_deploy, local_sandbox: !!p.local_sandbox, own_token: !!p.token_enc, has_key: !!p.key_hash, created: p.created });
   const lessonsOf = (pid) => q("SELECT text FROM agent_lessons WHERE project_id=? ORDER BY created DESC LIMIT 25").all(pid).map((r) => r.text);
   const learn = (pid) => (text, source) => {
     if (!text) return;
@@ -652,6 +985,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
     deploy_workflow: allowPrivileged && /^[\w.-]{0,100}$/.test(b.deploy_workflow || "") ? b.deploy_workflow || "" : "",
     workflows: allowPrivileged ? JSON.stringify((Array.isArray(b.workflows) ? b.workflows : []).filter((w) => /^[\w.-]{1,100}\.ya?ml$/.test(w)).slice(0, 20)) : "[]",
     auto_deploy: allowPrivileged && b.auto_deploy ? 1 : 0,
+    local_sandbox: allowPrivileged && b.local_sandbox ? 1 : 0,
   });
 
   route("GET", "/api/agent/projects", ({ user }) => {
@@ -672,14 +1006,14 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
       need(count < MAX_USER_PROJECTS, 409, `En fazla ${MAX_USER_PROJECTS} proje bağlayabilirsiniz.`);
     }
     const id = rid(), c = clean(body, isAdmin(user));
-    q("INSERT INTO agent_projects(id,owner_id,repo,branch,title,test_check,deploy_workflow,workflows,auto_deploy) VALUES(?,?,?,?,?,?,?,?,?)").run(id, uid, body.repo, c.branch, c.title, c.test_check, c.deploy_workflow, c.workflows, c.auto_deploy);
+    q("INSERT INTO agent_projects(id,owner_id,repo,branch,title,test_check,deploy_workflow,workflows,auto_deploy,local_sandbox) VALUES(?,?,?,?,?,?,?,?,?,?)").run(id, uid, body.repo, c.branch, c.title, c.test_check, c.deploy_workflow, c.workflows, c.auto_deploy, c.local_sandbox);
     return { project: pub(project(id)) };
   });
   route("PATCH", "/api/agent/projects/:id", ({ user, params, body }) => {
     const p = requireProject(user, params.id), c = clean({ ...pub(p), ...body }, isAdmin(user));
     const nextRepo = typeof body?.repo === "string" ? body.repo.trim() : p.repo;
     need(validRepo(nextRepo), 400, "Depo sahip/ad biçiminde olmalı (ör. kullanici/proje)");
-    q("UPDATE agent_projects SET repo=?,branch=?,title=?,test_check=?,deploy_workflow=?,workflows=?,auto_deploy=? WHERE id=?").run(nextRepo, c.branch, c.title, c.test_check, c.deploy_workflow, c.workflows, c.auto_deploy, p.id);
+    q("UPDATE agent_projects SET repo=?,branch=?,title=?,test_check=?,deploy_workflow=?,workflows=?,auto_deploy=?,local_sandbox=? WHERE id=?").run(nextRepo, c.branch, c.title, c.test_check, c.deploy_workflow, c.workflows, c.auto_deploy, c.local_sandbox, p.id);
     if (typeof body?.token === "string") q("UPDATE agent_projects SET token_enc=? WHERE id=?").run(body.token.trim() ? encKey(body.token.trim()) : null, p.id);
     healed.delete(p.id);
     return { project: pub(project(p.id)) };
@@ -792,7 +1126,16 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
         const pick = await resolveToken(p);
         if (!pick.token) throw new Error(`GitHub deposuna erişim reddedildi (${p.repo} — 401/403; denenen anahtarlar: ${triedText(pick.tried)}). Hesabım › Bağlantılar'dan GitHub'ı özel depo izniyle yeniden bağla.`);
         const gh = githubPort({ token: pick.token, repo: p.repo, base: p.branch, head: sess?.branch || "", fetchImpl, signal: controller.signal });
-        result = await runAgent({ task: fullTask, project: proj, gh, llm, emit, ask, lessons: () => lessonsOf(p.id), learn: learn(p.id), runScript, cancelled: () => live.cancel, pollMs,
+        let sandbox = null;
+        if (allowRunScript && !askMode && (proj.local_sandbox || process.env.CODE_AGENT_LOCAL_SANDBOX === "1")) {
+          try {
+            sandbox = await createLocalRepoSandbox({ repo: p.repo, branch: sess?.branch || p.branch, token: pick.token, signal: controller.signal });
+            emit({ t: "step", kind: "read", text: `Yerel shallow git klonu hazırlandı (${p.repo} · ${sess?.branch || p.branch})` });
+          } catch (sbxErr) {
+            emit({ t: "step", kind: "error", text: clip("Yerel klon açılamadı; API moduna geçildi: " + (sbxErr?.message || sbxErr), 260) });
+          }
+        }
+        result = await runAgent({ task: fullTask, project: proj, gh, llm, emit, ask, lessons: () => lessonsOf(p.id), learn: learn(p.id), runScript, sandbox, cancelled: () => live.cancel, pollMs,
           signal: controller.signal, runId: id, activity, resolveExpertise, expertiseSelection:opts.expertise, mode: runMode, allowRunScript,
           session: sess ? { branch: sess.branch || null, pr: sess.pr_number ? { number: sess.pr_number, url: sess.pr_url } : null } : null });
         if (sess && result?.pr?.number) {
@@ -930,7 +1273,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
       }
     };
     guard();
-    const token = tokenFor(p); need(token, 400, "GitHub bağlantısı yok");
+    const { token } = await resolveToken(p); need(token, 400, "GitHub bağlantısı yok");
     const gh = githubPort({ token, repo: p.repo, base: p.branch, fetchImpl });
     rechecking.add(r.id);
     try {
@@ -1027,7 +1370,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
       need(!expectedSha || expectedSha === x.pr_sha, 409, "Onaydan sonra taslak değişti; güncel sürüm için yeniden yayın iste");
       if (v.status === "test") return sessions.recheck(p, sid, { expectedSha: expectedSha || x.pr_sha });
       need(v.canPublish, 409, v.status === "calisiyor" ? "Ajan hâlâ çalışıyor" : "Yayına alınacak hazır bir değişiklik yok");
-      const token = tokenFor(p); need(token, 400, "GitHub bağlantısı yok");
+      const { token } = await resolveToken(p); need(token, 400, "GitHub bağlantısı yok");
       const gh = githubPort({ token, repo: p.repo, base: p.branch, fetchImpl });
       await inspectSessionPR(p, x, gh, x.pr_sha);
       return sessionView(x.id);
@@ -1046,7 +1389,8 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
         const v = await sessions.review(p, sid, { expectedSha });
         need(v.canPublish, 409, v.status === "test" ? "Testler henüz doğrulanmadı; biraz sonra yeniden dene" : "Testler geçmedi; önce ajandan düzeltmesini iste");
         need(!expectedFlags || JSON.stringify(v.flags) === JSON.stringify(expectedFlags), 409, "Yayın kapsamı değişti; güncel değişiklikler için yeniden onay iste");
-        const gh = githubPort({ token: tokenFor(p), repo: p.repo, base: p.branch, fetchImpl });
+        const { token } = await resolveToken(p); need(token, 400, "GitHub bağlantısı yok");
+        const gh = githubPort({ token, repo: p.repo, base: p.branch, fetchImpl });
         const ci = await gh.check(v.pr.sha, p.test_check); need(ci.state === "success", 409, ci.state === "failure" ? "Testler geçmedi; önce ajandan düzeltmesini iste" : "Testler henüz bitmedi; biraz sonra yeniden dene");
         const miss = v.flags.filter((f) => !(Array.isArray(confirm) && confirm.includes(f)));
         need(!miss.length, 428, "Bu değişiklik " + miss.map((f) => (f === "veritabani" ? "veritabanını" : "ödeme, fatura ya da yetki dosyalarını")).join(" ve ") + " değiştiriyor; yayın için ayrıca onayla");
@@ -1064,7 +1408,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
       const x = sessionRow(sid); need(x.project_id === p.id, 404, "Geliştirme oturumu bulunamadı"); need(!["yayinlaniyor", "birlestirildi", "yayinda"].includes(x.status), 409, "Birleştirilmiş oturum kapatılamaz");
       need(!publishing.has(x.id) && !checkingSession(x.id), 409, "Kontrol sürüyor; tamamlanmasını bekle");
       if (liveOf(x.id)) sessions.stop(p, sid);
-      if (x.pr_number) { const token = tokenFor(p); if (token) await githubPort({ token, repo: p.repo, base: p.branch, fetchImpl }).closePR(x.pr_number).catch(() => {}); }
+      if (x.pr_number) { const { token } = await resolveToken(p); if (token) await githubPort({ token, repo: p.repo, base: p.branch, fetchImpl }).closePR(x.pr_number).catch(() => {}); }
       q("UPDATE agent_sessions SET status='kapali', updated=datetime('now') WHERE id=?").run(x.id); return sessionView(x.id);
     },
   };

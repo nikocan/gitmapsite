@@ -17,12 +17,85 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
-## Kod Ajanı — Kullanıcılara Açık, Sor/Kodla, Paralel Görev ve Diff Önizlemesi (v9.52.21)
+## Kod Ajanı — Kullanıcılara Açık, Sor/Kodla, Paralel Görev ve Diff Önizlemesi (v9.58.2)
 
-- **Kullanıcı kapsamlı erişim & izolasyon (`server/code-agent.mjs`, `server/tasks.mjs`):** Oturum açan her kullanıcı kendi GitHub depolarını bağlayabilir ve yalnızca kendi projelerini/çalıştırmalarını görür (`403` çapraz hesap koruması). Yönetici olmayan projelerde diğer yöneticilerin anahtarları veya sunucu `GITHUB_TOKEN` kullanılmaz, yerel `run_script` kapalıdır, `auto_deploy` ve `workflows` devre dışı bırakılır (proje sınırı 15), proje anahtarı (`gma_`) üretimi yalnız yöneticidedir.
-- **Sor / Kodla kipleri:** `mode: "ask"` salt okunur analiz kipinde `write`, `edit`, `run_script` ve `run_workflow` engellenir; yanıt PR açmadan `answered` olarak döner. `mode: "code"` ayrı dal/PR açar ve dosya bazlı birleşik `Diff` (`diffs`, `diffStats`: `+eklenen / −silinen`) üretir.
+- **Kullanıcı kapsamlı erişim & izolasyon (`server/code-agent.mjs`, `server/tasks.mjs`):** Oturum açan her kullanıcı kendi GitHub depolarını bağlayabilir ve yalnızca kendi projelerini/çalıştırmalarını görür (`403` çapraz hesap koruması). Yönetici olmayan projelerde diğer yöneticilerin anahtarları veya sunucu `GITHUB_TOKEN` kullanılmaz, yerel `run_script`/`run_tests`/`local_sandbox` kapalıdır, `auto_deploy`, `deploy_workflow` ve `workflows` devre dışı bırakılır (proje sınırı 15), proje anahtarı (`gma_`) üretimi yalnız yöneticidedir.
+- **Sor / Kodla kipleri:** `mode: "ask"` salt okunur analiz kipinde `write`, `edit`, `remove`, `run_script`, `run_tests` ve `run_workflow` engellenir; yanıt PR açmadan `answered` olarak döner. `mode: "code"` ayrı dal/PR açar ve dosya bazlı birleşik `Diff` (`diffs`, `diffStats`: `+eklenen / −silinen`) üretir.
 - **Paralel görev kuyruğu & arayüz (`spectrum/seven-pages.js`, `spectrum/top-menu-drawer.js`, `spectrum/dot.js`, `index.html`):** Aynı kullanıcı için aynı anda en fazla 3 paralel görev (`429`), oturum başına tek aktif çalıştırma. Menü, Oti yönlendirmesi ve görev akışı kullanıcılara açıldı; yeni görev başlatma ve geçmiş geçişleri paralel akışta kilitlenmez.
 - **Testler:** `node --test server/code-agent-user-codex.test.mjs server/tasks.test.mjs`
+
+## Güvenlik ve Güvenilirlik Sertleştirmeleri (v9.58.0)
+
+### Nerede
+- Sunucu: `server/app-functions.mjs`, `server/app-billing.mjs`, `server/fullstack-bundle.mjs`, `server/dot-factory.mjs`, `server/fleet-bridge.mjs`, `server/publish-hosting.mjs`, `server/app-backend.mjs`, `server/server.mjs`.
+
+### Ne yapar
+- **Gerçek günlük organizasyon API kotası (`app_fn_usage_daily`):** 100 satırlık rota günlüğü budamasından bağımsız olarak UTC günü ve organizasyon bazında çağrı sayar; hem platformda hem bağımsız Node 22/SQLite paketinde (`/_fn/*` ve `/_billing/status`) `402 QUOTA_EXCEEDED` uygular.
+- **Atomik onay kilidi (`dot-factory.mjs`):** eşzamanlı çift onayda (`pending → processing`) yan etkiler yalnız bir kez çalışır, hata olursa kayıt `pending` durumuna geri alınır.
+- **Redirect SSRF koruması (`fleet-bridge.mjs`):** imzalı uzak köprü isteklerinde `redirect: "error"` zorlanır.
+- **Gerçek TLS denetimi (`publish-hosting.mjs` `probeDomainTls`):** DNS ve TXT doğrulaması geçtiğinde HTTPS sertifikası `tls.connect` ile doğrulanmadan `ssl_status='ready'` verilmez (`provisioning` kalır).
+- **Şifre sıfırlama e-posta kancası (`app-backend.mjs`, `fullstack-bundle.mjs`):** canlı `/_auth/reset-request` yanıtında kod ve kullanıcı varlığı sızdırılmadan sunucu/Resend üzerinden sıfırlama kodu gönderilebilir.
+
+### Testler
+- `node --test server/hardening-v9580.test.mjs` — `app_fn_usage_daily` budama dayanıklılığı ve bağımsız 402 kota testi, atomik çift onay yarış testi, `fleet-bridge` `redirect: "error"`, `tlsProbe` `provisioning/ready` geçişi ve `reset-request` e-posta kancası testi.
+
+## Kod Ajanı Yükseltmesi: Yerel Shallow Git Sandbox, ripgrep, Dosya Silme ve PR Öncesi Test (v9.57.0)
+
+### Nerede
+- Sunucu: `server/code-agent.mjs` (`parseAllowedTestCommand`, `createLocalRepoSandbox`, `remove`, `search_local`, `run_tests`, `agent_projects.local_sandbox`).
+
+### Ne yapar
+- **`remove` eylemi:** korumalı olmayan dosyaları PR’da silinmek üzere (`sha: null`) işaretler; korumalı yollar reddedilir, aynı oturumda `current`/`list`/`grep` silinen dosyayı hemen hariç tutar.
+- **Yerel shallow git clone sandbox (`createLocalRepoSandbox`):** `local_sandbox` etkin projelerde (veya `CODE_AGENT_LOCAL_SANDBOX=1` iken) `--depth=1 --single-branch` klon açar; GitHub belirtecini URL yerine `GIT_CONFIG_COUNT` HTTP başlığından verir ve tüm çıktılardan redakte eder. Çıkışta (`finally`) geçici klasör silinir.
+- **`search_local` (ripgrep):** yerel klon içinde `rg --line-number --smart-case` ile hızlı arama yapar; `rg` yoksa JS taramasına, klon yoksa API `grep`’e düşer.
+- **`run_tests` (PR öncesi doğrulama):** `parseAllowedTestCommand` yalnız `npm test`, `npm run test`, `node tools/rules-check.mjs`, `node --check <dosya...>` ve `node --test [dosya...]` komutlarına (`shell: false`, ayıklanmış ortam, 45 sn sınır) izin verir; kabuk enjeksiyonu reddedilir.
+
+### Testler
+- `node --test server/code-agent.test.mjs server/code-agent-lifecycle.test.mjs server/code-agent-token-heal.test.mjs` — izinli test komutları ve enjeksiyon reddi, `remove` PR silme + korumalı yol reddi, `rg` arama + `syncStaged`, PR öncesi hata → onarım → yeşil geçiş ve belirteç sızdırmaz klon testi.
+
+## Supabase Management API Otomasyonu: Migrasyon, RLS Denetimi ve Edge Functions (v9.56.0)
+
+### Nerede
+- Sunucu: `server/dot-supabase.mjs` (`registerDotSupabase` ve saf SQL/RLS/Edge Function yardımcıları), `server/hosting-workspace.mjs`, `server/prompts.mjs`, `server/server.mjs`.
+- Arayüz: `spectrum/publish-center.js` (`#pc-supabase-mgmt-card`).
+
+### Ne yapar
+- Mevcut OAuth akışını (`GET /api/dot/supabase`, PKCE, tek kullanımlık yenileme, `publishable` anahtar) bozmadan şifreli Personal Access Token (`sbp_...`, `POST /api/dot/supabase/token`, `GET /api/dot/supabase/status`) desteği ekler.
+- SQL migrasyonu (`POST /api/dot/supabase/projects/:ref/migrate`): çalışma alanı `db/*.sql` dosyalarını veya özel SQL’i SQLite→PostgreSQL dönüştürerek, yasaklı/yıkıcı SQL koruması (`409 allowDestructive: true`) ve `public.gitmapp_migrations` kaydıyla uygular.
+- RLS güvenlik denetimi (`POST .../rls-audit`): `public` şemasındaki tabloları ve politikaları denetler (`ok/warn/critical`) ve eksik tablolar için tek tıkla `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` düzeltme SQL’i üretir.
+- Edge Function dağıtımı (`GET/POST .../functions`, `.../functions/deploy`) hazır şablonlarla (`hello-auth`, `whatsapp-webhook`, `telegram-webhook`) `FormData` yükler; gizli anahtar uçları (`GET/POST .../secrets`) asla değer döndürmez veya audit günlüğüne yazmaz. Tüm yazma uçları açık `confirm: true` onayı ister.
+
+### Testler
+- `node --test server/dot-supabase.test.mjs` — mevcut 3 OAuth testi + saf doğrulayıcı/dönüştürücü testleri, PAT (OAuth kapalıyken), RLS denetimi ve migrasyon korumaları, Edge Function `FormData` dağıtımı ve gizli anahtar izolasyonu.
+
+## İki Yönlü WhatsApp Cloud API, Telegram Bot ve B2B/CRM Kanal Paketi (v9.55.0)
+
+### Nerede
+- Sunucu: `server/app-channels.mjs` (`registerAppChannels`), `server/project-workspace.mjs` (`b2b-omnichannel` şablonu), `server/fullstack-bundle.mjs` (kanal `.env.example` / `docker-compose.yml` değişkenleri), `server/prompts.mjs`, `server/server.mjs`.
+- Arayüz: `spectrum/publish-center.js` (`#pc-channels-card` ve `b2b-omnichannel` şablon düğmesi).
+
+### Ne yapar
+- WhatsApp Cloud API (`GET` `hub.challenge`, `POST` `X-Hub-Signature-256` HMAC-SHA256) ve Telegram Bot (`X-Telegram-Bot-Api-Secret-Token` ve onaylı `setWebhook`) iki yönlü webhook alımını yönetir; sırları AES-256-GCM şifreli saklar ve `GET /api/apps/:id/channels` yanıtında asla düz metin döndürmez.
+- Gelen mesajları idempotent (`external_msg_id` tekilliği) olarak `app_channel_contacts`, `app_channel_conversations` ve `app_channel_messages` tablolarına kaydeder; CRM aşama güncellemesi (`lead`, `qualified`, `customer`, `order_active`) sunar.
+- AI yanıt taslağı (`POST /api/apps/:id/channels/conversations/:convId/ai-draft`) müşteri metnini güvenilmez veri olarak işaretler ve yalnızca `pending` taslak üretir; gönderim (`POST .../send`) açık `confirm: true` onayı olmadan reddedilir (`dryRun: true` simülasyonu desteklenir) ve API hatalarında sırlar redakte edilir.
+- Çok dosyalı `b2b-omnichannel` şablonu bağımsız Node 22 + SQLite sunucusuna WhatsApp/Telegram webhookları, onaylı yanıt ve konuşmadan atomik B2B sipariş / 409 stok geri alma akışını ekler.
+
+### Testler
+- `node --test server/app-channels.test.mjs` — imza/challenge/token doğrulayıcıları, sahip izolasyonu ve şifreli sır koruması, WhatsApp/Telegram dedupe, AI taslak + HITL `confirm: true` + sır redaksiyonu ve `b2b-omnichannel` izole sandbox testi.
+
+## Çok Dosyalı Proje Çalışma Alanı, SQLite Migration ve İzole Sandbox (v9.54.0)
+
+### Nerede
+- Sunucu: `server/project-workspace.mjs` (`registerProjectWorkspace`), `server/fullstack-bundle.mjs` (migrasyon çalıştırıcı `db/*.sql`, dinamik rota yükleyici `server/routes/*.mjs`, `public/*` statik sunum, `node --check` + `tests/*.test.mjs` + isteğe bağlı Docker sandbox), `server/hostinger-deploy.mjs`, `server/prompts.mjs`, `server/server.mjs`.
+- Arayüz: `spectrum/publish-center.js` (`#pc-workspace-card`).
+
+### Ne yapar
+- **Çok dosyalı proje ağacı (`project_files`):** Uygulamalara tek dosyalık HTML sınırının ötesinde ilişkisel SQLite migrasyonları (`db/*.sql`, `schema_migrations`, `PRAGMA foreign_keys=ON`), programlanabilir ESM API rotaları (`server/routes/*.mjs`, atomik `ctx.tx`), istemci modülleri (`public/*`) ve entegrasyon testleri (`tests/*.test.mjs`) ekler. Çalışma alanı boş olan eski uygulamalarda tam 8 dosyalı çıktı aynen korunur.
+- **Hazır başlangıç şablonları:** `b2b-erp` (cari, ürün, stok hareketi, atomik sipariş + yevmiye + kredi limiti + yetersiz stok rollback testi), `crm-messaging` (kişi, fırsat hunisi, çok kanallı konuşma ve mesaj dizisi) ve `blank-fullstack`.
+- **Cerrahi düzenleme & izole sandbox doğrulama:** `PUT/PATCH/DELETE /api/apps/:id/workspace/file`, atomik `POST /apply`, `POST /bootstrap`, `POST /verify` (`node --check` + tüm `*.test.mjs` dosyaları + `WORKSPACE_SANDBOX_DOCKER=1` / `useDocker: true` ile yerel `node:22-alpine` konteyner izolasyonu) ve otomatik onarım döngülü `POST /ai-edit`. Tüm uçlar giriş ve uygulama sahipliğiyle korunur; `.env`, `.sqlite`, yol gezintisi, ayrılmış kök dosyalar ve `ATTACH DATABASE` / `LOAD_EXTENSION` engellenir.
+
+### Testler
+`node --test server/project-workspace.test.mjs server/fullstack-bundle.test.mjs server/hostinger-deploy.test.mjs`
 
 ## Web & GitHub Yakalama, Görsel Arama ve Ortak Sepet (v9.50.6)
 
@@ -471,6 +544,12 @@ Kontrol için `node --test server/home-light.test.mjs` komutunu çalıştır. iP
 - **Nerede?** Sunucuda `server/gemini-live.mjs` (`gemini-4-live` birincil model, `contextWindowCompression`, `sessionResumption` / `resumptionHandle`, `24000` karakter yönerge sınırı), `server/dot-brain.mjs` (`USER_NAVIGATION_VIEWS` / `ADMIN_NAVIGATION_VIEWS`, `gorunum_ayarla`, `web_ara`), `server/dot.mjs` (rol bazlı `/live-token` araç izolasyonu, `voiceEngine` durumu) ve `server/server.mjs` (`GEMINI_API_KEY` önceliği, `/api/health` → `geminiLiveModel`, Gemini TTS önceliği); istemcide `spectrum/dot-live.js` (`AudioWorklet` + `ScriptProcessor` yedeği, `resumptionHandle` & `GoAway` yeniden bağlanma, sessiz `[SİSTEM BAĞLAMI]`), `spectrum/dot.js` (`DotHost` / `DotPanel` tek birleşik tetikleyici, `effectiveAdminMode`, sadeleştirilmiş başlık ve alt çubuk), `spectrum/dot-wake.js`, `spectrum/dot-bridge.js`, `spectrum/seven-studio.js`, `spectrum/seven-pages.js` (`gm:voice-stop-all` küresel mikrofon kilidi), `spectrum/top-menu-drawer.js`; tasarımda `spectrum/studio-craft.css` (Editorial Craft kabuk katmanı, `:root[data-spectrum]` kapsamlı), `spectrum/dot.css`, `spectrum/gemini-purity.css`, `spectrum/studio-seven.css`, `spectrum/gemini-harmony.css` ve `index.html`.
 - **Ne yapar?** Ayrı `Dot`/`Git` tetikleyicilerini tek birleşik **Gemini 4 Live** canlı asistanında toplar; kullanıcı ve yönetici modlarında yetki/araç sınırlarını otomatik ayırır, tüm sayfalarda ortak mikrofon kilidiyle çakışmayı önler. Gökkuşağı dönen çerçeve ve CRM tipi kutu içi kutu kalıbını kaldırarak düz üst menü çekmecesi, tek odaklı istem kutuları, kenar çubuğuna çarpmayan ortalanmış toast bildirimleri ve taşmasız masaüstü/tablet/mobil düzen sunar.
 - **Testler:** `node --test server/*.test.mjs`, `node --test tools/release-check.test.mjs`, `node tools/acceptance/v750.mjs` ve `node tools/rules-check.mjs origin/develop HEAD`.
+
+## Oti (Gemini 4 Live) ↔ Gopilot (Neon Orkestra) Köprüsü (v9.53.0)
+
+- **Nerede?** `server/gemini-live.mjs` (`resolveGeminiLiveModel`, `resolveGeminiLiveVoice`, `resolveGeminiThinkingLevel`, `toGeminiFunctionDeclarations`, `buildGeminiLiveSetup`, `createGeminiLiveSession`), `server/dot-brain.mjs` (`GITMAPP_PLATFORM_RULES` ve asenkron Oti ↔ Gopilot iş bölümü), `server/dot.mjs` (`voiceProviders.geminiLive`, `POST /api/dot/live-token`, `POST /api/admin/dot/live-token`, ortak `prepareVoiceSession`), `server/server.mjs` (`geminiAccountKey`, `dotGeminiKeys`, `GET /api/health` → `geminiLive`), `spectrum/dot-live.js` (`window.GitmappGeminiLive` WebSocket 16 kHz / 24 kHz PCM istemcisi), `spectrum/dot.js` (`startGeminiLiveVoice`) ve `index.html`.
+- **Ne yapar?** Oti’yi `gemini-4-live` üzerinden düşük gecikmeli canlı sesli orkestratör olarak çalıştırır (kısa ömürlü sunucu-kilitli token, söz kesme/barge-in, oturum yenileme); ağır planlama ve kod yazımını Stüdyo’daki **Gopilot (Neon Orkestra)** hattına bloklamadan devreder ve iki katmanın aynı `GITMAPP_PLATFORM_RULES` kurallarıyla çalışmasını sağlar.
+- **Testler:** `node --test server/gemini-live.test.mjs server/dot.test.mjs server/dot-live-panel.test.mjs server/studio-plan-prompt-neon-rules.test.mjs` ve `node tools/rules-check.mjs`.
 
 ## Gemini Live Sesli Akış, iPad Safari Ses Düzeltmeleri ve Çerçevesiz Tonlu Arayüz (v7.4.0)
 
@@ -1673,6 +1752,12 @@ Konuşma veya sesle sorun anlatıldığında kişisel ajan alanı otomatik tanı
 - **Nerede?** `server/fullstack-bundle.mjs` (`buildZipBuffer`, `POST /api/apps/:id/fullstack/download`, TAP `passed`/`failed`), `server/prompts.mjs` (`KIND_RULES.site`, `KIND_RULES.game`), `spectrum/publish-center.js`, `index.html`, `server/fullstack-bundle.test.mjs`.
 - **Ne yapar?** Sıfır harici npm bağımlılığıyla saf IEEE 802.3 CRC32 + ZIP STORE arşivi üreterek 8 dosyalı Node.js 22 + SQLite + Docker projesini tek tıkla indirilebilir kılar (`POST /api/apps/:id/fullstack/download`). Yayın Merkezi'ne (`spectrum/publish-center.js`) **Yayınla** sekmesinde canlı Chromium çalışma doğrulaması, **Hosting & VPS** sekmesinde Sandbox testi, `.zip` indirme, 8 dosya inceleme/kopyalama, GitHub full-stack push ve VPS dağıtım modu (`auto`/`fullstack`/`static`), **Supabase / Backend** sekmesinde ise gerçek `GitmappAuth` kullanıcı ve SQLite koleksiyon kayıt sayaçları eklendi. Web sitesi formları (randevu, iletişim, başvuru, bülten) ve oyun skorları (`scores`) için `window.GitmappDB.collection(...)` + `localStorage` yedeği varsayılan hale getirildi.
 - **Testler.** `node --no-warnings --test server/fullstack-bundle.test.mjs server/hostinger-deploy.test.mjs server/prompts.test.mjs`.
+
+### Proje ve Sohbet Mimarisi (Proje → Sohbet) · 9.52.24
+
+- **Nerede?** `server/projects.mjs` (`workspace_projects`, `workspace_project_resources`, `workspace_conversations`, `buildProjectPromptContext`, `getProjectForUser`, `promptContextForUser`, `/api/projects*`, `/api/conversations*`, `/api/conversations/sync`), `server/server.mjs` (`registerProjects`, `projectBrief`, `/api/ai/copilot`), `server/dot.mjs`, `server/dot-brain.mjs`, `spectrum/project-workspace.js` (`resolveNewChatAction`, `mergeSidebarProjects`, `mergeSessionsWithConversations`, `buildConversationSyncPayload`, `ProjectCreateDialog`, `MoveToProjectDialog`, `ProjectDetailDialog`), `spectrum/antigravity-chrome.js` (`projectGroupLabel`, `organizeThreads`, `SidebarFilterMenu`), `spectrum/antigravity-craft.css`, `spectrum/seven-studio.js`, `spectrum/seven-pages.js`, `spectrum/dot.js`, `index.html`.
+- **Ne yapar?** Gitmapp’in dağınık “Yeni sohbet / Yeni çalışma” akışlarını kalıcı **Proje → Sohbet** yapısında birleştirir. Projeler Gitmapp uygulamalarını, GitHub depolarını, sunucu, Drive, URL ve dosya kaynaklarını tutar; bir projeyi silmek bağlı sohbetleri silmez, proje dışına çıkarır. Sol menü `/api/conversations` ile birleşerek aynı projedeki çoklu sohbetleri ayrı satırlar hâlinde listeler ve her cihazdan tam mesajlarıyla açar. `ProjectDetailDialog` üzerinden çoklu kaynak, proje kuralları/hafızası ve varsayılan kip yönetilir; bu bağlam Stüdyo, Genel Sohbet (`/api/ai/copilot`) ve Oti (metin/ses) istemlerine otomatik aktarılır.
+- **Testler.** `node --no-warnings --test server/projects.test.mjs server/project-workspace-v95221.test.mjs server/antigravity-chrome.test.mjs server/dot-brain.test.mjs server/rules-check.test.mjs`.
 
 ### SaaS Faz 4: Dosya Yükleme (`GitmappStorage`) & Zamanlanmış Görevler / Cron (`GitmappCron`) · 9.52.17
 

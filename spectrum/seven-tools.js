@@ -361,6 +361,7 @@ const isQuestion=t=>{t=String(t||"").trim();return t.length>2&&(Q_RE.test(t)||/(
 const PLAN_APPROVAL=/^(?:(?:tamam|evet|olur|peki|harika|süper|super|hadi|haydi)\s+)?(?:planı onayla(?:dım|dim)?|planı (?:başlat|baslat|uygula)|onayla|onaylıyorum|onayliyorum|onay|onayladım|onayladim|geliştirmeyi (?:başlat|baslat)|geliştirmeye (?:başla|basla)|başla|basla|başlat|baslat|başlayalım|baslayalim|uygula|yap|yapalım|yapalim|devam(?:\s+et)?|tamam\s+(?:yap|yapalım|yapalim|başla|basla|başlat|baslat|uygula|onayla|devam(?:\s+et)?)|evet\s+(?:yap|yapalım|yapalim|başla|basla|başlat|baslat|uygula|onayla)|olur\s+(?:yap|başla|basla|uygula))$/u;
 const STATUS_Q_RE=/^(?:ne durumday[ıi]z|durum ne|ne oldu|neredeyiz|bitti mi|haz[ıi]r m[ıi]|devam ediyor mu|ne a[şs]amaday[ıi]z|plan ne durumda|şu an ne oluyor|su an ne oluyor)[?\s!.]*$/iu;
 const PLAN_REQUEST=/(?:^|\s)(?:planla|önce (?:tasarımı|planı) (?:konuşalım|tartışalım|çıkar)|(?:plan|planı|planını) (?:yaz|çıkar|hazırla|oluştur)|tasarım seçeneklerini (?:göster|karşılaştır|incele))(?=$|[\s.!?,])/iu;
+const normPromptKey=s=>String(s||"").toLocaleLowerCase("tr").replace(/\s+/g," ").trim();
 function promptIntent(text,ctx){const t=String(text||"").trim();ctx=ctx||{};if(!t)return {k:"idle"};
  if(t.startsWith("/"))return {k:"cmd",ic:"slash",l:"Komut çalıştırılacak"};
  const normalized=t.toLocaleLowerCase("tr").replace(/[.,!?;:…]+/g," ").trim().replace(/\s+/g," ");
@@ -369,6 +370,7 @@ function promptIntent(text,ctx){const t=String(text||"").trim();ctx=ctx||{};if(!
  if(ctx.conversation)return {k:"ask",ic:"chat",l:"Sohbette yanıtlanacak"};
  if(ctx.plan){
   if(PLAN_APPROVAL.test(normalized))return ctx.planQuestion?{k:"question",ic:"compass",l:"Yanıt bekleniyor · geliştirme başlamaz"}:{k:"approve",ic:"check",l:"Onay · plan uygulanacak"};
+  if(ctx.planPrompt&&normPromptKey(t)===normPromptKey(ctx.planPrompt))return ctx.planQuestion?{k:"question",ic:"compass",l:"Bu istek zaten planlandı · önce açık soruyu yanıtla"}:{k:"approve",ic:"check",l:"Bu istek zaten planlandı · gönderirsen plan uygulanır"};
   if(!ctx.planQuestion&&(STATUS_Q_RE.test(t)||(isQuestion(t)&&!DO_RE.test(t))))return {k:"ask",ic:"chat",l:"Sohbette yanıtlanacak · plan korunur"};
   if(ctx.planQuestion||!ack)return {k:"refine",ic:"compass",l:"Planı birlikte gözden geçir · kod değişmez"};
   return {k:"chat",ic:"chat",l:"Plan onay bekliyor · kod değişmez"};
@@ -2758,7 +2760,7 @@ function DesignScene({stage,chooseDevice,openTab,project,resolve,taskPreview,sav
      setSelecting(!selecting);post({gm:"design-mode",selecting:!selecting});
     }}><${Icon} n="cursor" s=${19}/><span>Seç</span></button>
     <button type="button" ref=${toolsToggle} aria-label="Tasarım özellikleri" title="Özellikler ve katmanlar" aria-expanded=${inspector} aria-controls="scene-inspector" onClick=${()=>{if(!inspector)post({gm:"design-sections"});setInspector(v=>!v);track("preview_tool",{query:"design-tools"})}}><${Icon} n="panelRight" s=${19}/><span>Özellikler</span></button>
-    <button type="button" aria-label="Yan sohbeti aç veya kapat" title="Claude Code tarzı yan sohbet" onClick=${()=>{const btn=document.querySelector(".studio-quick-btn.is-side-chat");if(btn)btn.click();else dispatchEvent(new CustomEvent("gm:dot-open",{detail:{panel:"call"}}))}}><${Icon} n="studioChat" s=${18}/><span>Yan Sohbet</span></button>
+    <button type="button" aria-label="Yan sohbeti aç veya kapat" title="Claude Code tarzı yan sohbet" onClick=${()=>{const btn=document.querySelector(".studio-quick-btn.is-side-chat");if(btn)btn.click();else dispatchEvent(new CustomEvent("gm:dot-open",{detail:{panel:"call",inlineCall:true,autoVoice:true}}))}}><${Icon} n="studioChat" s=${18}/><span>Yan Sohbet</span></button>
     <button type="button" class="stage-save" aria-label="Taslağa kaydet" title="Taslağa kaydet ve önizlemeye dön" disabled=${asking||imageBusy} onClick=${finish}><${Icon} n="check" s=${18}/><span>Kaydet</span></button>
     ${window.GitmappInfoHelp?.render?.("design",{compact:true})}
     <${ComposerActions} top=${true} label="Diğer tasarım araçları" actions=${[
@@ -3743,35 +3745,52 @@ function PromptControls({attachment,model,voiceLabel="Sesle yaz",policy=null,mic
  const canQueue=busy&&dockStop&&queueable&&!disabled;
  const label=showStop?stopLabel:canQueue?"Sıraya ekle":sendLabel;
  const btnDisabled=showStop?false:(busy&&dockStop?!canQueue:disabled);
- const isLiveActive=!!(dotLive&&dotLive.open&&(dotLive.ready||dotLive.speechActive||["connecting","ready","listening","speaking"].includes(dotLive.status)));
- const effectiveFlowState=flowState||(busy?"working":listening?"listening":(!disabled?"typing":"idle"));
+ const isRinging=!!(dotLive&&dotLive.ringing);
+ const isConnected=!!(dotLive&&(dotLive.ready||["ready","listening","speaking"].includes(dotLive.status)));
+ const isLiveActive=isRinging||isConnected||!!(dotLive&&dotLive.speechActive);
+ const isMuted=!!(dotLive&&dotLive.muted);
+ const liveElapsed=Number(dotLive?.elapsed??dotLive?.callElapsed??0);
+ const fmtLiveTime=s=>{const n=Math.max(0,Math.floor(s||0));return Math.floor(n/60)+":"+String(n%60).padStart(2,"0")};
+ const effectiveFlowState=isRinging?"searching":(flowState||(busy?"working":listening?"listening":(!disabled?"typing":"idle")));
  const activeFlowChip=busy||["thinking","working","searching","waiting"].includes(effectiveFlowState);
- const defaultFlowLabels={thinking:"Düşünüyor…",working:"Çalışıyor…",searching:"Araştırıyor…",waiting:"Bekliyor…"};
+ const defaultFlowLabels={thinking:"Düşünüyor…",working:"Çalışıyor…",searching:isRinging?"Oti aranıyor…":"Araştırıyor…",waiting:"Bekliyor…"};
  const shownFlowLabel=flowLabel||defaultFlowLabels[effectiveFlowState]||"";
  const openLiveDot=e=>{
   window.GitmappDotAudio?.unlock?.();
+  if(isRinging||isConnected){
+   dispatchEvent(new CustomEvent("gm:live-action",{detail:{action:"stop"}}));
+   return;
+  }
   dispatchEvent(new CustomEvent("gm:dot-open",{
    detail:{
     dock:false,
-    autoVoice:!isLiveActive,
-    enterCallStage:!isLiveActive,
-    liveSideChat:true,
+    inlineCall:true,
+    autoVoice:true,
+    enterCallStage:false,
+    liveSideChat:false,
     persona:livePersona||undefined,
     fleetAgentId:liveFleetAgentId||undefined,
     trigger:e?.currentTarget
    }
   }));
  };
+ const toggleLiveMute=e=>{
+  e?.stopPropagation?.();
+  dispatchEvent(new CustomEvent("gm:live-action",{detail:{action:"toggle-mute"}}));
+ };
  return html`<div class="prompt-editor-actions" data-flow-state=${effectiveFlowState}>
   ${attachment}
   ${model&&html`<div class="prompt-model composer-controls" role="group" aria-label="Dil modeli">${model}</div>`}
   ${policy}
-  ${activeFlowChip&&shownFlowLabel&&html`<span class="gm-prompt-live-status" data-flow-state=${effectiveFlowState} role="status" aria-live="polite"><span class=${"gm-step-anim-ic is-"+effectiveFlowState} aria-hidden="true"><${Icon} n=${effectiveFlowState==="searching"?"globe":effectiveFlowState==="waiting"?"clock":"sparkles"} s=${12}/></span><span class="gm-shimmer-text">${shownFlowLabel}</span></span>`}
+  ${activeFlowChip&&shownFlowLabel&&!isRinging&&html`<span class="gm-prompt-live-status" data-flow-state=${effectiveFlowState} role="status" aria-live="polite"><span class=${"gm-step-anim-ic is-"+effectiveFlowState} aria-hidden="true"><${Icon} n=${effectiveFlowState==="searching"?"globe":effectiveFlowState==="waiting"?"clock":"sparkles"} s=${12}/></span><span class="gm-shimmer-text">${shownFlowLabel}</span></span>`}
   ${mic&&html`<button type="button" class="composer-mic" aria-pressed=${listening} aria-label=${listening?"Dinlemeyi durdur":voiceLabel} disabled=${micDisabled||(isLiveActive&&!listening)} title=${isLiveActive?"Oti görüşmesi sırasında dikte kullanılamaz":voiceLabel} onClick=${mic}><${Icon} n="mic" s=${17}/></button>`}
   ${voiceAssistant}
-  ${liveDot&&(isLiveActive||(!busy&&disabled))&&html`<button type="button" class=${"gm-prompt-live-dot"+(isLiveActive?" is-live":"")} data-flow-state=${effectiveFlowState} aria-pressed=${isLiveActive} aria-label=${isLiveActive?"Oti görüşmesi açık · panele dön":"Oti’yi sesli ara"} title=${isLiveActive?"Oti görüşmesi açık · panele dön":"Oti’yi sesli ara (canlı konuşma)"} onClick=${openLiveDot}>${isLiveActive
-   ? html`<span class="gm-live-dot-orb" aria-hidden="true"></span><svg class="gm-call-glyph gm-call-glyph-wave" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true"><line class="gm-cw b1" x1="4" y1="10" x2="4" y2="14"/><line class="gm-cw b2" x1="8" y1="6.5" x2="8" y2="17.5"/><line class="gm-cw b3" x1="12" y1="3.8" x2="12" y2="20.2"/><line class="gm-cw b4" x1="16" y1="7" x2="16" y2="17"/><line class="gm-cw b5" x1="20" y1="9.5" x2="20" y2="14.5"/></svg><span class="gm-live-dot-label">Canlı</span>`
-   : html`<svg class="gm-call-glyph gm-call-glyph-start" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5.4 4.2h2.7a1.5 1.5 0 0 1 1.45 1.15l.65 2.65a1.5 1.5 0 0 1-.42 1.44l-1.55 1.48a12.5 12.5 0 0 0 4.85 4.85l1.48-1.55a1.5 1.5 0 0 1 1.44-.42l2.65.65A1.5 1.5 0 0 1 19.8 15.9v2.7a1.8 1.8 0 0 1-1.96 1.79A15.6 15.6 0 0 1 3.61 6.16 1.8 1.8 0 0 1 5.4 4.2Z" fill="currentColor" fillOpacity="0.16"/><path d="M14.5 5.6a4.8 4.8 0 0 1 3.9 3.9" strokeWidth="1.85"/><path d="M14.5 2.5a8 8 0 0 1 7 7" strokeWidth="1.65" opacity="0.78"/></svg><span class="gm-live-dot-label">Oti</span>`}</button>`}
+  ${liveDot&&isConnected&&html`<button type="button" class=${"gm-prompt-mini-mute"+(isMuted?" is-muted":"")} aria-pressed=${isMuted} aria-label=${isMuted?"Mikrofonu aç":"Mikrofonu sessize al"} title=${isMuted?"Mikrofonu aç":"Mikrofonu sessize al"} onClick=${toggleLiveMute}><${Icon} n=${isMuted?"micOff":"mic"} s=${15}/></button>`}
+  ${liveDot&&(isLiveActive||(!busy&&disabled))&&html`<button type="button" class=${"gm-prompt-live-dot"+(isRinging?" is-ringing":isLiveActive?" is-live":"")} data-flow-state=${effectiveFlowState} aria-pressed=${isLiveActive} aria-label=${isRinging?"Oti aranıyor · aramayı iptal et":isLiveActive?"Oti bağlı · görüşmeyi bitir":"Oti’yi sesli ara"} title=${isRinging?"Oti aranıyor · iptal etmek için dokun":isLiveActive?"Oti bağlı · görüşmeyi bitirmek için dokun":"Oti’yi sesli ara (bu sayfadan ayrılmadan)"} onClick=${openLiveDot}>${isRinging
+   ? html`<span class="gm-live-dot-orb is-ringing" aria-hidden="true"></span><svg class="gm-call-glyph gm-call-glyph-start is-ringing" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5.4 4.2h2.7a1.5 1.5 0 0 1 1.45 1.15l.65 2.65a1.5 1.5 0 0 1-.42 1.44l-1.55 1.48a12.5 12.5 0 0 0 4.85 4.85l1.48-1.55a1.5 1.5 0 0 1 1.44-.42l2.65.65A1.5 1.5 0 0 1 19.8 15.9v2.7a1.8 1.8 0 0 1-1.96 1.79A15.6 15.6 0 0 1 3.61 6.16 1.8 1.8 0 0 1 5.4 4.2Z" fill="currentColor" fillOpacity="0.16"/></svg><span class="gm-live-dot-label gm-shimmer-text">Aranıyor…</span>`
+   : isLiveActive
+   ? html`<span class="gm-live-dot-orb" aria-hidden="true"></span><svg class="gm-call-glyph gm-call-glyph-wave" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true"><line class="gm-cw b1" x1="4" y1="10" x2="4" y2="14"/><line class="gm-cw b2" x1="8" y1="6.5" x2="8" y2="17.5"/><line class="gm-cw b3" x1="12" y1="3.8" x2="12" y2="20.2"/><line class="gm-cw b4" x1="16" y1="7" x2="16" y2="17"/><line class="gm-cw b5" x1="20" y1="9.5" x2="20" y2="14.5"/></svg><span class="gm-live-dot-label">Canlı${liveElapsed>0?" · "+fmtLiveTime(liveElapsed):""}</span>`
+   : html`<svg class="gm-call-glyph gm-call-glyph-start" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5.4 4.2h2.7a1.5 1.5 0 0 1 1.45 1.15l.65 2.65a1.5 1.5 0 0 1-.42 1.44l-1.55 1.48a12.5 12.5 0 0 0 4.85 4.85l1.48-1.55a1.5 1.5 0 0 1 1.44-.42l2.65.65A1.5 1.5 0 0 1 19.8 15.9v2.7a1.8 1.8 0 0 1-1.96 1.79A15.6 15.6 0 0 1 3.61 6.16 1.8 1.8 0 0 1 5.4 4.2Z" fill="currentColor" fillOpacity="0.16"/><path d="M14.5 5.6a4.8 4.8 0 0 1 3.9 3.9" strokeWidth="1.85"/><path d="M14.5 2.5a8 8 0 0 1 7 7" strokeWidth="1.65" opacity="0.78"/></svg>`}</button>`}
   ${(!liveDot||busy||!disabled)&&html`<button type=${showStop||onSend?"button":"submit"} class=${["prompt-submit",buttonClass,showStop?"stop":""].filter(Boolean).join(" ")} data-send-state=${showStop?"busy":canQueue?"queue":"ready"} data-flow-state=${effectiveFlowState}
    disabled=${btnDisabled} aria-label=${label} title=${showStop?label:label+(GS.sendKey==="mod"?" (Ctrl/⌘+Enter)":" (Enter)")} onClick=${showStop?onStop:onSend?()=>onSend():undefined}>
    ${(showStop||activeFlowChip)&&html`<span class="prompt-send-ring" data-flow-state=${effectiveFlowState} aria-hidden="true"></span>`}

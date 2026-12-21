@@ -174,7 +174,7 @@
         osc.frequency.setValueAtTime(freq, now);
         if (glideTo) osc.frequency.exponentialRampToValueAtTime(glideTo, now + duration);
         amp.gain.setValueAtTime(0.0001, now);
-        amp.gain.exponentialRampToValueAtTime(Math.min(0.045, Math.max(0.004, gain)), now + Math.min(0.035, duration * 0.3));
+        amp.gain.exponentialRampToValueAtTime(Math.min(0.055, Math.max(0.004, gain)), now + Math.min(0.035, duration * 0.3));
         amp.gain.exponentialRampToValueAtTime(0.0001, now + duration);
         osc.connect(amp);
         amp.connect(ac.destination);
@@ -196,8 +196,8 @@
 
     function playRingBurst() {
       if (muted) return false;
-      const first = playTone(425, { duration: 0.85, gain: 0.03, type: "sine", trackRing: true });
-      const second = playTone(440, { duration: 0.85, gain: 0.022, type: "sine", trackRing: true });
+      const first = playTone(425, { duration: 0.85, gain: 0.042, type: "sine", trackRing: true });
+      const second = playTone(440, { duration: 0.85, gain: 0.032, type: "sine", trackRing: true });
       return first || second;
     }
 
@@ -219,7 +219,7 @@
 
     function startRinging() {
       if (muted) return false;
-      ensureContext();
+      const ac = ensureContext();
       if (ringTimer) return true;
       const fired = playRingBurst();
       const setInt = win.setInterval || setInterval;
@@ -228,6 +228,16 @@
           if (muted) { stopRinging(); return; }
           playRingBurst();
         }, 2600);
+      }
+      if (!fired && ac && ac.state !== "running") {
+        const pendingResume = resumeAttempt?.promise || (typeof ac.resume === "function"
+          ? Promise.resolve(ac.resume()).then(() => ac.state === "running", () => false)
+          : null);
+        if (pendingResume && typeof pendingResume.then === "function") {
+          pendingResume.then(running => {
+            if (running && ringTimer && !muted) playRingBurst();
+          }, () => { });
+        }
       }
       return fired || !!ringTimer;
     }
