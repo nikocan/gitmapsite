@@ -620,4 +620,16 @@ export function registerHostingerDeploy({
       need(false, status, msg);
     }
   });
+
+  // Sunucu Bağla (server-connect.mjs) kurulumdan sonra ajan bilgisini buraya yazar; alan adı ve .env korunur.
+  function saveAgentConfig(userId, appId, { vpsIp, agentUrl, webhookSecret }) {
+    const prev = q("SELECT * FROM hostinger_deploy_configs WHERE user_id=? AND app_id=?").get(userId, appId || "");
+    saveConfig(userId, appId || "", {
+      vpsIp, agentUrl, webhookSecret,
+      domain: prev?.domain || "",
+      env: safeDecryptJson(prev?.env_enc, decKey)
+    });
+    return publicConfig(getConfigRow(userId, appId || ""), appId || "");
+  }
+  return { saveAgentConfig };
 }

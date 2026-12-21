@@ -229,7 +229,7 @@ const ROUTE_BUNDLES={
  "field-sales":{css:["spectrum/field-sales.css?v=9.52.9"],js:["spectrum/field-sales.js?v=9.52.7"]},
  "dot-factory":{css:["spectrum/agent-mobile-3d.css?v=9.52.9","spectrum/agent-cloud-mobile.css?v=9.52.9","spectrum/agent-phone-studio.css?v=9.52.9","spectrum/assistant-ecosystem.css?v=9.52.9","spectrum/dot-factory.css?v=9.52.9"],js:["spectrum/agent-mobile-3d.js?v=9.24.0","spectrum/agent-cloud-mobile.js?v=9.49.0","spectrum/agent-phone-studio.js?v=9.49.3","spectrum/assistant-ecosystem.js?v=9.12.0","spectrum/dot-factory.js?v=9.44.1"]},
  "admin-command":{css:["spectrum/admin-command-studio.css?v=9.52.9"],js:["spectrum/admin-command-studio.js?v=9.21.1"]},
- "publish-center":{css:["spectrum/publish-center.css?v=9.52.9"],js:["spectrum/publish-center.js?v=9.59.1"]},
+ "publish-center":{css:["spectrum/publish-center.css?v=9.52.9","spectrum/server-connect.css?v=9.60.0"],js:["spectrum/server-connect.js?v=9.60.0","spectrum/publish-center.js?v=9.60.0"]},
  "mail-inbox":{css:["spectrum/mail-inbox.css?v=9.52.9"],js:["spectrum/mail-inbox.js?v=7.9.0"]},
  "effects":{css:["spectrum/discovery.css?v=9.52.9"],js:["spectrum/discovery.js?v=1"]},
  "download-legal":{css:["spectrum/download-legal.css?v=9.52.9"],js:["spectrum/download-legal.js?v=9.23.0"]},
@@ -355,8 +355,14 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.59.2";
+const VERSION="9.60.0";
 const CHANGELOG=[
+ {v:"9.60.0",date:"2026-12-21",items:[
+  "Sunucu Bağla eklendi (Yayın Merkezi › Hosting & VPS; server/server-connect.mjs, spectrum/server-connect.js): Gitmapp sunucuna SSH ile bağlanıp Docker, otomatik SSL (Caddy), Node.js 22 ve yayın ajanını kendisi kurar, ajanı doğrular ve yayın ayarlarına kaydeder. Artık kurulum betiğini elle çalıştırıp sır kopyalamak gerekmiyor.",
+  "Hostinger API anahtarı bağlıysa VPS'ler listelenir ve Gitmapp erişim anahtarı Hostinger üzerinden VPS'e otomatik eklenir. Başka sunucularda tek satırlık anahtar komutu bir kez çalıştırılır; şifre Gitmapp'e gitmez, özel anahtar şifreli saklanır, sunucu kimliği ilk bağlantıda kaydedilip sonraki bağlantılarda denetlenir.",
+  "Yayın ajanı artık proje türünü kendisi tanır (server/project-detect.mjs): Node.js, Next.js, Bun, Deno, Python (FastAPI, Flask, Django, Procfile), PHP (Laravel dahil), Go ve statik siteler için uygun Dockerfile'ı üretir. start komutu olmayan Node projeleri server.js/index.js ile başlatılır ya da derlenip statik yayınlanır; tanınmayan projede açıklayıcı hata verilir.",
+  "Bağlantı ve yayın akışı animasyonlu: Gitmapp ile sunucu arasında akan bağlantı görseli, her adım için ayrı ikon ve dönen halka, kurulum ilerleme çubuğu, başarıda kutlama efekti. Hareketi azalt tercihinde animasyonlar kapanır."
+ ]},
  {v:"9.59.2",date:"2026-12-21",items:[
   "Gemini 2.5/3/4 düşünme bütçesi düzeltildi (server/prompts.mjs isThinkingModel, buildBudget, repairBudget; server/server.mjs tierOf, repairScripts, verifyAndRepairRuntime): düşünen modellerde kodun yarıda kesilmemesi için +12.000 üretim (helium/carbon/hydrogen/argon için 32.000 tavan) ve 20.000 onarım bütçesi tanımlandı.",
   "Gemini 4 ile uçtan uca üretilip Headless Chromium ve Docker kum havuzunda doğrulanan çok kiracılı kurumsal AtlasERP (Stok, Cari, Sipariş/Fatura %20 KDV, Org RBAC, Özel API/Kota, Belge Depolama ve Cron) Keşfet vitrinine (templates/atlas-erp.html) eklendi."

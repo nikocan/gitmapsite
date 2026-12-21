@@ -1,10 +1,11 @@
-/* Gitmapp v9.6.0 — Birleşik Yayın, Özel Alan Adı, Hosting & Supabase Merkezi */
+/* Gitmapp v9.60.0 (Sunucu Bağla) — Birleşik Yayın, Özel Alan Adı, Hosting & Supabase Merkezi */
 window.GitmappPublishCenter = function ({
   React, html, Icon, api, copyText, toast, API, getToken,
   getBusiness, STORE_CATS2, slugify2, ONB, GS,
   AppIcon, GuideLink, Assistant, RadarReview, UiDialog
 }) {
   const { useState, useEffect, useRef } = React;
+  const SC = window.GitmappServerConnect ? window.GitmappServerConnect({ React, html, Icon, api, API, getToken, copyText, toast }) : null;
 
   const DOMAIN_STATUS_LABEL = {
     active: { text: "Aktif · Yayında", cls: "ok" },
@@ -2183,14 +2184,24 @@ window.GitmappPublishCenter = function ({
                 `}
               </section>
 
+              ${SC && html`
+                <${SC.ServerConnect}
+                  auth=${auth}
+                  appId=${a.id}
+                  openAuth=${openAuth}
+                  currentHost=${vpsIp}
+                  onConnected=${(c) => { setVpsIp(c.vpsIp || ""); setAgentUrl(c.agentUrl || ""); setSecretSet(true); setWebhookSecret(""); setNotice({ text: "Sunucu bağlandı. Alan adını yazıp yayınlayabilirsin." }); }}
+                />
+              `}
+
               <form class="pc-card" id="pc-vps-form" onSubmit=${startVpsDeploy}>
                 <div class="pc-card-head">
                   <h3><${Icon} n="server" s=${15}/> Hostinger VPS Docker + Caddy Auto-SSL Dağıtımı</h3>
                   <button type="button" class="btn g s" onClick=${copyVpsScript}><${Icon} n="copy" s=${13}/> ${copiedScript ? "Betik Kopyalandı ✓" : "VPS Kurulum Betiğini Kopyala"}</button>
                 </div>
                 <div class="pc-grid-2">
-                  <label class="pc-field"><b>Hostinger VPS IP Adresi</b>
-                    <input class="pc-in" aria-label="Hostinger VPS IP Adresi" placeholder="ör. 69.62.117.217" value=${vpsIp} onInput=${(e) => setVpsIp(e.target.value)} disabled=${deploying}/>
+                  <label class="pc-field"><b>Sunucu IP adresi</b>
+                    <input class="pc-in" aria-label="Sunucu IP adresi" placeholder="ör. 69.62.117.217" value=${vpsIp} onInput=${(e) => setVpsIp(e.target.value)} disabled=${deploying}/>
                   </label>
                   <label class="pc-field"><b>Bağlanacak Alan Adı</b>
                     <input class="pc-in" aria-label="VPS alan adı" placeholder="ör. uygulamam.com" value=${vpsDomain} onInput=${(e) => setVpsDomain(e.target.value)} disabled=${deploying}/>
@@ -2213,6 +2224,9 @@ window.GitmappPublishCenter = function ({
                   <textarea class="pc-ta" aria-label="Ek ortam değişkenleri" rows="2" placeholder="API_KEY=...&#10;APP_MODE=production" value=${extraEnv} onInput=${(e) => setExtraEnv(e.target.value)} disabled=${deploying}></textarea>
                 </label>
 
+                ${SC ? html`
+                  <${SC.StepList} label="Yayın adımları" steps=${vpsSteps.map((s, i) => ({ ...s, step: s.n, icon: ["github", "box", "lock"][i] || "dot" }))}/>
+                ` : html`
                 <div class="pub-steps">
                   ${vpsSteps.map((s) => html`
                     <div class="pub-step" key=${s.n} data-state=${s.state}>
@@ -2223,7 +2237,7 @@ window.GitmappPublishCenter = function ({
                       </div>
                     </div>
                   `)}
-                </div>
+                </div>`}
 
                 ${vpsLogs.length > 0 && html`<pre class="pub-log" ref=${vpsLogRef} aria-live="polite">${vpsLogs.join("\n")}</pre>`}
 
@@ -2236,7 +2250,7 @@ window.GitmappPublishCenter = function ({
                 `}
 
                 <button type="submit" class="btn" disabled=${deploying}>
-                  <${Icon} n="rocket" s=${14}/> ${deploying ? "VPS Dağıtımı Sürüyor…" : "Hostinger VPS’e Yayınlamayı Başlat"}
+                  <${Icon} n="rocket" s=${14}/> ${deploying ? "Yayınlanıyor…" : "Sunucuya yayınla"}
                 </button>
               </form>
             `}
