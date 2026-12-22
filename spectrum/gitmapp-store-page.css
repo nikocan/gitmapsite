@@ -1147,4 +1147,126 @@
   }
 }
 
+/* ==================== Koçari Ready App Live Demo Stage ==================== */
+.gm-kocari-demo-stage {
+  border-radius: 22px;
+  border: 1px solid var(--gas-line);
+  background: var(--gas-surface);
+  overflow: hidden;
+  display: grid;
+  box-shadow: var(--gas-shadow);
+}
+.gm-kocari-demo-stage.is-fullscreen {
+  position: fixed;
+  inset: 12px;
+  z-index: 95;
+  height: calc(var(--app-h, 100svh) - 24px);
+  border-radius: 18px;
+}
+.gm-kocari-demo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--gas-line);
+  background: var(--gas-surface-2);
+}
+.gm-kocari-demo-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 13px;
+}
+.gm-kocari-demo-ctrls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.gm-kocari-demo-canvas {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  padding: 14px;
+  background: var(--gas-bg);
+  min-height: 540px;
+}
+.gm-kocari-demo-stage.is-fullscreen .gm-kocari-demo-canvas {
+  padding: 0;
+  min-height: 0;
+  flex: 1;
+}
+.gm-kocari-demo-frame {
+  width: 100%;
+  height: min(760px, calc(var(--app-h, 100svh) - 180px));
+  min-height: 520px;
+  border: 1px solid var(--gas-line);
+  border-radius: 14px;
+  background: #141016;
+  transition: width 180ms ease;
+}
+.gm-kocari-demo-frame.is-tablet {
+  width: min(820px, 100%);
+}
+.gm-kocari-demo-frame.is-mobile {
+  width: min(390px, 100%);
+}
+.gm-kocari-demo-stage.is-fullscreen .gm-kocari-demo-frame {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+.gm-kocari-spotlight {
+  display: grid;
+  grid-template-columns: minmax(140px, 210px) 1fr;
+  gap: 18px;
+  padding: 18px;
+  margin: 14px 0 18px;
+  border-radius: 22px;
+  border: 1px solid var(--spectrum-line, var(--b1));
+  background: var(--spectrum-panel, var(--glass));
+}
+.gm-kocari-spotlight img {
+  width: 100%;
+  height: 100%;
+  min-height: 132px;
+  max-height: 180px;
+  object-fit: cover;
+  border-radius: 14px;
+  display: block;
+}
+.gm-kocari-spotlight-b {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  justify-content: center;
+}
+.gm-kocari-spotlight-b h3 {
+  margin: 0;
+  font-size: 20px;
+}
+.gm-kocari-spotlight-b p {
+  margin: 0;
+  color: var(--spectrum-muted, var(--fg2));
+  font-size: 13.5px;
+}
+@media (max-width: 720px) {
+  .gm-kocari-demo-canvas {
+    padding: 8px;
+  }
+  .gm-kocari-demo-frame {
+    height: calc(var(--app-h, 100svh) - 160px);
+    min-height: 460px;
+  }
+  .gm-kocari-spotlight {
+    grid-template-columns: 1fr;
+  }
+}
+
 }

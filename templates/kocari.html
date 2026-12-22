@@ -1,0 +1,2193 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="velvet">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Koçari · Restoran &amp; Mutfak Yönetim Sistemi (Tam Demo)</title>
+<meta name="theme-color" content="#c92427" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Koçari" />
+<link rel="icon" href="art/kocari/favicon.ico" sizes="any" />
+<link rel="icon" href="art/kocari/favicon-32x32.png" type="image/png" sizes="32x32" />
+<link rel="icon" href="art/kocari/favicon-16x16.png" type="image/png" sizes="16x16" />
+<link rel="apple-touch-icon" href="art/kocari/apple-touch-icon.png" sizes="180x180" />
+<meta name="description" content="Koçari Kuru Fasulye için canlı, tam kapsamlı restoran işletim sistemi demosu: salon, POS, mutfak KDS, QR masa siparişi, kasa, stok, reçete, fire, satın alma, raporlar ve AI danışman." />
+<style>
+/* ===== Koçari RestaurantOS — 3 Authentic Themes ===== */
+:root, [data-theme="velvet"] {
+  --bg: #141016;
+  --bg-ambient:
+    radial-gradient(ellipse 78% 18% at 38% 10%, rgba(228, 152, 176, 0.34) 0%, rgba(145, 76, 102, 0.18) 38%, transparent 72%),
+    radial-gradient(ellipse 68% 46% at 50% 0%, rgba(118, 58, 82, 0.30) 0%, rgba(44, 24, 38, 0.14) 56%, transparent 80%),
+    radial-gradient(ellipse 56% 52% at 88% 82%, rgba(92, 48, 104, 0.22) 0%, transparent 70%),
+    linear-gradient(180deg, #1b141c 0%, #141016 48%, #18111d 100%);
+  --card: rgba(34, 27, 40, 0.88);
+  --card-solid: #231c29;
+  --popover: #261e2d;
+  --sidebar: rgba(22, 17, 25, 0.90);
+  --fg: #f4f0f6;
+  --muted: #b0a5b8;
+  --primary: #d98ab0;
+  --primary-fg: #18101a;
+  --primary-soft: rgba(217, 138, 176, 0.16);
+  --secondary: rgba(255, 255, 255, 0.065);
+  --border: rgba(255, 255, 255, 0.10);
+  --input: rgba(255, 255, 255, 0.12);
+  --success: #3ecf8e;
+  --success-soft: rgba(62, 207, 142, 0.16);
+  --warning: #e6b566;
+  --warning-soft: rgba(230, 181, 102, 0.16);
+  --danger: #e56b6f;
+  --danger-soft: rgba(229, 107, 111, 0.16);
+  --info: #8bb4f7;
+  --info-soft: rgba(139, 180, 247, 0.16);
+  --shadow: 0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 42px -22px rgba(0,0,0,0.72);
+  --topbar: rgba(20, 16, 22, 0.78);
+}
+
+[data-theme="emerald"] {
+  --bg: #0b1412;
+  --bg-ambient:
+    radial-gradient(ellipse 76% 18% at 45% 10%, rgba(74, 214, 166, 0.26) 0%, rgba(24, 96, 80, 0.16) 40%, transparent 72%),
+    radial-gradient(ellipse 68% 46% at 50% 0%, rgba(20, 82, 68, 0.34) 0%, transparent 74%),
+    radial-gradient(ellipse 52% 48% at 86% 85%, rgba(164, 128, 62, 0.16) 0%, transparent 68%),
+    linear-gradient(180deg, #0e1a17 0%, #091210 52%, #0c1716 100%);
+  --card: rgba(16, 30, 27, 0.88);
+  --card-solid: #11201d;
+  --popover: #142723;
+  --sidebar: rgba(10, 20, 18, 0.92);
+  --fg: #f0f6f4;
+  --muted: #98b2aa;
+  --primary: #d8b36d;
+  --primary-fg: #121612;
+  --primary-soft: rgba(216, 179, 109, 0.16);
+  --secondary: rgba(255, 255, 255, 0.06);
+  --border: rgba(214, 240, 230, 0.10);
+  --input: rgba(214, 240, 230, 0.14);
+  --success: #3ecf9a;
+  --success-soft: rgba(62, 207, 154, 0.16);
+  --warning: #e6b86a;
+  --warning-soft: rgba(230, 184, 106, 0.16);
+  --danger: #e56b6f;
+  --danger-soft: rgba(229, 107, 111, 0.16);
+  --info: #6ec1e4;
+  --info-soft: rgba(110, 193, 228, 0.16);
+  --shadow: 0 1px 0 rgba(255,255,255,0.04) inset, 0 18px 42px -22px rgba(0,0,0,0.72);
+  --topbar: rgba(11, 20, 18, 0.80);
+}
+
+[data-theme="parchment"] {
+  --bg: #f6efe5;
+  --bg-ambient:
+    radial-gradient(ellipse 78% 24% at 45% 0%, rgba(212, 130, 74, 0.22) 0%, rgba(226, 176, 130, 0.10) 46%, transparent 74%),
+    linear-gradient(180deg, #faf4ec 0%, #f4ece1 55%, #eee3d4 100%);
+  --card: rgba(255, 252, 248, 0.94);
+  --card-solid: #fffcf8;
+  --popover: #fffdf9;
+  --sidebar: rgba(250, 244, 235, 0.95);
+  --fg: #241911;
+  --muted: #6c5a4c;
+  --primary: #b35424;
+  --primary-fg: #fffaf5;
+  --primary-soft: rgba(179, 84, 36, 0.13);
+  --secondary: rgba(36, 25, 17, 0.055);
+  --border: rgba(36, 25, 17, 0.12);
+  --input: rgba(36, 25, 17, 0.16);
+  --success: #1f7a53;
+  --success-soft: rgba(31, 122, 83, 0.13);
+  --warning: #a86b0e;
+  --warning-soft: rgba(168, 107, 14, 0.13);
+  --danger: #b83232;
+  --danger-soft: rgba(184, 50, 50, 0.12);
+  --info: #255fa6;
+  --info-soft: rgba(37, 95, 166, 0.12);
+  --shadow: 0 12px 30px -18px rgba(64, 36, 12, 0.18);
+  --topbar: rgba(250, 244, 236, 0.86);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; min-height: 100%; }
+body {
+  font-family: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg);
+  background-image: var(--bg-ambient);
+  background-attachment: fixed;
+  color: var(--fg);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+img { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+h1, h2, h3, h4 { margin: 0; letter-spacing: -0.02em; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Shell */
+.app-shell { display: flex; min-height: 100vh; width: 100%; overflow-x: clip; }
+.sidebar {
+  width: 248px; flex-shrink: 0; position: sticky; top: 0; height: 100vh;
+  background: var(--sidebar); border-right: 1px solid var(--border);
+  backdrop-filter: blur(18px); display: flex; flex-direction: column; padding: 14px 12px;
+  transition: width 180ms ease; z-index: 30;
+}
+.sidebar.collapsed { width: 72px; padding: 14px 10px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 12px; border-bottom: 1px solid var(--border); }
+.brand-mark {
+  width: 36px; height: 36px; border-radius: 11px; flex-shrink: 0;
+  background: linear-gradient(145deg, var(--primary), #8c3f63);
+  color: var(--primary-fg); display: grid; place-items: center; font-weight: 800; font-size: 17px;
+  box-shadow: 0 8px 20px -10px var(--primary);
+}
+[data-theme="emerald"] .brand-mark { background: linear-gradient(145deg, var(--primary), #2f8f72); }
+[data-theme="parchment"] .brand-mark { background: linear-gradient(145deg, var(--primary), #d47b3c); }
+.brand-logo {
+  width: 38px; height: 38px; border-radius: 50%; object-fit: contain;
+  flex-shrink: 0; display: block;
+}
+.brand-copy { min-width: 0; }
+.brand-copy b { display: block; font-size: 15px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand-copy small { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sidebar.collapsed .brand-copy, .sidebar.collapsed .nav-grp-lbl, .sidebar.collapsed .nav-lbl, .sidebar.collapsed .side-prof-copy { display: none; }
+.sidebar.collapsed .brand { justify-content: center; padding-inline: 0; }
+.nav-scroll { flex: 1; overflow-y: auto; padding: 12px 0; display: grid; gap: 14px; align-content: start; }
+.nav-grp { display: grid; gap: 2px; }
+.nav-grp-lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); padding: 0 10px 4px; }
+.nav-item {
+  width: 100%; border: 0; background: transparent; color: var(--fg); opacity: 0.82;
+  display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 0 10px; border-radius: 11px;
+  text-align: left; font-weight: 500; font-size: 13.5px; transition: background 140ms ease, opacity 140ms ease;
+}
+.nav-item:hover { background: var(--secondary); opacity: 1; }
+.nav-item.active { background: var(--primary-soft); color: var(--primary); opacity: 1; font-weight: 650; }
+.nav-item svg { width: 17px; height: 17px; flex-shrink: 0; }
+.nav-badge { margin-left: auto; min-width: 19px; height: 19px; padding: 0 6px; border-radius: 999px; background: var(--primary); color: var(--primary-fg); font-size: 10.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.sidebar.collapsed .nav-item { justify-content: center; padding: 0; }
+.sidebar.collapsed .nav-badge { display: none; }
+.side-foot { border-top: 1px solid var(--border); padding-top: 10px; display: grid; gap: 8px; }
+.side-prof { display: flex; align-items: center; gap: 9px; padding: 4px 6px; }
+.avatar {
+  width: 34px; height: 34px; border-radius: 999px; background: var(--primary-soft); color: var(--primary);
+  display: grid; place-items: center; font-weight: 700; font-size: 12px; flex-shrink: 0;
+}
+.side-prof-copy b { display: block; font-size: 12.5px; }
+.side-prof-copy small { display: block; font-size: 11px; color: var(--primary); }
+.side-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.sidebar.collapsed .side-tools { grid-template-columns: 1fr; }
+
+/* Main */
+.main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.topbar {
+  position: sticky; top: 0; z-index: 25; min-height: 58px;
+  display: flex; align-items: center; gap: 8px; padding: 8px 18px;
+  background: var(--topbar); border-bottom: 1px solid var(--border); backdrop-filter: blur(18px);
+}
+.topbar-info { display: flex; flex-direction: column; min-width: 0; margin-right: auto; }
+.topbar-info b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar-info small { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar-brand-mob { display: none; align-items: center; gap: 8px; margin-right: auto; }
+.demo-pill {
+  display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 999px;
+  background: var(--success-soft); color: var(--success); font-size: 11.5px; font-weight: 700; white-space: nowrap;
+}
+.topbar-acts { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.role-sel {
+  height: 36px; border-radius: 10px; border: 1px solid var(--border); background: var(--card-solid);
+  padding: 0 10px; font-size: 12.5px; font-weight: 600; max-width: 145px;
+}
+
+.content { flex: 1; padding: 18px 20px 32px; max-width: 1360px; width: 100%; margin: 0 auto; min-width: 0; }
+.page-hd { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.page-hd h1 { font-size: clamp(21px, 2.6vw, 27px); font-weight: 750; }
+.page-hd p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+.page-hd-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* Controls */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 36px; padding: 0 14px; border-radius: 11px; border: 1px solid var(--border);
+  background: var(--secondary); color: var(--fg); font-size: 13px; font-weight: 600;
+  transition: transform 90ms ease, background 140ms ease, border-color 140ms ease;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) { border-color: var(--primary); }
+.btn:active:not(:disabled) { transform: scale(0.98); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-p { background: var(--primary); color: var(--primary-fg); border-color: transparent; }
+.btn-p:hover:not(:disabled) { filter: brightness(1.06); }
+.btn-s { background: var(--success); color: #08150f; border-color: transparent; }
+.btn-d { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+.btn-w { background: var(--warning-soft); color: var(--warning); border-color: transparent; }
+.btn-sm { min-height: 32px; padding: 0 10px; font-size: 12px; border-radius: 9px; }
+.btn-icon { width: 36px; height: 36px; padding: 0; position: relative; }
+.btn-icon .dot-cnt {
+  position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px; padding: 0 4px;
+  border-radius: 999px; background: var(--danger); color: #fff; font-size: 10px; font-weight: 700;
+  display: grid; place-items: center;
+}
+.btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+.in, .sel, .ta {
+  width: 100%; min-height: 38px; padding: 7px 11px; border-radius: 10px;
+  border: 1px solid var(--input); background: var(--card-solid); color: var(--fg); font-size: 13.5px;
+}
+.ta { min-height: 68px; resize: vertical; }
+.in:focus, .sel:focus, .ta:focus, button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--primary-soft); border-color: var(--primary); }
+
+/* Cards & Grids */
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+  padding: 16px; box-shadow: var(--shadow); min-width: 0;
+}
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.kpi { display: grid; gap: 6px; }
+.kpi-top { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); font-weight: 600; }
+.kpi-val { font-size: 24px; font-weight: 780; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
+.kpi-sub { font-size: 11.5px; color: var(--muted); }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+.chip {
+  min-height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--secondary); color: var(--fg); font-size: 12.5px; font-weight: 600;
+}
+.chip.on { background: var(--primary); color: var(--primary-fg); border-color: transparent; }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+.b-ok { background: var(--success-soft); color: var(--success); }
+.b-warn { background: var(--warning-soft); color: var(--warning); }
+.b-bad { background: var(--danger-soft); color: var(--danger); }
+.b-info { background: var(--info-soft); color: var(--info); }
+.b-pri { background: var(--primary-soft); color: var(--primary); }
+.b-mut { background: var(--secondary); color: var(--muted); }
+
+/* Tables grid (Salon) */
+.tables-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 11px; }
+.t-card {
+  display: grid; gap: 8px; text-align: left; padding: 14px; border-radius: 15px;
+  border: 1px solid var(--border); background: var(--card); color: var(--fg);
+  transition: transform 120ms ease, border-color 140ms ease;
+}
+.t-card:hover { transform: translateY(-1px); border-color: var(--primary); }
+.t-card.occ { background: linear-gradient(160deg, var(--primary-soft), var(--card)); border-color: var(--primary); }
+.t-card.bill { background: linear-gradient(160deg, var(--warning-soft), var(--card)); border-color: var(--warning); }
+.t-card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.t-name { font-size: 20px; font-weight: 800; }
+.t-meta { font-size: 11.5px; color: var(--muted); }
+.t-tot { font-size: 16px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.t-acts { display: flex; gap: 6px; margin-top: 2px; }
+
+/* POS Layout */
+.pos-wrap { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.85fr); gap: 14px; align-items: start; }
+.dish-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; }
+.dish-card {
+  display: flex; flex-direction: column; overflow: hidden; border-radius: 14px;
+  border: 1px solid var(--border); background: var(--card); padding: 0; text-align: left;
+  transition: border-color 140ms ease, transform 90ms ease;
+}
+.dish-card:hover { border-color: var(--primary); transform: translateY(-1px); }
+.dish-img { width: 100%; aspect-ratio: 4/3; object-fit: cover; background: var(--secondary); }
+.dish-body { padding: 10px; display: grid; gap: 4px; flex: 1; }
+.dish-body b { font-size: 13px; line-height: 1.25; }
+.dish-foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 4px; }
+.dish-price { font-weight: 750; color: var(--primary); font-variant-numeric: tabular-nums; }
+.ticket-panel { position: sticky; top: 72px; display: grid; gap: 12px; }
+.ticket-list { display: grid; gap: 8px; max-height: 360px; overflow-y: auto; padding-right: 2px; }
+.t-line { padding: 9px 10px; border-radius: 11px; background: var(--secondary); display: grid; gap: 5px; }
+.t-line.cancelled { opacity: 0.5; text-decoration: line-through; }
+.t-line-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.t-line-ctrls { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+
+/* KDS */
+.kds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.kds-ticket { display: grid; gap: 10px; align-content: start; border: 1px solid var(--border); }
+.kds-ticket.warn { border-color: var(--warning); background: linear-gradient(180deg, var(--warning-soft), var(--card)); }
+.kds-ticket.late { border-color: var(--danger); background: linear-gradient(180deg, var(--danger-soft), var(--card)); }
+.kds-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--secondary); }
+
+/* Data table */
+.tbl-wrap { width: 100%; overflow-x: auto; }
+table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.tbl th, table.tbl td { padding: 10px 10px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+table.tbl th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; white-space: nowrap; }
+table.tbl tr:last-child td { border-bottom: 0; }
+.bar-track { height: 7px; border-radius: 999px; background: var(--secondary); overflow: hidden; min-width: 72px; }
+.bar-fill { height: 100%; border-radius: 999px; background: var(--primary); }
+
+/* QR Guest Page */
+.qr-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 12px; }
+.qr-card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 16px; }
+.qr-box { width: 138px; height: 138px; border-radius: 12px; background: #fff; padding: 8px; display: grid; place-items: center; border: 1px solid var(--border); }
+.guest-shell { max-width: 680px; margin: 0 auto; padding-bottom: 90px; }
+.guest-hero { position: relative; border-radius: 18px; overflow: hidden; margin-bottom: 14px; border: 1px solid var(--border); }
+.guest-hero img { width: 100%; height: 190px; object-fit: cover; }
+.guest-hero-cap { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.12), rgba(0,0,0,0.78)); display: flex; flex-direction: column; justify-content: flex-end; padding: 16px; color: #fff; }
+.guest-cart-bar {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px; z-index: 45;
+  width: min(640px, calc(100% - 24px)); display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; padding: 10px 14px; border-radius: 16px; background: var(--popover);
+  border: 1px solid var(--primary); box-shadow: 0 20px 50px -12px rgba(0,0,0,0.65);
+}
+
+/* AI Chat */
+.chat-box { display: flex; flex-direction: column; gap: 10px; min-height: 320px; max-height: 52vh; overflow-y: auto; padding: 4px 2px; }
+.msg { max-width: 86%; padding: 10px 13px; border-radius: 14px; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; }
+.msg.user { margin-left: auto; background: var(--primary); color: var(--primary-fg); font-weight: 500; }
+.msg.bot { background: var(--secondary); border: 1px solid var(--border); }
+
+/* Floating Garson */
+.garson-fab {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  display: inline-flex; align-items: center; gap: 9px; padding: 6px 14px 6px 6px;
+  border-radius: 999px; border: 1px solid var(--primary); background: var(--popover); color: var(--fg);
+  box-shadow: 0 16px 38px -12px rgba(0,0,0,0.65); font-weight: 700; font-size: 12.5px;
+}
+.garson-fab img { width: 34px; height: 34px; border-radius: 999px; object-fit: cover; }
+
+/* Dialog & Drawer */
+.modal-bg {
+  position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.64);
+  backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.modal {
+  width: min(560px, 100%); max-height: 88vh; overflow-y: auto;
+  background: var(--popover); border: 1px solid var(--border); border-radius: 18px; padding: 18px;
+  display: grid; gap: 12px; box-shadow: 0 30px 70px -20px rgba(0,0,0,0.8);
+}
+.modal-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.receipt-paper {
+  background: #fff; color: #111; border-radius: 8px; padding: 16px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.45;
+  margin: 0 auto; border: 1px dashed #cbd5e1;
+}
+.receipt-paper.w80 { width: 100%; max-width: 302px; }
+.receipt-paper.w58 { width: 100%; max-width: 224px; }
+.r-row { display: flex; justify-content: space-between; gap: 8px; }
+.r-sep { border-top: 1px dashed #94a3b8; margin: 8px 0; }
+
+/* Toast */
+.toast {
+  position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); z-index: 80;
+  padding: 10px 16px; border-radius: 999px; background: var(--popover); color: var(--fg);
+  border: 1px solid var(--primary); box-shadow: 0 16px 38px -12px rgba(0,0,0,0.6); font-size: 13px; font-weight: 600;
+  max-width: calc(100% - 28px); text-align: center;
+}
+
+/* Mobile Bottom Nav */
+.mob-nav {
+  display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 35;
+  background: var(--topbar); border-top: 1px solid var(--border); backdrop-filter: blur(18px);
+  grid-template-columns: repeat(5, 1fr); padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+}
+.mob-nav button {
+  border: 0; background: transparent; color: var(--muted); display: flex; flex-direction: column;
+  align-items: center; gap: 3px; font-size: 10.5px; font-weight: 600; padding: 6px 2px; border-radius: 10px;
+}
+.mob-nav button.active { color: var(--primary); background: var(--primary-soft); }
+.mob-nav svg { width: 18px; height: 18px; }
+
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.field { display: grid; gap: 4px; }
+.field label { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.empty { text-align: center; padding: 28px 16px; color: var(--muted); }
+.row-flex { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.spacer { flex: 1; }
+.muted { color: var(--muted); }
+.hidden { display: none !important; }
+
+@media (max-width: 960px) {
+  .pos-wrap { grid-template-columns: 1fr; }
+  .ticket-panel { position: static; }
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+}
+@media (max-width: 767px) {
+  .sidebar { display: none; }
+  .topbar { padding: 8px 12px; gap: 6px; }
+  .topbar-info { display: none; }
+  .topbar-brand-mob { display: flex; }
+  .demo-pill { display: none; }
+  .role-sel { max-width: 112px; height: 34px; font-size: 11.5px; padding: 0 6px; }
+  .content { padding: 14px 12px 92px; }
+  .mob-nav { display: grid; }
+  .garson-fab { bottom: 72px; right: 12px; padding: 5px 11px 5px 5px; font-size: 12px; }
+  .garson-fab img { width: 28px; height: 28px; }
+  .guest-cart-bar { bottom: 14px; }
+  .form-grid { grid-template-columns: 1fr; }
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="app-shell" id="app-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Yan gezinme"></aside>
+  <div class="main-col">
+    <header class="topbar" id="topbar"></header>
+    <main class="content" id="view-root" tabindex="-1"></main>
+  </div>
+</div>
+<nav class="mob-nav" id="mob-nav" aria-label="Mobil alt menü"></nav>
+<button type="button" class="garson-fab" id="garson-fab" aria-label="Koçari Garson Asistanını aç">
+  <img src="art/kocari/garson-rize-3d.webp" alt="" onerror="this.style.display='none'" />
+  <span>Garson Asistan</span>
+</button>
+<div id="modal-root"></div>
+<div id="toast-root"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "gm_kocari_demo_v1";
+  const THEMES = [
+    { id: "velvet", name: "Gece Kadife", desc: "Koyu mürdüm ve pembe ışık kemeri" },
+    { id: "emerald", name: "Zümrüt Salon", desc: "Derin çam yeşili ve şampanya altın" },
+    { id: "parchment", name: "Bakır Sabah", desc: "Sıcak parşömen ve dövülmüş bakır" },
+  ];
+  const ROLES = [
+    { id: "owner", label: "İşletme Sahibi" },
+    { id: "manager", label: "Müdür" },
+    { id: "cashier", label: "Kasiyer" },
+    { id: "waiter", label: "Garson" },
+    { id: "kitchen", label: "Mutfak" },
+  ];
+  const ROLE_LABELS = Object.fromEntries(ROLES.map((r) => [r.id, r.label]));
+
+  const ICONS = {
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10"/></svg>',
+    grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+    chef: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><path d="M6 17h12"/></svg>',
+    wallet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-1"/><path d="M16 12h6v4h-6a2 2 0 0 1 0-4Z"/></svg>',
+    book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
+    box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>',
+    clip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>',
+    truck: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+    chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>',
+    users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M20 14v.01"/><path d="M20 20h-3v-3"/><path d="M14 20h.01"/></svg>',
+    brain: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M12 5v13"/></svg>',
+    cog: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>',
+    bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
+    palette: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>',
+    refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>',
+    printer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>',
+    more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>',
+    swap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>',
+    left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+  };
+
+  const NAV = [
+    { path: "kontrol", label: "Kontrol", icon: "home", group: "Operasyon" },
+    { path: "salon", label: "Salon", icon: "grid", group: "Operasyon" },
+    { path: "mutfak", label: "Mutfak", icon: "chef", group: "Operasyon" },
+    { path: "kasa", label: "Kasa", icon: "wallet", group: "Operasyon", roles: ["owner", "manager", "cashier"] },
+    { path: "menu", label: "Menü", icon: "book", group: "Mutfak & Stok" },
+    { path: "stok", label: "Stok", icon: "box", group: "Mutfak & Stok" },
+    { path: "recete", label: "Reçete", icon: "clip", group: "Mutfak & Stok" },
+    { path: "satinalma", label: "Satın alma", icon: "truck", group: "Mutfak & Stok", roles: ["owner", "manager"] },
+    { path: "fire", label: "Fire", icon: "trash", group: "Mutfak & Stok", roles: ["owner", "manager", "kitchen"] },
+    { path: "raporlar", label: "Raporlar", icon: "chart", group: "Yönetim", roles: ["owner", "manager"] },
+    { path: "personel", label: "Personel", icon: "users", group: "Yönetim", roles: ["owner", "manager"] },
+    { path: "qr", label: "QR Masalar", icon: "qr", group: "Yönetim", roles: ["owner", "manager"] },
+    { path: "ai", label: "AI Danışman", icon: "brain", group: "Yönetim", roles: ["owner", "manager"] },
+    { path: "ayarlar", label: "Ayarlar & Fiş", icon: "cog", group: "Yönetim" },
+  ];
+  const NAV_GROUPS = ["Operasyon", "Mutfak & Stok", "Yönetim"];
+
+  function fmtTL(n) {
+    return new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 0 }).format(Number(n) || 0);
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function uid(p) { return (p || "id") + "_" + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4); }
+  function minsAgo(iso) { return Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000)); }
+  function shiftLabel() {
+    const h = new Date().getHours();
+    return h < 11 ? "Sabah vardiyası" : h < 17 ? "Öğle vardiyası" : "Akşam vardiyası";
+  }
+
+  function beep(times) {
+    if (!state.settings.sound) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      for (let k = 0; k < (times || 1); k++) {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = 840; o.connect(g); g.connect(ctx.destination);
+        const t = ctx.currentTime + k * 0.25;
+        g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+        o.start(t); o.stop(t + 0.2);
+      }
+      setTimeout(() => ctx.close().catch(() => {}), 900);
+    } catch {}
+  }
+
+  function buildQrSvg(text) {
+    // Deterministic crisp visual SVG QR matrix (21x21 with standard finder patterns)
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+    const N = 21;
+    const isFinder = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= N - 7) || (r >= N - 7 && c < 7);
+    const finderBit = (r, c) => {
+      const lr = r < 7 ? r : r >= N - 7 ? r - (N - 7) : r;
+      const lc = c < 7 ? c : c >= N - 7 ? c - (N - 7) : c;
+      if (lr === 0 || lr === 6 || lc === 0 || lc === 6) return 1;
+      if (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4) return 1;
+      return 0;
+    };
+    let rects = "";
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        let on = 0;
+        if (isFinder(r, c)) on = finderBit(r, c);
+        else if ((r === 7 && c < 8) || (c === 7 && r < 8) || (r === 7 && c >= N - 8) || (c === N - 8 && r < 8) || (r === N - 8 && c < 8) || (c === 7 && r >= N - 8)) on = 0;
+        else { h = (Math.imul(h ^ (r * 31 + c * 17), 1664525) + 1013904223) >>> 0; on = (h & 3) !== 0 ? 1 : 0; }
+        if (on) rects += `<rect x="${c + 1}" y="${r + 1}" width="1" height="1" rx="0.15"/>`;
+      }
+    }
+    return `<svg viewBox="0 0 ${N + 2} ${N + 2}" width="122" height="122" fill="#231810" aria-hidden="true">${rects}</svg>`;
+  }
+
+  function createSeedState() {
+    const now = Date.now();
+    const ago = (m) => new Date(now - m * 60000).toISOString();
+    const products = [
+      { id: "kuru-fasulye", name: "Koçari Kuru Fasulye", category: "Ana Yemek", price: 340, cost: 92, station: "kitchen", prep: 8, cal: 410, allergens: ["Süt ürünü (tereyağı)"], img: "art/kocari/kocari-hero.webp", desc: "İspir şeker fasulyesi, bakır tencerede ağır ateşte köy tereyağıyla pişirilir.", active: true },
+      { id: "rize-kavurma", name: "Rize Kavurma", category: "Ana Yemek", price: 720, cost: 285, station: "kitchen", prep: 10, cal: 560, allergens: ["Süt ürünü (tereyağı)"], img: "art/kocari/kocari-kavurma.webp", desc: "Kendi suyunda ve köy tereyağında lokum gibi pişirilmiş geleneksel dana kavurma.", active: true },
+      { id: "haslama", name: "Haşlama", category: "Ana Yemek", price: 650, cost: 245, station: "kitchen", prep: 8, cal: 480, allergens: [], img: "art/kocari/kocari-haslama.webp", desc: "Kemikli dana incik, taze patates ve havuçla berrak sulu geleneksel haşlama.", active: true },
+      { id: "karalahana-sarmasi", name: "Karalahana Sarması", category: "Ana Yemek", price: 310, cost: 95, station: "kitchen", prep: 6, cal: 360, allergens: ["Süt ürünü"], img: "art/kocari/kocari-sarma.webp", desc: "Taze Karadeniz karalahana yaprağında etli sarma, yoğurt ve tereyağlı sosla.", active: true },
+      { id: "ev-mantisi", name: "Ev Mantısı", category: "Ana Yemek", price: 400, cost: 118, station: "kitchen", prep: 10, cal: 520, allergens: ["Gluten", "Yumurta", "Süt ürünü"], img: "art/kocari/kocari-manti.webp", desc: "El açması minik mantılar, sarımsaklı süzme yoğurt ve kızgın pul biberli sos.", active: true },
+      { id: "tereyagli-pilav", name: "Pirinç Pilavı", category: "Ana Yemek", price: 160, cost: 34, station: "kitchen", prep: 5, cal: 340, allergens: ["Gluten", "Süt ürünü"], img: "art/kocari/kocari-pilav.webp", desc: "Arpa şehriye ve hakiki köy tereyağıyla tane tane dökülen Baldo pirinç pilavı.", active: true },
+      { id: "tursu-kavurma", name: "Turşu Kavurma", category: "Ana Yemek", price: 280, cost: 68, station: "kitchen", prep: 7, cal: 215, allergens: ["Süt ürünü"], img: "art/kocari/kocari-sarma.webp", desc: "Karadeniz usulü fasulye turşusunun soğan ve köy tereyağında kavrulması.", active: true },
+      { id: "kocari-kofte", name: "Koçari Köfte", category: "Ana Yemek", price: 590, cost: 215, station: "kitchen", prep: 12, cal: 640, allergens: ["Gluten"], img: "art/kocari/kocari-kavurma.webp", desc: "Özel baharatlı ızgara dana köfte; pirinç pilavı ve köz biberle.", active: true },
+      { id: "asci-tabagi", name: "Aşçı Tabağı", category: "Ana Yemek", price: 610, cost: 210, station: "kitchen", prep: 8, cal: 790, allergens: ["Süt ürünü", "Gluten"], img: "art/kocari/kocari-hero.webp", desc: "Kuru Fasulye, Tereyağlı Pilav ve Rize Kavurma üçlüsü tek tabakta.", active: true },
+      { id: "kocari-tabagi", name: "Koçari Tabağı", category: "Ana Yemek", price: 650, cost: 228, station: "kitchen", prep: 8, cal: 890, allergens: ["Süt ürünü", "Gluten"], img: "art/kocari/kocari-hero.webp", desc: "Kuru Fasulye, Pilav, Rize Kavurma ve Karalahana Sarması dörtlüsü.", active: true },
+      { id: "muhlama", name: "Muhlama", category: "Ana Yemek", price: 350, cost: 98, station: "kitchen", prep: 8, cal: 580, allergens: ["Süt ürünü"], img: "art/kocari/kocari-muhlama.webp", desc: "Bakır sahanda Trabzon tereyağı, mısır unu ve uzayan kolot peyniri.", active: true },
+      { id: "hamsi-tava", name: "Hamsi Tava", category: "Ana Yemek", price: 350, cost: 132, station: "kitchen", prep: 10, cal: 490, allergens: ["Balık"], img: "art/kocari/kocari-hamsi.webp", desc: "Mısır ununa bulanıp kızartılmış çıtır Karadeniz hamsi tava.", active: true },
+      { id: "mercimek-corbasi", name: "Mercimek Çorbası", category: "Çorba", price: 150, cost: 28, station: "kitchen", prep: 3, cal: 195, allergens: ["Süt ürünü"], img: "art/kocari/kocari-corba.webp", desc: "Kızgın tereyağı ve pul biber soslu süzme mercimek çorbası.", active: true },
+      { id: "karalahana-corbasi", name: "Kara Lahana Çorbası", category: "Çorba", price: 180, cost: 42, station: "kitchen", prep: 4, cal: 245, allergens: ["Süt ürünü"], img: "art/kocari/kocari-corba.webp", desc: "Barbunya, mısır yarması ve acılı tereyağıyla hakiki Karadeniz çorbası.", active: true },
+      { id: "kahvalti-tabagi", name: "Kahvaltı Tabağı", category: "Kahvaltı", price: 350, cost: 112, station: "kitchen", prep: 6, cal: 680, allergens: ["Süt ürünü", "Gluten"], img: "art/kocari/kocari-muhlama.webp", desc: "Yöresel peynir, zeytin, bal-kaymak, köy tereyağı ve ekşi maya ekmek.", active: true },
+      { id: "menemen", name: "Menemen", category: "Kahvaltı", price: 250, cost: 58, station: "kitchen", prep: 8, cal: 310, allergens: ["Yumurta", "Süt ürünü"], img: "art/kocari/kocari-muhlama.webp", desc: "Bakır sahanda taze domates, köy biberi ve tereyağlı menemen.", active: true },
+      { id: "coban-salata", name: "Çoban Salata", category: "Yan Lezzet", price: 140, cost: 26, station: "kitchen", prep: 3, cal: 110, allergens: [], img: "art/kocari/kocari-sarma.webp", desc: "Taze domates, salatalık, biber, soğan ve sızma zeytinyağı.", active: true },
+      { id: "mevsim-tursu", name: "Karışık Turşu", category: "Yan Lezzet", price: 160, cost: 24, station: "kitchen", prep: 2, cal: 38, allergens: [], img: "art/kocari/kocari-pilav.webp", desc: "Doğal fermantasyon kıtır ev turşusu.", active: true },
+      { id: "naneli-cacik", name: "Cacık", category: "Yan Lezzet", price: 140, cost: 28, station: "kitchen", prep: 2, cal: 120, allergens: ["Süt ürünü"], img: "art/kocari/kocari-manti.webp", desc: "Süzme köy yoğurdu, salatalık ve taze nane.", active: true },
+      { id: "komposto", name: "Komposto", category: "Yan Lezzet", price: 140, cost: 25, station: "bar", prep: 1, cal: 145, allergens: [], img: "art/kocari/kocari-sutlac.webp", desc: "Ev yapımı soğuk mevsim meyve kompostosu.", active: true },
+      { id: "firin-sutlac", name: "Koçari Sütlaç", category: "Tatlı", price: 180, cost: 44, station: "kitchen", prep: 4, cal: 295, allergens: ["Süt ürünü", "Fındık"], img: "art/kocari/kocari-sutlac.webp", desc: "Toprak güveçte kızarmış, kavrulmuş fındıklı Karadeniz sütlacı.", active: true },
+      { id: "laz-boregi", name: "Laz Böreği", category: "Tatlı", price: 180, cost: 48, station: "kitchen", prep: 3, cal: 420, allergens: ["Gluten", "Süt ürünü", "Yumurta"], img: "art/kocari/kocari-laz-boregi.webp", desc: "Çıtır ince yufkada vanilyalı muhallebi ve hafif şerbet.", active: true },
+      { id: "kabak-tatlisi", name: "Kabak Tatlısı", category: "Tatlı", price: 180, cost: 42, station: "kitchen", prep: 3, cal: 340, allergens: ["Susam", "Ceviz"], img: "art/kocari/kocari-laz-boregi.webp", desc: "Fırında karamelize balkabağı, bol tahin ve ceviz ile.", active: true },
+      { id: "acik-ayran", name: "Açık Ayran", category: "İçecek", price: 80, cost: 14, station: "bar", prep: 1, cal: 78, allergens: ["Süt ürünü"], img: "art/kocari/kocari-sutlac.webp", desc: "Bakır maşrapada bol köpüklü yayık ayran.", active: true },
+      { id: "kola", name: "Kola (330 ml)", category: "İçecek", price: 80, cost: 24, station: "bar", prep: 1, cal: 139, allergens: [], img: "art/kocari/kocari-hero.webp", desc: "Buz gibi soğuk kutu kola.", active: true },
+      { id: "soda-sade", name: "Soda Sade", category: "İçecek", price: 40, cost: 11, station: "bar", prep: 1, cal: 0, allergens: [], img: "art/kocari/kocari-pilav.webp", desc: "Doğal maden suyu (200 ml).", active: true },
+      { id: "su", name: "Su (500 ml)", category: "İçecek", price: 25, cost: 6, station: "bar", prep: 1, cal: 0, allergens: [], img: "art/kocari/kocari-pilav.webp", desc: "Doğal kaynak suyu.", active: true },
+    ];
+
+    const stock = [
+      { id: "st_fasulye", name: "İspir Kuru Fasulye", unit: "kg", qty: 18.5, minQty: 6, unitCost: 220 },
+      { id: "st_tereyag", name: "Köy Tereyağı", unit: "kg", qty: 4.2, minQty: 5, unitCost: 480 },
+      { id: "st_kusbasi", name: "Dana Kuşbaşı", unit: "kg", qty: 12, minQty: 5, unitCost: 620 },
+      { id: "st_incik", name: "Dana İncik", unit: "kg", qty: 7.5, minQty: 4, unitCost: 540 },
+      { id: "st_pirinc", name: "Baldo Pirinç", unit: "kg", qty: 24, minQty: 8, unitCost: 95 },
+      { id: "st_karalahana", name: "Karalahana", unit: "demet", qty: 14, minQty: 10, unitCost: 40 },
+      { id: "st_misirunu", name: "Taş Değirmen Mısır Unu", unit: "kg", qty: 9, minQty: 4, unitCost: 65 },
+      { id: "st_kolot", name: "Kolot Peyniri", unit: "kg", qty: 2.1, minQty: 3, unitCost: 390 },
+      { id: "st_hamsi", name: "Karadeniz Hamsi", unit: "kg", qty: 6.5, minQty: 4, unitCost: 210 },
+      { id: "st_yogurt", name: "Süzme Köy Yoğurdu", unit: "kg", qty: 11, minQty: 5, unitCost: 135 },
+      { id: "st_salca", name: "Domates Salçası", unit: "kg", qty: 8, minQty: 3, unitCost: 125 },
+      { id: "st_ayran", name: "Açık Ayran (Bakır)", unit: "lt", qty: 15, minQty: 6, unitCost: 42 },
+      { id: "st_sut", name: "Günlük Çiftlik Sütü", unit: "lt", qty: 16, minQty: 8, unitCost: 46 },
+      { id: "st_findik", name: "Kavrulmuş Giresun Fındığı", unit: "kg", qty: 1.4, minQty: 2, unitCost: 520 },
+    ];
+
+    const recipes = [
+      { id: "rc1", productId: "kuru-fasulye", stockId: "st_fasulye", qty: 0.14 },
+      { id: "rc2", productId: "kuru-fasulye", stockId: "st_tereyag", qty: 0.03 },
+      { id: "rc3", productId: "kuru-fasulye", stockId: "st_salca", qty: 0.04 },
+      { id: "rc4", productId: "rize-kavurma", stockId: "st_kusbasi", qty: 0.24 },
+      { id: "rc5", productId: "rize-kavurma", stockId: "st_tereyag", qty: 0.03 },
+      { id: "rc6", productId: "haslama", stockId: "st_incik", qty: 0.28 },
+      { id: "rc7", productId: "karalahana-sarmasi", stockId: "st_karalahana", qty: 0.4 },
+      { id: "rc8", productId: "karalahana-sarmasi", stockId: "st_yogurt", qty: 0.08 },
+      { id: "rc9", productId: "tereyagli-pilav", stockId: "st_pirinc", qty: 0.12 },
+      { id: "rc10", productId: "tereyagli-pilav", stockId: "st_tereyag", qty: 0.025 },
+      { id: "rc11", productId: "muhlama", stockId: "st_kolot", qty: 0.12 },
+      { id: "rc12", productId: "muhlama", stockId: "st_misirunu", qty: 0.06 },
+      { id: "rc13", productId: "muhlama", stockId: "st_tereyag", qty: 0.04 },
+      { id: "rc14", productId: "hamsi-tava", stockId: "st_hamsi", qty: 0.28 },
+      { id: "rc15", productId: "hamsi-tava", stockId: "st_misirunu", qty: 0.05 },
+      { id: "rc16", productId: "firin-sutlac", stockId: "st_sut", qty: 0.22 },
+      { id: "rc17", productId: "firin-sutlac", stockId: "st_findik", qty: 0.02 },
+      { id: "rc18", productId: "acik-ayran", stockId: "st_ayran", qty: 0.25 },
+    ];
+
+    const areas = [
+      { id: "a_salon", name: "Salon" },
+      { id: "a_teras", name: "Teras" },
+      { id: "a_bahce", name: "Bahçe" },
+    ];
+    const tables = [];
+    for (let i = 1; i <= 10; i++) tables.push({ id: "t_s" + i, areaId: "a_salon", name: "S" + i, seats: i % 3 === 0 ? 6 : i % 2 === 0 ? 4 : 2, status: "free" });
+    for (let i = 1; i <= 6; i++) tables.push({ id: "t_t" + i, areaId: "a_teras", name: "T" + i, seats: i % 2 === 0 ? 4 : 2, status: "free" });
+    for (let i = 1; i <= 6; i++) tables.push({ id: "t_b" + i, areaId: "a_bahce", name: "B" + i, seats: i % 3 === 0 ? 6 : 4, status: "free" });
+
+    const orders = [
+      {
+        id: "ord_s2", tableId: "t_s2", status: "open", guests: 3, discount: 0, discountReason: "", createdAt: ago(24), closedAt: null,
+        items: [
+          { id: "oi_1", productId: "kuru-fasulye", name: "Koçari Kuru Fasulye", price: 340, qty: 2, station: "kitchen", course: 1, fired: true, status: "ready", note: "Bol tereyağlı", isComp: false, createdAt: ago(24) },
+          { id: "oi_2", productId: "tereyagli-pilav", name: "Pirinç Pilavı", price: 160, qty: 2, station: "kitchen", course: 1, fired: true, status: "ready", note: "", isComp: false, createdAt: ago(23) },
+          { id: "oi_3", productId: "rize-kavurma", name: "Rize Kavurma", price: 720, qty: 1, station: "kitchen", course: 1, fired: true, status: "preparing", note: "Az tuzlu", isComp: false, createdAt: ago(18) },
+          { id: "oi_4", productId: "acik-ayran", name: "Açık Ayran", price: 80, qty: 3, station: "bar", course: 1, fired: true, status: "new", note: "Köpüklü", isComp: false, createdAt: ago(8) },
+        ],
+      },
+      {
+        id: "ord_s5", tableId: "t_s5", status: "open", guests: 2, discount: 0, discountReason: "", createdAt: ago(38), closedAt: null,
+        items: [
+          { id: "oi_5", productId: "asci-tabagi", name: "Aşçı Tabağı", price: 610, qty: 2, station: "kitchen", course: 1, fired: true, status: "served", note: "", isComp: false, createdAt: ago(36) },
+          { id: "oi_6", productId: "mevsim-tursu", name: "Karışık Turşu", price: 160, qty: 1, station: "kitchen", course: 1, fired: true, status: "served", note: "", isComp: false, createdAt: ago(35) },
+          { id: "oi_7", productId: "firin-sutlac", name: "Koçari Sütlaç", price: 180, qty: 2, station: "kitchen", course: 2, fired: true, status: "new", note: "Fındık bol", isComp: false, createdAt: ago(12) },
+        ],
+      },
+      {
+        id: "ord_t1", tableId: "t_t1", status: "open", guests: 2, discount: 0, discountReason: "", createdAt: ago(22), closedAt: null,
+        items: [
+          { id: "oi_8", productId: "muhlama", name: "Muhlama", price: 350, qty: 1, station: "kitchen", course: 1, fired: true, status: "preparing", note: "Sıcak servis", isComp: false, createdAt: ago(22) },
+          { id: "oi_9", productId: "hamsi-tava", name: "Hamsi Tava", price: 350, qty: 1, station: "kitchen", course: 1, fired: true, status: "new", note: "Limon ekstra", isComp: false, createdAt: ago(21) },
+        ],
+      },
+      {
+        id: "ord_b2", tableId: "t_b2", status: "open", guests: 4, discount: 0, discountReason: "", createdAt: ago(14), closedAt: null,
+        items: [
+          { id: "oi_10", productId: "karalahana-sarmasi", name: "Karalahana Sarması", price: 310, qty: 2, station: "kitchen", course: 1, fired: true, status: "new", note: "", isComp: false, createdAt: ago(14) },
+          { id: "oi_11", productId: "ev-mantisi", name: "Ev Mantısı", price: 400, qty: 1, station: "kitchen", course: 1, fired: true, status: "new", note: "Sarımsaksız", isComp: false, createdAt: ago(13) },
+        ],
+      },
+      // Closed historical orders for rich P&L and Reports
+      {
+        id: "ord_h1", tableId: "t_s1", status: "paid", guests: 4, discount: 100, discountReason: "Müdavim ikram indirimi", createdAt: ago(180), closedAt: ago(120),
+        items: [
+          { id: "oh_1", productId: "kuru-fasulye", name: "Koçari Kuru Fasulye", price: 340, qty: 4, station: "kitchen", course: 1, fired: true, status: "served", isComp: false, createdAt: ago(180) },
+          { id: "oh_2", productId: "tereyagli-pilav", name: "Pirinç Pilavı", price: 160, qty: 3, station: "kitchen", course: 1, fired: true, status: "served", isComp: false, createdAt: ago(180) },
+          { id: "oh_3", productId: "acik-ayran", name: "Açık Ayran", price: 80, qty: 4, station: "bar", course: 1, fired: true, status: "served", isComp: false, createdAt: ago(180) },
+          { id: "oh_4", productId: "laz-boregi", name: "Laz Böreği", price: 180, qty: 2, station: "kitchen", course: 2, fired: true, status: "served", isComp: false, createdAt: ago(150) },
+        ],
+      },
+      {
+        id: "ord_h2", tableId: "t_t3", status: "paid", guests: 2, discount: 0, discountReason: "", createdAt: ago(240), closedAt: ago(190),
+        items: [
+          { id: "oh_5", productId: "rize-kavurma", name: "Rize Kavurma", price: 720, qty: 2, station: "kitchen", course: 1, fired: true, status: "served", isComp: false, createdAt: ago(240) },
+          { id: "oh_6", productId: "kocari-tabagi", name: "Koçari Tabağı", price: 650, qty: 1, station: "kitchen", course: 1, fired: true, status: "served", isComp: false, createdAt: ago(240) },
+          { id: "oh_7", productId: "firin-sutlac", name: "Koçari Sütlaç", price: 180, qty: 2, station: "kitchen", course: 2, fired: true, status: "served", isComp: false, createdAt: ago(210) },
+        ],
+      },
+      {
+        id: "ord_h3", tableId: "t_s6", status: "paid", guests: 3, discount: 0, discountReason: "", createdAt: ago(1500), closedAt: ago(1420),
+        items: [
+          { id: "oh_8", productId: "haslama", name: "Haşlama", price: 650, qty: 2, station: "kitchen", course: 1, fired: true, status: "served", isComp: false, createdAt: ago(1500) },
+          { id: "oh_9", productId: "muhlama", name: "Muhlama", price: 350, qty: 2, station: "kitchen", course: 1, fired: true, status: "served", isComp: false, createdAt: ago(1500) },
+          { id: "oh_10", productId: "karalahana-corbasi", name: "Kara Lahana Çorbası", price: 180, qty: 3, station: "kitchen", course: 1, fired: true, status: "served", isComp: false, createdAt: ago(1500) },
+        ],
+      },
+    ];
+
+    tables.find((t) => t.id === "t_s2").status = "occupied";
+    tables.find((t) => t.id === "t_s5").status = "bill";
+    tables.find((t) => t.id === "t_t1").status = "occupied";
+    tables.find((t) => t.id === "t_b2").status = "occupied";
+
+    const payments = [
+      { id: "pay_1", orderId: "ord_h1", method: "card", amount: 1420, reason: "Adisyon tahsilatı", createdAt: ago(120) },
+      { id: "pay_2", orderId: "ord_h1", method: "cash", amount: 1000, reason: "Bölünmüş hesap · Nakit", createdAt: ago(120) },
+      { id: "pay_3", orderId: "ord_h2", method: "card", amount: 2450, reason: "Adisyon tahsilatı", createdAt: ago(190) },
+      { id: "pay_4", orderId: "ord_h3", method: "mealcard", amount: 2540, reason: "Ticket yemek kartı", createdAt: ago(1420) },
+    ];
+
+    const cashSessions = [
+      { id: "cs_open", openedAt: ago(320), openedBy: "Elif Demir", openingAmount: 2500, closedAt: null, expectedCash: null, countedCash: null, note: "Gün içi kasa" },
+      { id: "cs_prev", openedAt: ago(1800), openedBy: "Ahmet Kaya", openingAmount: 2000, closedAt: ago(1200), expectedCash: 6420, countedCash: 6400, note: "Dün kapanış (-20 ₺)" },
+    ];
+    const cashMoves = [
+      { id: "cm_1", sessionId: "cs_open", type: "out", amount: 350, reason: "Taze ekmek alımı", createdAt: ago(160) },
+    ];
+    const suppliers = [
+      { id: "sup_1", name: "İspir Yayla Bakliyat", phone: "0442 555 01 12", category: "Bakliyat" },
+      { id: "sup_2", name: "Rize Dağ Mandıra", phone: "0464 555 02 44", category: "Süt & Tereyağı" },
+      { id: "sup_3", name: "Karadeniz Kasap & Et", phone: "0212 555 03 88", category: "Et Ürünleri" },
+      { id: "sup_4", name: "Trabzon Balık Hali", phone: "0462 555 04 20", category: "Deniz Ürünleri" },
+    ];
+    const purchases = [
+      { id: "po_1", supplierId: "sup_1", stockId: "st_fasulye", qty: 25, unitCost: 220, note: "Haftalık çuval", createdAt: ago(1440) },
+      { id: "po_2", supplierId: "sup_2", stockId: "st_tereyag", qty: 10, unitCost: 480, note: "Köy tereyağı", createdAt: ago(960) },
+    ];
+    const wasteLogs = [
+      { id: "wl_1", stockId: "st_karalahana", qty: 2, cost: 80, reason: "Hazırlık firesi", note: "Sap ve dış yapraklar", createdAt: ago(280) },
+      { id: "wl_2", stockId: "st_hamsi", qty: 0.5, cost: 105, reason: "Bozulma", note: "Ayıklama firesi", createdAt: ago(1400) },
+    ];
+    const stockMoves = [
+      { id: "sm_1", stockId: "st_fasulye", delta: 25, reason: "Mal kabul (po_1)", createdAt: ago(1440) },
+      { id: "sm_2", stockId: "st_fasulye", delta: -0.56, reason: "Reçete düşümü (ord_h1)", createdAt: ago(180) },
+      { id: "sm_3", stockId: "st_karalahana", delta: -2, reason: "Fire (Hazırlık firesi)", createdAt: ago(280) },
+    ];
+    const expenses = [
+      { id: "ex_1", title: "Doğalgaz & Mutfak Enerji", category: "Enerji", amount: 1450, date: new Date().toISOString().slice(0, 10) },
+      { id: "ex_2", title: "Peçete & Servis Ambalajı", category: "Sarf", amount: 680, date: new Date().toISOString().slice(0, 10) },
+    ];
+    const staff = [
+      { id: "u_1", name: "Ahmet Koçari", role: "owner", email: "ahmet@kocaridemo.local", shift: "Tam gün" },
+      { id: "u_2", name: "Elif Demir", role: "manager", email: "elif@kocaridemo.local", shift: "Öğle / Akşam" },
+      { id: "u_3", name: "Murat Şahin", role: "cashier", email: "murat@kocaridemo.local", shift: "Sabah / Öğle" },
+      { id: "u_4", name: "Zeynep Aksoy", role: "waiter", email: "zeynep@kocaridemo.local", shift: "Öğle / Akşam" },
+      { id: "u_5", name: "Hüseyin Usta", role: "kitchen", email: "huseyin@kocaridemo.local", shift: "Tam gün" },
+    ];
+    const alerts = [
+      { id: "al_1", text: "Masa S2 · Koçari Kuru Fasulye (×2) hazır — servis bekliyor", read: false, createdAt: ago(3) },
+      { id: "al_2", text: "Masa S2 · Pirinç Pilavı (×2) hazır — servis bekliyor", read: false, createdAt: ago(2) },
+    ];
+
+    return {
+      role: "owner",
+      theme: "velvet",
+      sidebarCollapsed: false,
+      settings: {
+        brand: "Koçari Kuru Fasulye",
+        branch: "Merkez Şube",
+        address: "İstiklal Mah. Karadeniz Cad. No: 24, İstanbul",
+        phone: "0212 555 19 68",
+        paperWidth: 80,
+        receiptFooter: "Afiyet olsun! Ticket, Setcard, Multinet geçerlidir. KDV dahildir.",
+        autoPrintKitchen: true,
+        sound: true,
+      },
+      areas, tables, products, stock, recipes, orders, payments,
+      cashSessions, cashMoves, suppliers, purchases, wasteLogs, stockMoves, expenses, staff, alerts,
+      aiMessages: [
+        { role: "bot", text: "Merhaba! Ben Koçari AI Danışman. Canlı demo verilerine göre ciro, en çok satan ürünler, kârlılık, kritik stok veya açık masalar hakkında soru sorabilirsin." },
+      ],
+      garsonMessages: [
+        { role: "bot", text: "Hoş geldiniz! Ben Koçari'nin dijital garson asistanıyım. İspir kuru fasulye, Rize kavurma, muhlama, tatlılar veya alerjenler hakkında ne öğrenmek istersiniz?" },
+      ],
+    };
+  }
+
+  let state = loadState();
+  let routePath = "kontrol";
+  let routeParam = null;
+  let ui = {
+    areaFilter: "all",
+    posCat: "Tümü",
+    posCourse: 1,
+    kdsStation: "kitchen",
+    reportRange: "today",
+    payMethod: "card",
+    paySplit: 1,
+    payPicked: [],
+    payDiscMode: "pct",
+    payDiscVal: "",
+    payDiscReason: "",
+    payAmount: "",
+    payReason: "",
+    guestCat: "Tümü",
+    guestCart: {},
+    toastTimer: null,
+  };
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.products) && Array.isArray(parsed.tables)) return parsed;
+      }
+    } catch {}
+    return createSeedState();
+  }
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    if (window.GitmappDB && window.GitmappDB.mode !== "standalone") {
+      try { window.GitmappDB.kv?.set?.("kocari_state", { savedAt: Date.now(), orders: state.orders.length }); } catch {}
+    }
+  }
+  function applyTheme(id) {
+    state.theme = THEMES.some((t) => t.id === id) ? id : "velvet";
+    document.documentElement.dataset.theme = state.theme;
+    save();
+  }
+  function toast(msg) {
+    const root = document.getElementById("toast-root");
+    root.innerHTML = `<div class="toast" role="status" aria-live="polite">${esc(msg)}</div>`;
+    clearTimeout(ui.toastTimer);
+    ui.toastTimer = setTimeout(() => { root.innerHTML = ""; }, 2900);
+  }
+
+  /* ===== Computations ===== */
+  function orderGross(o) {
+    return o.items.filter((i) => i.status !== "cancelled").reduce((s, i) => s + Number(i.price) * Number(i.qty), 0);
+  }
+  function orderComp(o) {
+    return o.items.filter((i) => i.status !== "cancelled" && i.isComp).reduce((s, i) => s + Number(i.price) * Number(i.qty), 0);
+  }
+  function orderTotal(o) {
+    return Math.max(0, orderGross(o) - orderComp(o) - (Number(o.discount) || 0));
+  }
+  function orderPaid(orderId) {
+    return state.payments.filter((p) => p.orderId === orderId).reduce((s, p) => s + Number(p.amount), 0);
+  }
+  function getPortions(productId) {
+    const recs = state.recipes.filter((r) => r.productId === productId);
+    if (!recs.length) return null;
+    let min = Infinity;
+    for (const r of recs) {
+      const s = state.stock.find((x) => x.id === r.stockId);
+      if (!s || !r.qty) continue;
+      min = Math.min(min, Math.floor(Math.max(0, Number(s.qty)) / Number(r.qty)));
+    }
+    return min === Infinity ? null : min;
+  }
+  function recipeCost(productId) {
+    const recs = state.recipes.filter((r) => r.productId === productId);
+    if (!recs.length) return null;
+    return Math.round(recs.reduce((s, r) => {
+      const st = state.stock.find((x) => x.id === r.stockId);
+      return s + (st ? Number(st.unitCost) * Number(r.qty) : 0);
+    }, 0));
+  }
+  function deductStockForItem(productId, qty, ref) {
+    const recs = state.recipes.filter((r) => r.productId === productId);
+    for (const r of recs) {
+      const st = state.stock.find((x) => x.id === r.stockId);
+      if (!st) continue;
+      const d = Number(r.qty) * Number(qty);
+      st.qty = Math.max(0, Math.round((Number(st.qty) - d) * 100) / 100);
+      state.stockMoves.unshift({ id: uid("sm"), stockId: st.id, delta: -Math.round(d * 100) / 100, reason: `Reçete düşümü (${ref})`, createdAt: new Date().toISOString() });
+    }
+  }
+  function openSession() {
+    return state.cashSessions.find((s) => !s.closedAt) || null;
+  }
+  function expectedCash(ses) {
+    if (!ses) return 0;
+    const t0 = new Date(ses.openedAt).getTime();
+    const cashPay = state.payments.filter((p) => p.method === "cash" && new Date(p.createdAt).getTime() >= t0).reduce((s, p) => s + Number(p.amount), 0);
+    const ins = state.cashMoves.filter((m) => m.sessionId === ses.id && m.type === "in").reduce((s, m) => s + Number(m.amount), 0);
+    const outs = state.cashMoves.filter((m) => m.sessionId === ses.id && m.type === "out").reduce((s, m) => s + Number(m.amount), 0);
+    return Math.round(Number(ses.openingAmount) + cashPay + ins - outs);
+  }
+  function visibleNav() {
+    return NAV.filter((n) => !n.roles || n.roles.includes(state.role));
+  }
+  function unreadAlerts() {
+    return state.alerts.filter((a) => !a.read).length;
+  }
+  function pendingKdsCount() {
+    return state.orders.filter((o) => o.status === "open").reduce((s, o) => s + o.items.filter((i) => i.fired && ["new", "preparing"].includes(i.status)).length, 0);
+  }
+
+  /* ===== Routing ===== */
+  function parseHash() {
+    const raw = (location.hash || "#/kontrol").replace(/^#\/?/, "");
+    const parts = raw.split("/").filter(Boolean);
+    routePath = parts[0] || "kontrol";
+    routeParam = parts[1] || null;
+  }
+  function navTo(path) {
+    location.hash = "#/" + path.replace(/^\/+/, "");
+  }
+  window.addEventListener("hashchange", () => { parseHash(); render(); });
+
+  /* ===== Chrome Rendering ===== */
+  function renderChrome() {
+    const isGuest = routePath === "qr-masa";
+    const sidebar = document.getElementById("sidebar");
+    const topbar = document.getElementById("topbar");
+    const mobNav = document.getElementById("mob-nav");
+    const fab = document.getElementById("garson-fab");
+
+    sidebar.classList.toggle("collapsed", !!state.sidebarCollapsed);
+    sidebar.classList.toggle("hidden", isGuest);
+    mobNav.classList.toggle("hidden", isGuest);
+    fab.classList.toggle("hidden", isGuest);
+
+    const items = visibleNav();
+    const kdsCnt = pendingKdsCount();
+    const activeGroupHtml = NAV_GROUPS.map((g) => {
+      const grp = items.filter((n) => n.group === g);
+      if (!grp.length) return "";
+      return `<div class="nav-grp"><div class="nav-grp-lbl">${esc(g)}</div>${grp.map((n) => {
+        const active = routePath === n.path || (n.path === "salon" && (routePath === "pos" || routePath === "odeme"));
+        const badge = n.path === "mutfak" && kdsCnt > 0 ? `<span class="nav-badge">${kdsCnt}</span>` : "";
+        return `<button type="button" class="nav-item ${active ? "active" : ""}" data-go="${n.path}" title="${esc(n.label)}" aria-current="${active ? "page" : "false"}">${ICONS[n.icon]}<span class="nav-lbl">${esc(n.label)}</span>${badge}</button>`;
+      }).join("")}</div>`;
+    }).join("");
+
+    const roleLbl = ROLE_LABELS[state.role] || state.role;
+    sidebar.innerHTML = `
+      <div class="brand">
+        <img class="brand-logo" src="art/kocari/kocari-logo.webp" alt="Koçari Kuru Fasulye" />
+        <div class="brand-copy"><b>Koçari</b><small>RestaurantOS · Demo</small></div>
+      </div>
+      <nav class="nav-scroll" aria-label="Ana menü">${activeGroupHtml}</nav>
+      <div class="side-foot">
+        <div class="side-prof">
+          <div class="avatar">${esc(roleLbl.slice(0, 2).toUpperCase())}</div>
+          <div class="side-prof-copy"><b>${esc(state.settings.brand)}</b><small>${esc(roleLbl)}</small></div>
+        </div>
+        <div class="side-tools">
+          <button type="button" class="btn btn-sm" data-act="cycle-theme" title="Tema değiştir" aria-label="Tema değiştir">${ICONS.palette}</button>
+          <button type="button" class="btn btn-sm" data-act="collapse-side" title="${state.sidebarCollapsed ? "Menüyü genişlet" : "Menüyü daralt"}" aria-label="Menüyü daralt">${state.sidebarCollapsed ? "»" : "«"}</button>
+          <button type="button" class="btn btn-sm" data-act="reset-demo" title="Demoyu sıfırla" aria-label="Demoyu sıfırla">${ICONS.refresh}</button>
+        </div>
+      </div>`;
+
+    const dateStr = new Date().toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" });
+    const unread = unreadAlerts();
+    topbar.innerHTML = isGuest
+      ? `<div class="topbar-brand-mob" style="display:flex"><img class="brand-logo" src="art/kocari/kocari-logo.webp" alt="Koçari Kuru Fasulye" style="width:32px;height:32px" /><b style="font-size:14px">${esc(state.settings.brand)}</b></div>
+         <div class="spacer"></div>
+         <button type="button" class="btn btn-sm" data-go="qr">${ICONS.left} Yönetim Paneline Dön</button>`
+      : `<div class="topbar-info"><b>${esc(state.settings.branch)} · ${esc(state.settings.brand)}</b><small>${esc(dateStr)} · ${esc(shiftLabel())}</small></div>
+         <div class="topbar-brand-mob"><img class="brand-logo" src="art/kocari/kocari-logo.webp" alt="Koçari Kuru Fasulye" style="width:32px;height:32px" /><b style="font-size:14px">Koçari</b></div>
+         <span class="demo-pill">Canlı Demo · Kayıtlı</span>
+         <div class="topbar-acts">
+           <label for="role-switcher" class="hidden">Rol</label>
+           <select id="role-switcher" class="role-sel" aria-label="Demo rolü değiştir" data-act="role-select">
+             ${ROLES.map((r) => `<option value="${r.id}" ${state.role === r.id ? "selected" : ""}>${esc(r.label)}</option>`).join("")}
+           </select>
+           <button type="button" class="btn btn-icon" data-act="open-search" aria-label="Ara (Ctrl+K)" title="Ara (Ctrl+K)">${ICONS.search}</button>
+           <button type="button" class="btn btn-icon" data-act="open-alerts" aria-label="Hazır bildirimleri" title="Hazır bildirimleri">${ICONS.bell}${unread ? `<span class="dot-cnt">${unread}</span>` : ""}</button>
+           <button type="button" class="btn btn-icon" data-act="cycle-theme" aria-label="Tema değiştir" title="Tema değiştir">${ICONS.palette}</button>
+         </div>`;
+
+    const primaryMob = items.slice(0, 4);
+    mobNav.innerHTML = primaryMob.map((n) => {
+      const active = routePath === n.path || (n.path === "salon" && (routePath === "pos" || routePath === "odeme"));
+      return `<button type="button" class="${active ? "active" : ""}" data-go="${n.path}">${ICONS[n.icon]}<span>${esc(n.label)}</span></button>`;
+    }).join("") + `<button type="button" data-act="open-more">${ICONS.more}<span>Tümü</span></button>`;
+  }
+
+  /* ===== Views ===== */
+  function viewKontrol() {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayRev = state.payments.filter((p) => p.createdAt.slice(0, 10) === todayIso).reduce((s, p) => s + Number(p.amount), 0);
+    const openOrds = state.orders.filter((o) => o.status === "open");
+    const openVal = openOrds.reduce((s, o) => s + orderTotal(o), 0);
+    const crit = state.stock.filter((s) => Number(s.qty) <= Number(s.minQty));
+    const readyItems = [];
+    openOrds.forEach((o) => {
+      const tb = state.tables.find((t) => t.id === o.tableId);
+      o.items.filter((i) => i.status === "ready").forEach((i) => readyItems.push({ orderId: o.id, table: tb ? tb.name : "—", item: i }));
+    });
+    const ses = openSession();
+
+    return `
+      <div class="page-hd">
+        <div>
+          <h1>Kontrol Merkezi</h1>
+          <p>${esc(ROLE_LABELS[state.role])} görünümü · Tüm veriler tarayıcında anlık güncellenir.</p>
+        </div>
+        <div class="page-hd-acts">
+          <button type="button" class="btn" data-go="qr-masa/t_s2">${ICONS.qr} Müşteri QR Önizle</button>
+          <button type="button" class="btn btn-p" data-go="salon">${ICONS.plus} Yeni Masa / Sipariş</button>
+        </div>
+      </div>
+
+      <section class="kpi-grid">
+        <div class="card kpi"><div class="kpi-top">Bugünkü Ciro</div><div class="kpi-val">${fmtTL(todayRev)}</div><div class="kpi-sub">Açık adisyonlarda +${fmtTL(openVal)}</div></div>
+        <div class="card kpi"><div class="kpi-top">Açık Masalar</div><div class="kpi-val">${openOrds.length} / ${state.tables.length}</div><div class="kpi-sub">${state.tables.filter((t) => t.status === "bill").length} masa hesap bekliyor</div></div>
+        <div class="card kpi"><div class="kpi-top">Mutfakta Bekleyen</div><div class="kpi-val">${pendingKdsCount()}</div><div class="kpi-sub">${readyItems.length} tabak servise hazır</div></div>
+        <div class="card kpi"><div class="kpi-top">Kritik Stok</div><div class="kpi-val" style="color:${crit.length ? "var(--danger)" : "var(--success)"}">${crit.length}</div><div class="kpi-sub">${crit.length ? esc(crit.slice(0, 2).map((c) => c.name).join(", ")) : "Tüm stoklar güvenli"}</div></div>
+        <div class="card kpi"><div class="kpi-top">Kasa Durumu</div><div class="kpi-val">${ses ? fmtTL(expectedCash(ses)) : "Kapalı"}</div><div class="kpi-sub">${ses ? "Açık vardiya · Beklenen nakit" : "Vardiya açılmamış"}</div></div>
+      </section>
+
+      <div class="grid-2">
+        <section class="card">
+          <div class="row-flex" style="margin-bottom:10px"><h3>Açık Masalar &amp; Adisyonlar</h3><div class="spacer"></div><button type="button" class="btn btn-sm" data-go="salon">Salon</button></div>
+          ${openOrds.length ? `<div style="display:grid;gap:8px">${openOrds.map((o) => {
+            const tb = state.tables.find((t) => t.id === o.tableId);
+            const tot = orderTotal(o);
+            const paid = orderPaid(o.id);
+            return `<div class="t-line" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+              <div><b>Masa ${esc(tb ? tb.name : "—")}</b> <span class="badge ${tb && tb.status === "bill" ? "b-warn" : "b-pri"}">${tb && tb.status === "bill" ? "Hesap istendi" : "Açık"}</span><div class="t-meta">${o.guests} kişi · ${minsAgo(o.createdAt)} dk · ${o.items.filter((i) => i.status !== "cancelled").length} kalem</div></div>
+              <div class="row-flex">
+                <b class="num">${fmtTL(tot - paid)}</b>
+                <button type="button" class="btn btn-sm" data-go="pos/${o.id}">Adisyon</button>
+                <button type="button" class="btn btn-sm btn-p" data-go="odeme/${o.id}">Öde</button>
+              </div>
+            </div>`;
+          }).join("")}</div>` : `<div class="empty">Açık adisyon yok.</div>`}
+        </section>
+
+        <section class="card">
+          <div class="row-flex" style="margin-bottom:10px"><h3>Servise Hazır Tabaklar</h3><div class="spacer"></div><button type="button" class="btn btn-sm" data-go="mutfak">Mutfak KDS</button></div>
+          ${readyItems.length ? `<div style="display:grid;gap:8px">${readyItems.map((r) => `
+            <div class="kds-item">
+              <div><b>Masa ${esc(r.table)} · ${esc(r.item.qty)}× ${esc(r.item.name)}</b><div class="t-meta">${esc(r.item.note || "Standart servis")}</div></div>
+              <button type="button" class="btn btn-sm btn-s" data-act="serve-item" data-oid="${r.orderId}" data-iid="${r.item.id}">Servis Edildi</button>
+            </div>`).join("")}</div>` : `<div class="empty">Bekleyen hazır tabak yok. Mutfak KDS ekranından bir ürünü "Hazır" yapabilirsiniz.</div>`}
+          ${crit.length ? `<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)"><div class="row-flex" style="margin-bottom:6px"><h4>Kritik Stok Uyarıları</h4><div class="spacer"></div><button type="button" class="btn btn-sm" data-go="stok">Stok</button></div>${crit.map((c) => `<div class="row-flex" style="font-size:12.5px;padding:3px 0"><span class="badge b-bad">Azaldı</span><b>${esc(c.name)}</b><div class="spacer"></div><span class="mono">${c.qty} / ${c.minQty} ${esc(c.unit)}</span></div>`).join("")}</div>` : ""}
+        </section>
+      </div>`;
+  }
+
+  function viewSalon() {
+    const shown = state.tables.filter((t) => ui.areaFilter === "all" || t.areaId === ui.areaFilter);
+    return `
+      <div class="page-hd">
+        <div>
+          <h1>Salon &amp; Masa Haritası</h1>
+          <p>Boş masaya dokunup adisyon aç, dolu masada sipariş ekle, hesap al veya taşı/birleştir.</p>
+        </div>
+        <div class="page-hd-acts">
+          <button type="button" class="btn" data-act="open-transfer">${ICONS.swap} Masa Taşı / Birleştir</button>
+        </div>
+      </div>
+      <div class="chips" role="group" aria-label="Salon bölgeleri">
+        <button type="button" class="chip ${ui.areaFilter === "all" ? "on" : ""}" data-area="all">Tümü (${state.tables.length})</button>
+        ${state.areas.map((a) => `<button type="button" class="chip ${ui.areaFilter === a.id ? "on" : ""}" data-area="${a.id}">${esc(a.name)} (${state.tables.filter((t) => t.areaId === a.id).length})</button>`).join("")}
+      </div>
+      <div class="tables-grid">
+        ${shown.map((t) => {
+          const ord = state.orders.find((o) => o.tableId === t.id && o.status === "open");
+          const area = state.areas.find((a) => a.id === t.areaId);
+          const rem = ord ? Math.max(0, orderTotal(ord) - orderPaid(ord.id)) : 0;
+          const cls = t.status === "bill" ? "bill" : ord ? "occ" : "";
+          const badge = t.status === "bill" ? '<span class="badge b-warn">Hesap</span>' : ord ? '<span class="badge b-pri">Dolu</span>' : '<span class="badge b-ok">Boş</span>';
+          return `<div class="t-card ${cls}" role="button" tabindex="0" data-table-open="${t.id}">
+            <div class="t-card-top"><span class="t-name">${esc(t.name)}</span>${badge}</div>
+            <div class="t-meta">${esc(area ? area.name : "")} · ${t.seats} kişilik${ord ? " · " + minsAgo(ord.createdAt) + " dk" : ""}</div>
+            ${ord ? `<div class="t-tot">${fmtTL(rem)}</div>
+              <div class="t-acts">
+                <button type="button" class="btn btn-sm" style="flex:1" data-go="pos/${ord.id}">Sipariş</button>
+                <button type="button" class="btn btn-sm btn-p" style="flex:1" data-go="odeme/${ord.id}">Öde</button>
+              </div>` : `<div class="t-meta" style="margin-top:auto">Yeni adisyon açmak için tıkla</div>`}
+          </div>`;
+        }).join("")}
+      </div>`;
+  }
+
+  function viewPos() {
+    const o = state.orders.find((x) => x.id === routeParam);
+    if (!o) return `<div class="card empty"><h3>Adisyon bulunamadı</h3><p>Salon haritasından bir masa seçin.</p><button type="button" class="btn btn-p" data-go="salon">Salona Dön</button></div>`;
+    const tb = state.tables.find((t) => t.id === o.tableId);
+    const cats = ["Tümü", ...new Set(state.products.filter((p) => p.active).map((p) => p.category))];
+    const list = state.products.filter((p) => p.active && (ui.posCat === "Tümü" || p.category === ui.posCat));
+    const draftCount = o.items.filter((i) => !i.fired && i.status !== "cancelled").length;
+    const paid = orderPaid(o.id);
+    const tot = orderTotal(o);
+
+    return `
+      <div class="page-hd">
+        <div>
+          <div class="row-flex"><button type="button" class="btn btn-sm" data-go="salon">${ICONS.left} Salon</button><h1>Masa ${esc(tb ? tb.name : "—")} · Adisyon</h1><span class="badge ${tb && tb.status === "bill" ? "b-warn" : "b-pri"}">${o.guests} kişi</span></div>
+          <p>Ürün ekleyip mutfağa/bara gönderin. Reçetesi olan ürünlerde kalan porsiyon canlı hesaplanır.</p>
+        </div>
+        <div class="page-hd-acts">
+          <button type="button" class="btn" data-act="open-transfer" data-oid="${o.id}">${ICONS.swap} Taşı / Birleştir</button>
+          <button type="button" class="btn" data-act="print-kitchen" data-oid="${o.id}">${ICONS.printer} Mutfak Fişi</button>
+        </div>
+      </div>
+
+      <div class="pos-wrap">
+        <section>
+          <div class="row-flex" style="margin-bottom:10px">
+            <span class="muted" style="font-size:12px;font-weight:600">Sıra (Kurs):</span>
+            ${[1, 2, 3].map((c) => `<button type="button" class="chip ${ui.posCourse === c ? "on" : ""}" style="min-height:30px;padding:0 11px;font-size:12px" data-course="${c}">${c === 3 ? "Tatlı" : c + ". Sıra"}</button>`).join("")}
+          </div>
+          <div class="chips" role="group" aria-label="Menü kategorileri">
+            ${cats.map((c) => `<button type="button" class="chip ${ui.posCat === c ? "on" : ""}" data-poscat="${esc(c)}">${esc(c)}</button>`).join("")}
+          </div>
+          <div class="dish-grid">
+            ${list.map((p) => {
+              const port = getPortions(p.id);
+              const portBadge = port === null ? "" : port <= 5 ? `<span class="badge b-warn">${port} prs</span>` : `<span class="badge b-mut">${port} prs</span>`;
+              return `<button type="button" class="dish-card" data-add-item="${p.id}" data-oid="${o.id}">
+                <img class="dish-img" src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy" onerror="this.style.visibility='hidden'" />
+                <div class="dish-body">
+                  <b>${esc(p.name)}</b>
+                  <span class="t-meta">${p.station === "bar" ? "Bar" : "Mutfak"} · ${p.prep} dk</span>
+                  <div class="dish-foot"><span class="dish-price">${fmtTL(p.price)}</span>${portBadge}</div>
+                </div>
+              </button>`;
+            }).join("")}
+          </div>
+        </section>
+
+        <aside class="card ticket-panel">
+          <div class="row-flex"><h3>Adisyon Özeti</h3><div class="spacer"></div><span class="badge b-mut">${o.items.filter((i) => i.status !== "cancelled").length} kalem</span></div>
+          <div class="ticket-list">
+            ${o.items.length ? o.items.map((it) => `
+              <div class="t-line ${it.status === "cancelled" ? "cancelled" : ""}">
+                <div class="t-line-top">
+                  <div><b>${it.qty}× ${esc(it.name)}</b> ${it.isComp ? '<span class="badge b-info">İkram</span>' : ""} ${!it.fired && it.status !== "cancelled" ? '<span class="badge b-warn">Taslak</span>' : it.status === "ready" ? '<span class="badge b-ok">Hazır</span>' : it.status === "preparing" ? '<span class="badge b-info">Pişiyor</span>' : ""}</div>
+                  <b class="num">${it.isComp ? "0 ₺" : fmtTL(it.price * it.qty)}</b>
+                </div>
+                <div class="t-meta">${it.course === 3 ? "Tatlı" : it.course + ". Sıra"} · ${it.station === "bar" ? "Bar" : "Mutfak"}${it.note ? " · Not: " + esc(it.note) : ""}</div>
+                ${it.status !== "cancelled" ? `<div class="t-line-ctrls">
+                  <button type="button" class="btn btn-sm" data-qty-delta="-1" data-oid="${o.id}" data-iid="${it.id}" aria-label="Azalt">−</button>
+                  <button type="button" class="btn btn-sm" data-qty-delta="1" data-oid="${o.id}" data-iid="${it.id}" aria-label="Artır">+</button>
+                  <button type="button" class="btn btn-sm" data-act="edit-note" data-oid="${o.id}" data-iid="${it.id}">Not</button>
+                  <button type="button" class="btn btn-sm" data-act="toggle-comp" data-oid="${o.id}" data-iid="${it.id}">${it.isComp ? "İkram İptal" : "İkram"}</button>
+                  <button type="button" class="btn btn-sm btn-d" data-act="cancel-item" data-oid="${o.id}" data-iid="${it.id}">İptal</button>
+                </div>` : ""}
+              </div>`).join("") : `<div class="empty">Henüz ürün eklenmedi. Soldan bir yemek seçin.</div>`}
+          </div>
+          <div style="border-top:1px solid var(--border);padding-top:10px;display:grid;gap:5px">
+            <div class="r-row"><span class="muted">Ara Toplam</span><span class="num">${fmtTL(orderGross(o))}</span></div>
+            ${orderComp(o) > 0 ? `<div class="r-row"><span class="muted">İkramlar</span><span class="num">−${fmtTL(orderComp(o))}</span></div>` : ""}
+            ${o.discount > 0 ? `<div class="r-row"><span class="muted">İndirim</span><span class="num">−${fmtTL(o.discount)}</span></div>` : ""}
+            ${paid > 0 ? `<div class="r-row"><span class="muted">Ödenen</span><span class="num">−${fmtTL(paid)}</span></div>` : ""}
+            <div class="r-row" style="font-size:17px;font-weight:800"><span>Kalan</span><span class="num">${fmtTL(Math.max(0, tot - paid))}</span></div>
+          </div>
+          <div style="display:grid;gap:8px">
+            <button type="button" class="btn btn-p" data-act="fire-order" data-oid="${o.id}" ${draftCount ? "" : "disabled"}>Mutfağa / Bara Gönder ${draftCount ? `(${draftCount})` : ""}</button>
+            <div class="row-flex">
+              <button type="button" class="btn btn-w" style="flex:1" data-act="request-bill" data-oid="${o.id}">Hesap İste</button>
+              <button type="button" class="btn btn-s" style="flex:1" data-go="odeme/${o.id}">Ödeme Al</button>
+            </div>
+          </div>
+        </aside>
+      </div>`;
+  }
+
+  function viewOdeme() {
+    const o = state.orders.find((x) => x.id === routeParam);
+    if (!o) return `<div class="card empty"><h3>Adisyon bulunamadı</h3><button type="button" class="btn btn-p" data-go="salon">Salona Dön</button></div>`;
+    const tb = state.tables.find((t) => t.id === o.tableId);
+    const liveItems = o.items.filter((i) => i.status !== "cancelled" && !i.isComp);
+    const gross = orderGross(o);
+    const comp = orderComp(o);
+    const tot = orderTotal(o);
+    const pays = state.payments.filter((p) => p.orderId === o.id);
+    const paid = pays.reduce((s, p) => s + Number(p.amount), 0);
+    const rem = Math.max(0, Math.round((tot - paid) * 100) / 100);
+    const pickedSum = liveItems.filter((i) => ui.payPicked.includes(i.id)).reduce((s, i) => s + i.price * i.qty, 0);
+    const suggested = ui.payPicked.length ? Math.min(pickedSum, rem) : ui.paySplit > 1 ? Math.ceil(rem / ui.paySplit) : rem;
+    const payVal = ui.payAmount !== "" ? Number(ui.payAmount) || 0 : suggested;
+    const ses = openSession();
+
+    return `
+      <div class="page-hd">
+        <div>
+          <div class="row-flex"><button type="button" class="btn btn-sm" data-go="pos/${o.id}">${ICONS.left} Adisyon</button><h1>Ödeme · Masa ${esc(tb ? tb.name : "—")}</h1></div>
+          <p>Nakit, kart, yemek kartı, kişi/ürün bazlı bölünmüş hesap ve termal fiş yazdırma.</p>
+        </div>
+        <div class="page-hd-acts">
+          <button type="button" class="btn" data-act="print-customer" data-oid="${o.id}">${ICONS.printer} Bilgi Fişi Yazdır</button>
+        </div>
+      </div>
+
+      ${!ses ? `<div class="card" style="margin-bottom:12px;border-color:var(--warning);background:var(--warning-soft)"><b>Kasa vardiyası kapalı!</b> Nakit ödeme almadan önce Kasa ekranından açılış yapmanız önerilir. <button type="button" class="btn btn-sm" style="margin-left:8px" data-go="kasa">Kasayı Aç</button></div>` : ""}
+
+      <div class="grid-2">
+        <section class="card" style="display:grid;gap:12px">
+          <h3>Ürün Seçerek veya Eşit Böl</h3>
+          <div class="row-flex">
+            <span class="muted" style="font-size:12px">Kişi sayısı:</span>
+            ${[1, 2, 3, 4, 5, 6].map((n) => `<button type="button" class="chip ${ui.paySplit === n && !ui.payPicked.length ? "on" : ""}" style="min-height:30px;padding:0 11px" data-split="${n}">${n === 1 ? "Tam" : n + " kişi"}</button>`).join("")}
+          </div>
+          <div style="display:grid;gap:6px">
+            ${liveItems.map((it) => {
+              const sel = ui.payPicked.includes(it.id);
+              return `<label class="t-line" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;${sel ? "border:1px solid var(--primary);background:var(--primary-soft)" : "border:1px solid transparent"}">
+                <span class="row-flex"><input type="checkbox" data-pick-item="${it.id}" aria-label="${esc(it.name)} seç" ${sel ? "checked" : ""} /> <b>${it.qty}× ${esc(it.name)}</b></span>
+                <b class="num">${fmtTL(it.price * it.qty)}</b>
+              </label>`;
+            }).join("")}
+          </div>
+
+          <div style="border-top:1px solid var(--border);padding-top:12px;display:grid;gap:8px">
+            <h4>İndirim Uygula</h4>
+            <div class="row-flex">
+              <button type="button" class="chip ${ui.payDiscMode === "pct" ? "on" : ""}" style="min-height:30px" data-discmode="pct">%</button>
+              <button type="button" class="chip ${ui.payDiscMode === "tl" ? "on" : ""}" style="min-height:30px" data-discmode="tl">₺</button>
+              <input class="in" style="max-width:110px" type="number" min="0" placeholder="${ui.payDiscMode === "pct" ? "Örn. 10" : "Örn. 100"}" value="${esc(ui.payDiscVal)}" id="disc-val" aria-label="İndirim değeri" />
+              <input class="in" style="flex:1" placeholder="İndirim nedeni" value="${esc(ui.payDiscReason)}" id="disc-reason" aria-label="İndirim nedeni" />
+              <button type="button" class="btn btn-sm" data-act="apply-discount" data-oid="${o.id}">Uygula</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" style="display:grid;gap:12px;align-content:start">
+          <div class="r-row"><span class="muted">Brüt Tutar</span><span class="num">${fmtTL(gross)}</span></div>
+          ${comp > 0 ? `<div class="r-row"><span class="muted">İkram</span><span class="num">−${fmtTL(comp)}</span></div>` : ""}
+          ${o.discount > 0 ? `<div class="r-row"><span class="muted">İndirim (${esc(o.discountReason || "Özel")})</span><span class="num">−${fmtTL(o.discount)}</span></div>` : ""}
+          <div class="r-row"><span class="muted">Tahsil Edilen</span><span class="num">−${fmtTL(paid)}</span></div>
+          <div class="r-row" style="font-size:22px;font-weight:800;padding-top:6px;border-top:1px solid var(--border)"><span>Kalan Borç</span><span class="num" style="color:var(--primary)">${fmtTL(rem)}</span></div>
+
+          ${rem > 0 ? `
+          <div class="chips" role="group" aria-label="Ödeme yöntemi" style="margin:4px 0">
+            ${[["card", "Kredi Kartı"], ["cash", "Nakit"], ["mealcard", "Yemek Kartı"]].map(([k, l]) => `<button type="button" class="chip ${ui.payMethod === k ? "on" : ""}" data-paymethod="${k}">${l}</button>`).join("")}
+          </div>
+          <div class="form-grid">
+            <div class="field"><label for="pay-amt">Alınacak Tutar (₺)</label><input id="pay-amt" class="in num" type="number" min="1" value="${Math.round(payVal)}" /></div>
+            <div class="field"><label for="pay-note">Açıklama</label><input id="pay-note" class="in" placeholder="${ui.payPicked.length ? "Ürün bazlı tahsilat" : ui.paySplit > 1 ? "Bölünmüş hesap" : "Adisyon tahsilatı"}" value="${esc(ui.payReason)}" /></div>
+          </div>
+          <button type="button" class="btn btn-s" style="min-height:44px;font-size:14.5px" data-act="take-payment" data-oid="${o.id}">
+            ${fmtTL(payVal)} Tahsil Et (${ui.payMethod === "cash" ? "Nakit" : ui.payMethod === "card" ? "Kart" : "Yemek Kartı"})
+          </button>` : `<div class="card" style="background:var(--success-soft);border-color:var(--success);text-align:center"><b>Hesap tamamen ödendi!</b><div style="margin-top:8px"><button type="button" class="btn btn-p" data-go="salon">Salona Dön</button></div></div>`}
+
+          ${pays.length ? `<div style="border-top:1px solid var(--border);padding-top:10px;display:grid;gap:6px"><h4>Ödeme Geçmişi</h4>${pays.map((p) => `<div class="r-row" style="font-size:12.5px"><span>${p.method === "cash" ? "Nakit" : p.method === "card" ? "Kart" : "Yemek Kartı"} · ${esc(p.reason)}</span><b class="num">${fmtTL(p.amount)}</b></div>`).join("")}</div>` : ""}
+        </section>
+      </div>`;
+  }
+
+  function viewMutfak() {
+    const groups = [];
+    state.orders.filter((o) => o.status === "open").forEach((o) => {
+      const tb = state.tables.find((t) => t.id === o.tableId);
+      const its = o.items.filter((i) => i.fired && i.station === ui.kdsStation && ["new", "preparing", "ready"].includes(i.status));
+      if (!its.length) return;
+      const first = its.map((i) => i.createdAt).sort()[0] || o.createdAt;
+      groups.push({ orderId: o.id, table: tb ? tb.name : "—", first, items: its });
+    });
+    groups.sort((a, b) => new Date(a.first) - new Date(b.first));
+
+    return `
+      <div class="page-hd">
+        <div>
+          <h1>Canlı Mutfak &amp; Bar (KDS)</h1>
+          <p>Geciken siparişler sarı (≥15 dk) ve kırmızı (≥20 dk) olarak vurgulanır. "Hazır" dediğinizde garsona zil bildirimi gider.</p>
+        </div>
+        <div class="page-hd-acts">
+          <button type="button" class="chip ${ui.kdsStation === "kitchen" ? "on" : ""}" data-station="kitchen">Mutfak</button>
+          <button type="button" class="chip ${ui.kdsStation === "bar" ? "on" : ""}" data-station="bar">Bar &amp; İçecek</button>
+          <button type="button" class="btn btn-sm" data-act="toggle-sound">${state.settings.sound ? "Ses Açık" : "Ses Kapalı"}</button>
+        </div>
+      </div>
+
+      ${groups.length ? `<div class="kds-grid">
+        ${groups.map((g) => {
+          const mins = minsAgo(g.first);
+          const cls = mins >= 20 ? "late" : mins >= 15 ? "warn" : "";
+          return `<article class="card kds-ticket ${cls}">
+            <div class="row-flex">
+              <h3 style="font-size:20px">Masa ${esc(g.table)}</h3>
+              <div class="spacer"></div>
+              <span class="badge ${mins >= 20 ? "b-bad" : mins >= 15 ? "b-warn" : "b-ok"}">${mins} dk</span>
+            </div>
+            <div style="display:grid;gap:7px">
+              ${g.items.map((it) => `
+                <div class="kds-item">
+                  <div>
+                    <b>${it.qty}× ${esc(it.name)}</b>
+                    <div class="t-meta">${it.course === 3 ? "Tatlı" : it.course + ". Sıra"}${it.note ? " · " + esc(it.note) : ""}</div>
+                  </div>
+                  ${it.status === "new" ? `<button type="button" class="btn btn-sm btn-w" data-kds-status="preparing" data-oid="${g.orderId}" data-iid="${it.id}">Hazırla</button>`
+                  : it.status === "preparing" ? `<button type="button" class="btn btn-sm btn-s" data-kds-status="ready" data-oid="${g.orderId}" data-iid="${it.id}">Hazır</button>`
+                  : `<button type="button" class="btn btn-sm" data-kds-status="served" data-oid="${g.orderId}" data-iid="${it.id}">Teslim</button>`}
+                </div>`).join("")}
+            </div>
+          </article>`;
+        }).join("")}
+      </div>` : `<div class="card empty"><h3>${ui.kdsStation === "kitchen" ? "Mutfak" : "Bar"} ekranı tertemiz</h3><p>Salon POS ekranından sipariş gönderdiğinizde burada anlık görünür.</p></div>`}`;
+  }
+
+  function viewKasa() {
+    const ses = openSession();
+    const exp = ses ? expectedCash(ses) : 0;
+    const moves = ses ? state.cashMoves.filter((m) => m.sessionId === ses.id) : [];
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayPays = state.payments.filter((p) => p.createdAt.slice(0, 10) === todayIso);
+    const sumBy = (m) => todayPays.filter((p) => p.method === m).reduce((s, p) => s + Number(p.amount), 0);
+
+    return `
+      <div class="page-hd">
+        <div><h1>Kasa &amp; Vardiya Yönetimi</h1><p>Nakit giriş/çıkış, beklenen kasa ve kör sayımlı vardiya kapanışı.</p></div>
+      </div>
+
+      <section class="kpi-grid">
+        <div class="card kpi"><div class="kpi-top">Beklenen Nakit</div><div class="kpi-val">${ses ? fmtTL(exp) : "—"}</div><div class="kpi-sub">${ses ? "Açılış: " + fmtTL(ses.openingAmount) : "Vardiya kapalı"}</div></div>
+        <div class="card kpi"><div class="kpi-top">Bugün Kart</div><div class="kpi-val">${fmtTL(sumBy("card"))}</div><div class="kpi-sub">POS tahsilatı</div></div>
+        <div class="card kpi"><div class="kpi-top">Bugün Nakit</div><div class="kpi-val">${fmtTL(sumBy("cash"))}</div><div class="kpi-sub">Kasa tahsilatı</div></div>
+        <div class="card kpi"><div class="kpi-top">Yemek Kartı</div><div class="kpi-val">${fmtTL(sumBy("mealcard"))}</div><div class="kpi-sub">Ticket / Setcard / Multinet</div></div>
+      </section>
+
+      <div class="grid-2">
+        <section class="card" style="display:grid;gap:12px">
+          ${ses ? `
+            <h3>Aktif Vardiya İşlemleri</h3>
+            <form data-form="cash-move" style="display:grid;gap:9px">
+              <div class="form-grid">
+                <div class="field"><label for="cm-type">İşlem Türü</label><select id="cm-type" name="type" class="sel"><option value="in">Nakit Giriş (+)</option><option value="out">Nakit Çıkış (−)</option></select></div>
+                <div class="field"><label for="cm-amt">Tutar (₺)</label><input id="cm-amt" name="amount" class="in num" type="number" min="1" required placeholder="Örn. 500" /></div>
+              </div>
+              <div class="field"><label for="cm-reason">Açıklama</label><input id="cm-reason" name="reason" class="in" required placeholder="Örn. Taze sebze ödemesi" /></div>
+              <button type="submit" class="btn btn-p">Hareketi Kaydet</button>
+            </form>
+            <form data-form="cash-close" style="border-top:1px solid var(--border);padding-top:12px;display:grid;gap:9px">
+              <h4>Vardiya Kapat &amp; Kör Sayım</h4>
+              <div class="field"><label for="cc-cnt">Sayılan Nakit (₺)</label><input id="cc-cnt" name="counted" class="in num" type="number" min="0" required value="${exp}" /></div>
+              <div class="field"><label for="cc-note">Kapanış Notu</label><input id="cc-note" name="note" class="in" placeholder="Örn. Gün sonu sayımı tam" /></div>
+              <button type="submit" class="btn btn-d">Vardiyayı Kapat</button>
+            </form>`
+          : `<h3>Yeni Kasa Vardiyası Aç</h3>
+            <form data-form="cash-open" style="display:grid;gap:9px">
+              <div class="field"><label for="co-amt">Açılış Nakdi (₺)</label><input id="co-amt" name="amount" class="in num" type="number" min="0" value="2500" required /></div>
+              <button type="submit" class="btn btn-s">Vardiya Aç</button>
+            </form>`}
+        </section>
+
+        <section class="card" style="display:grid;gap:12px;align-content:start">
+          <h3>Güncel Nakit Hareketleri</h3>
+          ${moves.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tür</th><th>Açıklama</th><th>Tutar</th></tr></thead><tbody>${moves.map((m) => `<tr><td><span class="badge ${m.type === "in" ? "b-ok" : "b-bad"}">${m.type === "in" ? "Giriş" : "Çıkış"}</span></td><td>${esc(m.reason)}</td><td class="num"><b>${m.type === "in" ? "+" : "−"}${fmtTL(m.amount)}</b></td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">Bu vardiyada nakit hareketi yok.</div>`}
+          <h4 style="margin-top:8px">Geçmiş Vardiyalar</h4>
+          <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tarih</th><th>Beklenen</th><th>Sayılan</th><th>Fark</th></tr></thead><tbody>
+            ${state.cashSessions.filter((s) => s.closedAt).map((s) => {
+              const diff = (Number(s.countedCash) || 0) - (Number(s.expectedCash) || 0);
+              return `<tr><td>${esc(new Date(s.closedAt).toLocaleDateString("tr-TR"))}</td><td class="num">${fmtTL(s.expectedCash)}</td><td class="num">${fmtTL(s.countedCash)}</td><td class="num" style="color:${diff < 0 ? "var(--danger)" : "var(--success)"}">${diff >= 0 ? "+" : ""}${fmtTL(diff)}</td></tr>`;
+            }).join("")}
+          </tbody></table></div>
+        </section>
+      </div>`;
+  }
+
+  function viewMenu() {
+    return `
+      <div class="page-hd">
+        <div><h1>Menü Yönetimi</h1><p>Koçari'nin gerçek lezzet kataloğu. Fiyat, istasyon ve aktiflik durumunu anlık düzenleyin.</p></div>
+        <button type="button" class="btn btn-p" data-act="open-new-product">${ICONS.plus} Yeni Ürün Ekle</button>
+      </div>
+      <div class="card tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Ürün</th><th>Kategori</th><th>İstasyon</th><th>Fiyat</th><th>Maliyet</th><th>Durum</th><th></th></tr></thead>
+          <tbody>
+            ${state.products.map((p) => {
+              const rc = recipeCost(p.id);
+              const cost = rc !== null ? rc : p.cost;
+              return `<tr>
+                <td><div class="row-flex"><img src="${esc(p.img)}" alt="" style="width:36px;height:36px;border-radius:8px;object-fit:cover" onerror="this.style.visibility='hidden'" /><b>${esc(p.name)}</b></div></td>
+                <td>${esc(p.category)}</td>
+                <td><span class="badge b-mut">${p.station === "bar" ? "Bar" : "Mutfak"}</span></td>
+                <td class="num"><b>${fmtTL(p.price)}</b></td>
+                <td class="num">${fmtTL(cost)} ${rc !== null ? '<span class="badge b-info">Reçete</span>' : ""}</td>
+                <td><span class="badge ${p.active ? "b-ok" : "b-bad"}">${p.active ? "Aktif" : "Pasif"}</span></td>
+                <td><button type="button" class="btn btn-sm" data-act="toggle-prod" data-pid="${p.id}">${p.active ? "Pasife Al" : "Aktifleştir"}</button></td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  function viewStok() {
+    return `
+      <div class="page-hd">
+        <div><h1>Stok &amp; Depo Takibi</h1><p>Satışlarda reçete üzerinden otomatik düşüm yapılır. Kritik seviye altındakiler işaretlenir.</p></div>
+      </div>
+      <div class="grid-2">
+        <section class="card tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Hammadde</th><th>Miktar</th><th>Kritik</th><th>Birim Maliyet</th><th>İşlem</th></tr></thead>
+            <tbody>
+              ${state.stock.map((s) => {
+                const low = Number(s.qty) <= Number(s.minQty);
+                return `<tr>
+                  <td><b>${esc(s.name)}</b> ${low ? '<span class="badge b-bad">Kritik</span>' : ""}</td>
+                  <td class="num"><b>${s.qty} ${esc(s.unit)}</b></td>
+                  <td class="num muted">${s.minQty} ${esc(s.unit)}</td>
+                  <td class="num">${fmtTL(s.unitCost)}</td>
+                  <td><div class="row-flex"><button type="button" class="btn btn-sm" data-stock-delta="-1" data-sid="${s.id}" aria-label="Azalt">−</button><button type="button" class="btn btn-sm" data-stock-delta="1" data-sid="${s.id}" aria-label="Artır">+</button></div></td>
+                </tr>`;
+              }).join("")}
+            </tbody>
+          </table>
+        </section>
+        <section class="card">
+          <h3 style="margin-bottom:10px">Son Stok Hareketleri</h3>
+          <div style="display:grid;gap:7px">
+            ${state.stockMoves.slice(0, 12).map((m) => {
+              const st = state.stock.find((x) => x.id === m.stockId);
+              return `<div class="r-row" style="font-size:12.5px;padding:7px 9px;border-radius:9px;background:var(--secondary)">
+                <span><b>${esc(st ? st.name : "—")}</b> · ${esc(m.reason)}</span>
+                <b class="mono" style="color:${m.delta >= 0 ? "var(--success)" : "var(--danger)"}">${m.delta >= 0 ? "+" : ""}${m.delta} ${esc(st ? st.unit : "")}</b>
+              </div>`;
+            }).join("")}
+          </div>
+        </section>
+      </div>`;
+  }
+
+  function viewRecete() {
+    const prodsWithRec = state.products.filter((p) => state.recipes.some((r) => r.productId === p.id));
+    return `
+      <div class="page-hd"><div><h1>Reçete &amp; Maliyet Kartları</h1><p>Porsiyon maliyeti, brüt marj ve stoktan üretilebilir maksimum porsiyon sayısı otomatik hesaplanır.</p></div></div>
+      <div class="grid-2">
+        <section class="card">
+          <h3 style="margin-bottom:10px">Reçeteye Malzeme Ekle</h3>
+          <form data-form="add-recipe" style="display:grid;gap:9px">
+            <div class="field"><label for="rc-prod">Ürün</label><select id="rc-prod" name="productId" class="sel">${state.products.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select></div>
+            <div class="form-grid">
+              <div class="field"><label for="rc-stock">Hammadde</label><select id="rc-stock" name="stockId" class="sel">${state.stock.map((s) => `<option value="${s.id}">${esc(s.name)} (${esc(s.unit)})</option>`).join("")}</select></div>
+              <div class="field"><label for="rc-qty">Porsiyon Başı Miktar</label><input id="rc-qty" name="qty" class="in num" type="number" step="0.01" min="0.01" value="0.1" required /></div>
+            </div>
+            <button type="submit" class="btn btn-p">Reçeteye Ekle</button>
+          </form>
+        </section>
+        <section class="card" style="display:grid;gap:10px;align-content:start">
+          <h3>Maliyet &amp; Marj Özeti</h3>
+          ${prodsWithRec.map((p) => {
+            const c = recipeCost(p.id) || 0;
+            const margin = p.price > 0 ? Math.round(((p.price - c) / p.price) * 100) : 0;
+            const port = getPortions(p.id);
+            const lines = state.recipes.filter((r) => r.productId === p.id);
+            return `<div class="t-line">
+              <div class="row-flex"><b>${esc(p.name)}</b><div class="spacer"></div><span class="badge b-ok">Marj %${margin}</span><span class="badge b-pri">${port !== null ? port + " porsiyon" : "—"}</span></div>
+              <div class="t-meta">Satış: ${fmtTL(p.price)} · Reçete Maliyeti: ${fmtTL(c)}</div>
+              <div class="t-meta">${lines.map((l) => { const s = state.stock.find((x) => x.id === l.stockId); return s ? `${esc(s.name)}: ${l.qty} ${esc(s.unit)}` : ""; }).filter(Boolean).join(" · ")}</div>
+            </div>`;
+          }).join("")}
+        </section>
+      </div>`;
+  }
+
+  function viewSatinalma() {
+    return `
+      <div class="page-hd"><div><h1>Satın Alma &amp; Mal Kabul</h1><p>Tedarikçiden mal kabulü kaydedildiğinde stoklar ve birim maliyetler anında güncellenir.</p></div></div>
+      <div class="grid-2">
+        <section class="card">
+          <h3 style="margin-bottom:10px">Yeni Mal Kabul Kaydı</h3>
+          <form data-form="add-purchase" style="display:grid;gap:9px">
+            <div class="field"><label for="po-sup">Tedarikçi</label><select id="po-sup" name="supplierId" class="sel">${state.suppliers.map((s) => `<option value="${s.id}">${esc(s.name)} (${esc(s.category)})</option>`).join("")}</select></div>
+            <div class="field"><label for="po-stock">Hammadde</label><select id="po-stock" name="stockId" class="sel">${state.stock.map((s) => `<option value="${s.id}">${esc(s.name)} (${esc(s.unit)})</option>`).join("")}</select></div>
+            <div class="form-grid">
+              <div class="field"><label for="po-qty">Miktar</label><input id="po-qty" name="qty" class="in num" type="number" step="0.1" min="0.1" value="10" required /></div>
+              <div class="field"><label for="po-cost">Birim Maliyet (₺)</label><input id="po-cost" name="unitCost" class="in num" type="number" min="1" value="220" required /></div>
+            </div>
+            <div class="field"><label for="po-note">Fatura / Not</label><input id="po-note" name="note" class="in" placeholder="Örn. İrsaliye #2026-44" /></div>
+            <button type="submit" class="btn btn-p">Mal Kabulü Kaydet</button>
+          </form>
+        </section>
+        <section class="card tbl-wrap">
+          <h3 style="margin-bottom:10px">Son Satın Almalar</h3>
+          <table class="tbl"><thead><tr><th>Tedarikçi</th><th>Ürün</th><th>Miktar</th><th>Toplam</th></tr></thead><tbody>
+            ${state.purchases.map((po) => {
+              const sup = state.suppliers.find((x) => x.id === po.supplierId);
+              const st = state.stock.find((x) => x.id === po.stockId);
+              return `<tr><td>${esc(sup ? sup.name : "—")}</td><td>${esc(st ? st.name : "—")}</td><td class="num">${po.qty} ${esc(st ? st.unit : "")}</td><td class="num"><b>${fmtTL(po.qty * po.unitCost)}</b></td></tr>`;
+            }).join("")}
+          </tbody></table>
+        </section>
+      </div>`;
+  }
+
+  function viewFire() {
+    const totalWaste = state.wasteLogs.reduce((s, w) => s + Number(w.cost), 0);
+    return `
+      <div class="page-hd"><div><h1>Fire &amp; Kayıp Takibi</h1><p>Kaydedilen her fire stoktan otomatik düşer ve kâr-zarar raporuna maliyet olarak yansır.</p></div><span class="badge b-bad">Toplam Fire: ${fmtTL(totalWaste)}</span></div>
+      <div class="grid-2">
+        <section class="card">
+          <h3 style="margin-bottom:10px">Fire Kaydı Gir</h3>
+          <form data-form="add-waste" style="display:grid;gap:9px">
+            <div class="field"><label for="wl-stock">Hammadde</label><select id="wl-stock" name="stockId" class="sel">${state.stock.map((s) => `<option value="${s.id}">${esc(s.name)} (Stok: ${s.qty} ${esc(s.unit)})</option>`).join("")}</select></div>
+            <div class="form-grid">
+              <div class="field"><label for="wl-qty">Miktar</label><input id="wl-qty" name="qty" class="in num" type="number" step="0.1" min="0.1" value="1" required /></div>
+              <div class="field"><label for="wl-reason">Sebep</label><select id="wl-reason" name="reason" class="sel"><option>Hazırlık firesi</option><option>Bozulma</option><option>Pişirme hatası</option><option>Müşteri iadesi</option></select></div>
+            </div>
+            <div class="field"><label for="wl-note">Not</label><input id="wl-note" name="note" class="in" placeholder="Açıklama" /></div>
+            <button type="submit" class="btn btn-d">Fireyi Kaydet ve Stoktan Düş</button>
+          </form>
+        </section>
+        <section class="card tbl-wrap">
+          <h3 style="margin-bottom:10px">Fire Geçmişi</h3>
+          <table class="tbl"><thead><tr><th>Ürün</th><th>Sebep</th><th>Miktar</th><th>Maliyet</th></tr></thead><tbody>
+            ${state.wasteLogs.map((w) => {
+              const st = state.stock.find((x) => x.id === w.stockId);
+              return `<tr><td><b>${esc(st ? st.name : "—")}</b></td><td>${esc(w.reason)}</td><td class="num">${w.qty} ${esc(st ? st.unit : "")}</td><td class="num" style="color:var(--danger)"><b>${fmtTL(w.cost)}</b></td></tr>`;
+            }).join("")}
+          </tbody></table>
+        </section>
+      </div>`;
+  }
+
+  function computePnl() {
+    const days = ui.reportRange === "today" ? 1 : ui.reportRange === "week" ? 7 : 30;
+    const cutoff = Date.now() - days * 864e5;
+    const paidOrds = state.orders.filter((o) => o.status === "paid" && (!o.closedAt || new Date(o.closedAt).getTime() >= cutoff));
+    const revenue = paidOrds.reduce((s, o) => s + orderTotal(o), 0);
+    const discount = paidOrds.reduce((s, o) => s + (Number(o.discount) || 0), 0);
+    let cogs = 0;
+    const byProd = {};
+    paidOrds.forEach((o) => {
+      o.items.filter((i) => i.status !== "cancelled").forEach((i) => {
+        const prod = state.products.find((p) => p.id === i.productId);
+        const unitC = prod ? (recipeCost(prod.id) ?? prod.cost) : 0;
+        cogs += unitC * i.qty;
+        byProd[i.productId] = byProd[i.productId] || { name: i.name, qty: 0, rev: 0, cost: 0 };
+        byProd[i.productId].qty += i.qty;
+        byProd[i.productId].rev += i.isComp ? 0 : i.price * i.qty;
+        byProd[i.productId].cost += unitC * i.qty;
+      });
+    });
+    const waste = state.wasteLogs.filter((w) => new Date(w.createdAt).getTime() >= cutoff).reduce((s, w) => s + Number(w.cost), 0);
+    const expenses = state.expenses.reduce((s, e) => s + Number(e.amount), 0);
+    const gross = revenue - cogs - waste;
+    const net = gross - expenses;
+    const top = Object.values(byProd).sort((a, b) => b.rev - a.rev);
+    return { revenue, discount, cogs: Math.round(cogs), waste: Math.round(waste), expenses, gross: Math.round(gross), net: Math.round(net), top, orderCount: paidOrds.length };
+  }
+
+  function viewRaporlar() {
+    const r = computePnl();
+    const maxRev = Math.max(1, ...r.top.map((x) => x.rev));
+    return `
+      <div class="page-hd">
+        <div><h1>Raporlar &amp; Kâr-Zarar</h1><p>Ciro, reçete maliyeti, fire, işletme giderleri ve ürün kârlılık analizi.</p></div>
+        <div class="page-hd-acts">
+          ${[["today", "Bugün"], ["week", "7 Gün"], ["month", "30 Gün"]].map(([k, l]) => `<button type="button" class="chip ${ui.reportRange === k ? "on" : ""}" data-range="${k}">${l}</button>`).join("")}
+          <button type="button" class="btn btn-p" data-act="export-csv">CSV İndir</button>
+        </div>
+      </div>
+
+      <section class="kpi-grid">
+        <div class="card kpi"><div class="kpi-top">Net Ciro</div><div class="kpi-val">${fmtTL(r.revenue)}</div><div class="kpi-sub">${r.orderCount} kapalı adisyon</div></div>
+        <div class="card kpi"><div class="kpi-top">Reçete Maliyeti</div><div class="kpi-val">${fmtTL(r.cogs)}</div><div class="kpi-sub">İndirim: ${fmtTL(r.discount)}</div></div>
+        <div class="card kpi"><div class="kpi-top">Fire + Giderler</div><div class="kpi-val">${fmtTL(r.waste + r.expenses)}</div><div class="kpi-sub">Fire: ${fmtTL(r.waste)} · Gider: ${fmtTL(r.expenses)}</div></div>
+        <div class="card kpi"><div class="kpi-top">Net Kâr</div><div class="kpi-val" style="color:${r.net >= 0 ? "var(--success)" : "var(--danger)"}">${fmtTL(r.net)}</div><div class="kpi-sub">Brüt Kâr: ${fmtTL(r.gross)}</div></div>
+      </section>
+
+      <div class="grid-2">
+        <section class="card">
+          <h3 style="margin-bottom:10px">En Çok Satan Ürünler</h3>
+          <div style="display:grid;gap:10px">
+            ${r.top.length ? r.top.map((x) => `
+              <div>
+                <div class="r-row" style="font-size:13px"><b>${esc(x.name)}</b><span class="num">${x.qty} adet · <b>${fmtTL(x.rev)}</b></span></div>
+                <div class="bar-track" style="margin-top:4px"><div class="bar-fill" style="width:${Math.round((x.rev / maxRev) * 100)}%"></div></div>
+              </div>`).join("") : `<div class="empty">Bu aralıkta satış yok.</div>`}
+          </div>
+        </section>
+        <section class="card" style="display:grid;gap:10px;align-content:start">
+          <h3>İşletme Gideri Ekle</h3>
+          <form data-form="add-expense" style="display:grid;gap:8px">
+            <div class="field"><label for="ex-title">Gider Adı</label><input id="ex-title" name="title" class="in" required placeholder="Örn. Elektrik faturası" /></div>
+            <div class="form-grid">
+              <div class="field"><label for="ex-cat">Kategori</label><select id="ex-cat" name="category" class="sel"><option>Enerji</option><option>Kira</option><option>Personel</option><option>Sarf</option><option>Diğer</option></select></div>
+              <div class="field"><label for="ex-amt">Tutar (₺)</label><input id="ex-amt" name="amount" class="in num" type="number" min="1" required /></div>
+            </div>
+            <button type="submit" class="btn btn-p">Gideri Kaydet</button>
+          </form>
+          <div style="border-top:1px solid var(--border);padding-top:10px;display:grid;gap:6px">
+            ${state.expenses.map((e) => `<div class="r-row" style="font-size:12.5px"><span>${esc(e.title)} <span class="badge b-mut">${esc(e.category)}</span></span><b class="num">${fmtTL(e.amount)}</b></div>`).join("")}
+          </div>
+        </section>
+      </div>`;
+  }
+
+  function viewPersonel() {
+    return `
+      <div class="page-hd"><div><h1>Personel &amp; Roller</h1><p>Rol bazlı erişim: her personel yalnızca kendi yetkisindeki ekranları görür.</p></div></div>
+      <div class="grid-2">
+        <section class="card tbl-wrap">
+          <table class="tbl"><thead><tr><th>Personel</th><th>Rol</th><th>Vardiya</th><th></th></tr></thead><tbody>
+            ${state.staff.map((u) => `<tr><td><b>${esc(u.name)}</b><div class="t-meta">${esc(u.email)}</div></td><td><span class="badge b-pri">${esc(ROLE_LABELS[u.role] || u.role)}</span></td><td>${esc(u.shift)}</td><td><button type="button" class="btn btn-sm" data-set-role="${u.role}">Bu Rolle Dene</button></td></tr>`).join("")}
+          </tbody></table>
+        </section>
+        <section class="card">
+          <h3 style="margin-bottom:10px">Yeni Personel Ekle</h3>
+          <form data-form="add-staff" style="display:grid;gap:9px">
+            <div class="field"><label for="st-name">Ad Soyad</label><input id="st-name" name="name" class="in" required placeholder="Örn. Fatma Yılmaz" /></div>
+            <div class="field"><label for="st-email">E-posta</label><input id="st-email" name="email" class="in" type="email" required placeholder="fatma@kocaridemo.local" /></div>
+            <div class="form-grid">
+              <div class="field"><label for="st-role">Rol</label><select id="st-role" name="role" class="sel">${ROLES.map((r) => `<option value="${r.id}">${esc(r.label)}</option>`).join("")}</select></div>
+              <div class="field"><label for="st-shift">Vardiya</label><input id="st-shift" name="shift" class="in" value="Tam gün" /></div>
+            </div>
+            <button type="submit" class="btn btn-p">Personeli Ekle</button>
+          </form>
+        </section>
+      </div>`;
+  }
+
+  function viewQr() {
+    return `
+      <div class="page-hd">
+        <div><h1>QR Masa Kartları</h1><p>Misafirlerin telefonla okutup menüyü incelediği ve doğrudan mutfağa sipariş gönderdiği ekran.</p></div>
+        <button type="button" class="btn" data-act="print-page">${ICONS.printer} Kartları Yazdır</button>
+      </div>
+      <div class="qr-cards-grid">
+        ${state.tables.slice(0, 12).map((t) => {
+          const area = state.areas.find((a) => a.id === t.areaId);
+          return `<article class="card qr-card">
+            <img src="art/kocari/kocari-logo.webp" alt="Koçari" style="width:42px;height:42px;border-radius:50%;object-fit:contain" />
+            <div style="font-size:10px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:var(--primary)">Koçari Kuru Fasulye</div>
+            <h3>Masa ${esc(t.name)}</h3>
+            <div class="t-meta">${esc(area ? area.name : "")} · ${t.seats} kişilik</div>
+            <div class="qr-box">${buildQrSvg("kocari-qr-" + t.id)}</div>
+            <button type="button" class="btn btn-sm btn-p" style="width:100%" data-go="qr-masa/${t.id}">Misafir Ekranını Aç</button>
+          </article>`;
+        }).join("")}
+      </div>`;
+  }
+
+  function viewQrGuest() {
+    const tb = state.tables.find((t) => t.id === routeParam) || state.tables[0];
+    const cats = ["Tümü", ...new Set(state.products.filter((p) => p.active).map((p) => p.category))];
+    const list = state.products.filter((p) => p.active && (ui.guestCat === "Tümü" || p.category === ui.guestCat));
+    const cartEntries = Object.entries(ui.guestCart).filter(([, q]) => q > 0).map(([pid, q]) => ({ p: state.products.find((x) => x.id === pid), q })).filter((x) => x.p);
+    const cartCount = cartEntries.reduce((s, x) => s + x.q, 0);
+    const cartTotal = cartEntries.reduce((s, x) => s + x.p.price * x.q, 0);
+
+    return `<div class="guest-shell">
+      <div class="guest-hero">
+        <img src="art/kocari/kocari-hero.webp" alt="Koçari Kuru Fasulye" />
+        <div class="guest-hero-cap">
+          <span class="badge b-ok" style="width:fit-content;margin-bottom:6px">Masa ${esc(tb.name)} · Dijital QR Menü</span>
+          <h1 style="font-size:24px">${esc(state.settings.brand)}</h1>
+          <p style="margin:3px 0 0;opacity:0.9;font-size:13px">İspir şeker fasulyesi &amp; geleneksel Karadeniz lezzetleri. Siparişiniz doğrudan mutfağa iletilir.</p>
+        </div>
+      </div>
+      <div class="chips">${cats.map((c) => `<button type="button" class="chip ${ui.guestCat === c ? "on" : ""}" data-gcat="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+      <div style="display:grid;gap:10px">
+        ${list.map((p) => {
+          const q = ui.guestCart[p.id] || 0;
+          return `<article class="card" style="display:flex;gap:12px;align-items:center;padding:11px">
+            <img src="${esc(p.img)}" alt="${esc(p.name)}" style="width:80px;height:80px;border-radius:12px;object-fit:cover;flex-shrink:0" onerror="this.style.visibility='hidden'" />
+            <div style="flex:1;min-width:0">
+              <b>${esc(p.name)}</b>
+              <p style="margin:3px 0;font-size:12px;color:var(--muted)">${esc(p.desc)}</p>
+              <div class="row-flex">
+                <b class="dish-price">${fmtTL(p.price)}</b>
+                <span class="badge b-mut">${p.cal} kcal</span>
+                ${(p.allergens || []).length ? `<span class="t-meta">${esc(p.allergens.join(", "))}</span>` : ""}
+              </div>
+            </div>
+            <div class="row-flex" style="flex-direction:column;gap:5px">
+              ${q ? `<div class="row-flex"><button type="button" class="btn btn-sm" data-gcart="-1" data-pid="${p.id}">−</button><b>${q}</b><button type="button" class="btn btn-sm btn-p" data-gcart="1" data-pid="${p.id}">+</button></div>`
+              : `<button type="button" class="btn btn-sm btn-p" data-gcart="1" data-pid="${p.id}">Ekle</button>`}
+            </div>
+          </article>`;
+        }).join("")}
+      </div>
+      ${cartCount > 0 ? `<div class="guest-cart-bar">
+        <div><b>${cartCount} ürün</b><div class="t-meta">Toplam: ${fmtTL(cartTotal)}</div></div>
+        <button type="button" class="btn btn-p" data-act="submit-guest-order" data-tid="${tb.id}">Siparişi Mutfağa Gönder</button>
+      </div>` : ""}
+    </div>`;
+  }
+
+  function answerAiQuestion(q) {
+    const t = q.toLocaleLowerCase("tr");
+    const r = computePnl();
+    const crit = state.stock.filter((s) => s.qty <= s.minQty);
+    const openOrds = state.orders.filter((o) => o.status === "open");
+    if (/ciro|satış|satis|gelir|ne kadar/.test(t)) {
+      return `Bugün/seçili dönemde toplam net ciro ${fmtTL(r.revenue)} (${r.orderCount} kapalı adisyon). Ayrıca şu an ${openOrds.length} açık masada yaklaşık ${fmtTL(openOrds.reduce((s, o) => s + orderTotal(o), 0))} aktif sipariş bulunuyor. Net kâr: ${fmtTL(r.net)}.`;
+    }
+    if (/stok|kritik|azaldı|eksik/.test(t)) {
+      return crit.length ? `Kritik seviye altındaki ${crit.length} hammadde:\n` + crit.map((c) => `• ${c.name}: ${c.qty} ${c.unit} (Minimum: ${c.minQty} ${c.unit})`).join("\n") + "\n\nSatın alma ekranından hemen mal kabul oluşturabilirsin." : "Şu an kritik seviyenin altında hiçbir hammadde bulunmuyor.";
+    }
+    if (/en çok|popüler|ürün|yemek|satan/.test(t)) {
+      return r.top.length ? `En çok ciro getiren ürünler:\n` + r.top.slice(0, 5).map((x, i) => `${i + 1}. ${x.name} — ${x.qty} adet (${fmtTL(x.rev)})`).join("\n") : "Henüz kapalı adisyon verisi yok.";
+    }
+    if (/kâr|kar|maliyet|marj|fire/.test(t)) {
+      const margin = r.revenue ? Math.round((r.gross / r.revenue) * 100) : 0;
+      return `Brüt kâr: ${fmtTL(r.gross)} (Marj %${margin})\nReçete maliyeti: ${fmtTL(r.cogs)}\nFire kaybı: ${fmtTL(r.waste)}\nİşletme giderleri: ${fmtTL(r.expenses)}\nNet kâr: ${fmtTL(r.net)}.`;
+    }
+    return `Canlı özet: ${openOrds.length} açık masa, ${pendingKdsCount()} bekleyen mutfak kalemi, net ciro ${fmtTL(r.revenue)}, net kâr ${fmtTL(r.net)} ve ${crit.length} kritik stok kalemi var. "Ciro", "en çok satanlar", "kritik stok" veya "kârlılık" diye sorabilirsin.`;
+  }
+
+  function viewAi() {
+    return `
+      <div class="page-hd"><div><h1>AI İşletme Danışmanı</h1><p>Canlı restoran verileriniz üzerinden anlık ciro, stok, reçete maliyeti ve kârlılık yanıtları.</p></div></div>
+      <div class="card" style="display:grid;gap:12px">
+        <div class="chips" style="margin:0">
+          ${["Bugün ne kadar ciro yaptık?", "En çok satan ürünler hangileri?", "Kritik stok uyarısı var mı?", "Kâr-zarar ve fire özeti"].map((s) => `<button type="button" class="chip" data-ai-q="${esc(s)}">${esc(s)}</button>`).join("")}
+        </div>
+        <div class="chat-box" id="ai-chat-box">
+          ${state.aiMessages.map((m) => `<div class="msg ${m.role}">${esc(m.text)}</div>`).join("")}
+        </div>
+        <form data-form="ai-ask" class="row-flex">
+          <input class="in" style="flex:1" name="q" placeholder="Örn. Bugünkü net kârımız nedir?" required aria-label="AI Danışmana sor" />
+          <button type="submit" class="btn btn-p">Sor</button>
+        </form>
+      </div>`;
+  }
+
+  function viewAyarlar() {
+    return `
+      <div class="page-hd"><div><h1>Ayarlar &amp; Termal Fiş</h1><p>İşletme bilgileri, yazıcı genişliği (80 mm / 58 mm), 3 özgün tema ve demo sıfırlama.</p></div></div>
+      <div class="grid-2">
+        <section class="card">
+          <h3 style="margin-bottom:10px">Restoran &amp; Fiş Ayarları</h3>
+          <form data-form="save-settings" style="display:grid;gap:10px">
+            <div class="field"><label for="set-brand">Restoran Adı</label><input id="set-brand" name="brand" class="in" value="${esc(state.settings.brand)}" /></div>
+            <div class="field"><label for="set-branch">Şube Adı</label><input id="set-branch" name="branch" class="in" value="${esc(state.settings.branch)}" /></div>
+            <div class="field"><label for="set-addr">Adres</label><input id="set-addr" name="address" class="in" value="${esc(state.settings.address)}" /></div>
+            <div class="form-grid">
+              <div class="field"><label for="set-phone">Telefon</label><input id="set-phone" name="phone" class="in" value="${esc(state.settings.phone)}" /></div>
+              <div class="field"><label for="set-paper">Termal Yazıcı Genişliği</label><select id="set-paper" name="paperWidth" class="sel"><option value="80" ${state.settings.paperWidth == 80 ? "selected" : ""}>80 mm</option><option value="58" ${state.settings.paperWidth == 58 ? "selected" : ""}>58 mm</option></select></div>
+            </div>
+            <div class="field"><label for="set-foot">Fiş Alt Mesajı</label><textarea id="set-foot" name="receiptFooter" class="ta">${esc(state.settings.receiptFooter)}</textarea></div>
+            <button type="submit" class="btn btn-p">Ayarları Kaydet</button>
+          </form>
+        </section>
+        <section class="card" style="display:grid;gap:12px;align-content:start">
+          <h3>Görünüm Temaları</h3>
+          <div style="display:grid;gap:8px">
+            ${THEMES.map((t) => `<button type="button" class="btn" style="justify-content:space-between;min-height:50px;${state.theme === t.id ? "border-color:var(--primary);background:var(--primary-soft)" : ""}" data-set-theme="${t.id}"><span><b>${esc(t.name)}</b><br/><small class="muted" style="font-weight:400">${esc(t.desc)}</small></span>${state.theme === t.id ? '<span class="badge b-pri">Aktif</span>' : ""}</button>`).join("")}
+          </div>
+          <div style="border-top:1px solid var(--border);padding-top:12px">
+            <h4 style="margin-bottom:6px">Demo Verilerini Sıfırla</h4>
+            <p class="muted" style="font-size:12.5px;margin:0 0 10px">Tüm örnek masaları, siparişleri, stokları ve kasa verilerini başlangıç durumuna döndürür.</p>
+            <button type="button" class="btn btn-d" data-act="reset-demo">${ICONS.refresh} Demoyu Başa Sar</button>
+          </div>
+        </section>
+      </div>`;
+  }
+
+  /* ===== Modals ===== */
+  function openModal(title, bodyHtml) {
+    document.getElementById("modal-root").innerHTML = `<div class="modal-bg" data-act="close-modal"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}" onclick="event.stopPropagation()">
+      <div class="modal-hd"><h3>${esc(title)}</h3><button type="button" class="btn btn-sm" data-act="close-modal" aria-label="Kapat">✕</button></div>
+      ${bodyHtml}
+    </div></div>`;
+  }
+  function closeModal() { document.getElementById("modal-root").innerHTML = ""; }
+
+  function openReceiptModal(kind, orderId) {
+    const o = state.orders.find((x) => x.id === orderId);
+    if (!o) return;
+    const tb = state.tables.find((t) => t.id === o.tableId);
+    const wCls = state.settings.paperWidth == 58 ? "w58" : "w80";
+    const items = o.items.filter((i) => i.status !== "cancelled");
+    const html = `
+      <div class="receipt-paper ${wCls}">
+        <div style="text-align:center"><b>${esc(state.settings.brand.toUpperCase())}</b><br/>${esc(state.settings.branch)}<br/>${esc(state.settings.address)}<br/>Tel: ${esc(state.settings.phone)}</div>
+        <div class="r-sep"></div>
+        <div class="r-row"><span>${kind === "kitchen" ? "MUTFAK BİLETİ" : "MÜŞTERİ BİLGİ FİŞİ"}</span><span>Masa ${esc(tb ? tb.name : "—")}</span></div>
+        <div class="r-row"><span>${new Date().toLocaleString("tr-TR")}</span><span>#${esc(o.id.slice(-4))}</span></div>
+        <div class="r-sep"></div>
+        ${items.map((i) => `<div class="r-row"><span>${i.qty}x ${esc(i.name)}${i.isComp ? " (İKRAM)" : ""}</span>${kind === "kitchen" ? `<span>${i.station === "bar" ? "BAR" : "MTF"}</span>` : `<span>${i.isComp ? "0 ₺" : fmtTL(i.price * i.qty)}</span>`}</div>${i.note ? `<div style="font-size:11px;padding-left:12px">Not: ${esc(i.note)}</div>` : ""}`).join("")}
+        ${kind === "kitchen" ? "" : `<div class="r-sep"></div>
+          <div class="r-row"><span>Ara Toplam</span><span>${fmtTL(orderGross(o))}</span></div>
+          ${o.discount > 0 ? `<div class="r-row"><span>İndirim</span><span>-${fmtTL(o.discount)}</span></div>` : ""}
+          <div class="r-row" style="font-weight:800;font-size:14px"><span>GENEL TOPLAM</span><span>${fmtTL(orderTotal(o))}</span></div>
+          <div class="r-sep"></div>
+          <div style="text-align:center;font-size:11px">${esc(state.settings.receiptFooter)}</div>`}
+      </div>
+      <div class="row-flex" style="justify-content:flex-end">
+        <button type="button" class="btn" data-act="close-modal">Kapat</button>
+        <button type="button" class="btn btn-p" onclick="window.print()">${ICONS.printer} Yazdır</button>
+      </div>`;
+    openModal(kind === "kitchen" ? "Mutfak / Bar Bileti Önizleme" : `Termal Bilgi Fişi (${state.settings.paperWidth} mm)`, html);
+  }
+
+  function openTransferModal(presetOrderId) {
+    const openOrds = state.orders.filter((o) => o.status === "open");
+    if (!openOrds.length) { toast("Taşınacak açık adisyon yok."); return; }
+    openModal("Atomik Masa Taşı / Birleştir", `
+      <form data-form="transfer-table" style="display:grid;gap:10px">
+        <div class="field"><label for="tr-src">Kaynak Açık Masa</label><select id="tr-src" name="sourceOrderId" class="sel">${openOrds.map((o) => {
+          const t = state.tables.find((x) => x.id === o.tableId);
+          return `<option value="${o.id}" ${o.id === presetOrderId ? "selected" : ""}>Masa ${esc(t ? t.name : "—")} (${fmtTL(orderTotal(o))})</option>`;
+        }).join("")}</select></div>
+        <div class="field"><label for="tr-mode">İşlem</label><select id="tr-mode" name="mode" class="sel"><option value="move">Boş Masaya Taşı</option><option value="merge">Dolu Masayla Birleştir (kalem, ödeme, indirim ve hesap durumu korunur)</option></select></div>
+        <div class="field"><label for="tr-dst">Hedef Masa</label><select id="tr-dst" name="targetTableId" class="sel">${state.tables.map((t) => `<option value="${t.id}">Masa ${esc(t.name)} (${t.status === "free" ? "Boş" : t.status === "bill" ? "Hesap bekliyor" : "Dolu"})</option>`).join("")}</select></div>
+        <button type="submit" class="btn btn-p">İşlemi Uygula</button>
+      </form>`);
+  }
+
+  function answerGarson(text) {
+    const t = text.toLocaleLowerCase("tr");
+    if (/öner|ne yesem|imza|favori/.test(t)) return "İmza lezzetimiz İspir şeker fasulyesinden bakır tencerede pişen Koçari Kuru Fasulye (340 ₺). Yanına tane tane Pirinç Pilavı (160 ₺) ve köpüklü Açık Ayran (80 ₺) harika gider!";
+    if (/tatlı|tatli|sütlaç|laz/.test(t)) return "Tatlılarımızdan fırında fındıklı Koçari Sütlaç (180 ₺), hakiki Rize Laz Böreği (180 ₺) ve tahin-cevizli Kabak Tatlısı (180 ₺) günlük taze hazırlanıyor.";
+    if (/gluten|alerjen|süt|vegan/.test(t)) return "Glutensiz ana yemek önerimiz Haşlama (650 ₺) ve Çoban Salata (140 ₺). Kuru fasulye ve muhlama köy tereyağı/süt ürünü içerir.";
+    if (/kavurma|et|köfte/.test(t)) return "Rize Kavurma (720 ₺) ve kemikli dana incik Haşlama (650 ₺) en çok tercih edilen et yemeklerimizdir. Hepsini birden tatmak için Koçari Tabağı (650 ₺) harika bir seçim.";
+    return "Koçari menüsünde 27 yöresel lezzet var! İspir Kuru Fasulye, Rize Kavurma, Muhlama, Hamsi Tava, tatlılar veya alerjenler hakkında dilediğinizi sorabilirsiniz.";
+  }
+
+  function openGarsonModal() {
+    openModal("Koçari Dijital Garson Asistan", `
+      <div class="row-flex" style="gap:10px;padding:10px;border-radius:12px;background:var(--secondary)">
+        <img src="art/kocari/garson-rize-3d.webp" alt="Koçari Garson" style="width:48px;height:48px;border-radius:999px;object-fit:cover" onerror="this.style.display='none'" />
+        <div><b>Rizeli Garson Asistan</b><div class="t-meta">Menü, kalori, alerjen ve lezzet eşleştirmeleri</div></div>
+      </div>
+      <div class="chips" style="margin:0">
+        ${["Bugün ne önerirsin?", "Tatlılarınız neler?", "Glutensiz yemek var mı?"].map((q) => `<button type="button" class="chip" data-garson-q="${esc(q)}">${esc(q)}</button>`).join("")}
+      </div>
+      <div class="chat-box" style="min-height:180px;max-height:280px" id="garson-chat-box">
+        ${state.garsonMessages.map((m) => `<div class="msg ${m.role}">${esc(m.text)}</div>`).join("")}
+      </div>
+      <form data-form="garson-ask" class="row-flex">
+        <input class="in" style="flex:1" name="q" placeholder="Örn. Kuru fasulye yanına ne gider?" required aria-label="Garsona sor" />
+        <button type="submit" class="btn btn-p">Sor</button>
+      </form>`);
+  }
+
+  /* ===== Main Render ===== */
+  function render() {
+    document.documentElement.dataset.theme = state.theme;
+    renderChrome();
+    const root = document.getElementById("view-root");
+    const map = {
+      kontrol: viewKontrol, salon: viewSalon, pos: viewPos, odeme: viewOdeme, mutfak: viewMutfak,
+      kasa: viewKasa, menu: viewMenu, stok: viewStok, recete: viewRecete, satinalma: viewSatinalma,
+      fire: viewFire, raporlar: viewRaporlar, personel: viewPersonel, qr: viewQr, "qr-masa": viewQrGuest,
+      ai: viewAi, ayarlar: viewAyarlar,
+    };
+    root.innerHTML = (map[routePath] || viewKontrol)();
+    const aiBox = document.getElementById("ai-chat-box");
+    if (aiBox) aiBox.scrollTop = aiBox.scrollHeight;
+  }
+
+  /* ===== Event Delegation ===== */
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-go],[data-act],[data-area],[data-poscat],[data-course],[data-add-item],[data-qty-delta],[data-station],[data-kds-status],[data-split],[data-discmode],[data-paymethod],[data-stock-delta],[data-range],[data-set-role],[data-set-theme],[data-gcat],[data-gcart],[data-ai-q],[data-garson-q],[data-table-open]");
+    if (!t) return;
+
+    if (t.dataset.go && !t.closest(".t-card[data-table-open]") || (t.dataset.go && t.tagName === "BUTTON")) {
+      const target = t.dataset.go;
+      if (target) { e.stopPropagation(); closeModal(); navTo(target); return; }
+    }
+    if (t.dataset.tableOpen) {
+      const tb = state.tables.find((x) => x.id === t.dataset.tableOpen);
+      if (!tb) return;
+      const existing = state.orders.find((o) => o.tableId === tb.id && o.status === "open");
+      if (existing) { navTo("pos/" + existing.id); return; }
+      const oid = uid("ord");
+      state.orders.unshift({ id: oid, tableId: tb.id, status: "open", guests: Math.min(2, tb.seats), discount: 0, discountReason: "", createdAt: new Date().toISOString(), closedAt: null, items: [] });
+      tb.status = "occupied";
+      save();
+      toast(`Masa ${tb.name} açıldı`);
+      navTo("pos/" + oid);
+      return;
+    }
+    if (t.dataset.area) { ui.areaFilter = t.dataset.area; render(); return; }
+    if (t.dataset.poscat) { ui.posCat = t.dataset.poscat; render(); return; }
+    if (t.dataset.course) { ui.posCourse = Number(t.dataset.course); render(); return; }
+    if (t.dataset.addItem) {
+      const o = state.orders.find((x) => x.id === t.dataset.oid);
+      const p = state.products.find((x) => x.id === t.dataset.addItem);
+      if (!o || !p) return;
+      const draft = o.items.find((i) => i.productId === p.id && !i.fired && !i.note && !i.isComp && i.course === ui.posCourse && i.status !== "cancelled");
+      if (draft) draft.qty += 1;
+      else o.items.push({ id: uid("oi"), productId: p.id, name: p.name, price: p.price, qty: 1, station: p.station, course: ui.posCourse, fired: false, status: "new", note: "", isComp: false, createdAt: new Date().toISOString() });
+      save(); toast(`${p.name} eklendi`); render(); return;
+    }
+    if (t.dataset.qtyDelta) {
+      const o = state.orders.find((x) => x.id === t.dataset.oid);
+      const it = o && o.items.find((i) => i.id === t.dataset.iid);
+      if (!it) return;
+      it.qty = Math.max(0, it.qty + Number(t.dataset.qtyDelta));
+      if (it.qty === 0) o.items = o.items.filter((i) => i.id !== it.id);
+      save(); render(); return;
+    }
+    if (t.dataset.station) { ui.kdsStation = t.dataset.station; render(); return; }
+    if (t.dataset.kdsStatus) {
+      const o = state.orders.find((x) => x.id === t.dataset.oid);
+      const it = o && o.items.find((i) => i.id === t.dataset.iid);
+      if (!it) return;
+      it.status = t.dataset.kdsStatus;
+      if (it.status === "ready") {
+        const tb = state.tables.find((x) => x.id === o.tableId);
+        state.alerts.unshift({ id: uid("al"), text: `Masa ${tb ? tb.name : "—"} · ${it.qty}× ${it.name} hazır!`, read: false, createdAt: new Date().toISOString() });
+        beep(2); toast(`Masa ${tb ? tb.name : "—"} · ${it.name} hazır bildirimi gönderildi`);
+      }
+      save(); render(); return;
+    }
+    if (t.dataset.split) { ui.paySplit = Number(t.dataset.split); ui.payPicked = []; ui.payAmount = ""; render(); return; }
+    if (t.dataset.discmode) { ui.payDiscMode = t.dataset.discmode; render(); return; }
+    if (t.dataset.paymethod) { ui.payMethod = t.dataset.paymethod; render(); return; }
+    if (t.dataset.stockDelta) {
+      const s = state.stock.find((x) => x.id === t.dataset.sid);
+      if (!s) return;
+      const d = Number(t.dataset.stockDelta);
+      s.qty = Math.max(0, Math.round((Number(s.qty) + d) * 100) / 100);
+      state.stockMoves.unshift({ id: uid("sm"), stockId: s.id, delta: d, reason: "Elle stok düzeltme", createdAt: new Date().toISOString() });
+      save(); render(); return;
+    }
+    if (t.dataset.range) { ui.reportRange = t.dataset.range; render(); return; }
+    if (t.dataset.setRole) { state.role = t.dataset.setRole; save(); toast("Rol değişti: " + ROLE_LABELS[state.role]); render(); return; }
+    if (t.dataset.setTheme) { applyTheme(t.dataset.setTheme); toast("Tema: " + THEMES.find((x) => x.id === state.theme).name); render(); return; }
+    if (t.dataset.gcat) { ui.guestCat = t.dataset.gcat; render(); return; }
+    if (t.dataset.gcart) {
+      const pid = t.dataset.pid;
+      ui.guestCart[pid] = Math.max(0, (ui.guestCart[pid] || 0) + Number(t.dataset.gcart));
+      if (!ui.guestCart[pid]) delete ui.guestCart[pid];
+      render(); return;
+    }
+    if (t.dataset.aiQ) {
+      state.aiMessages.push({ role: "user", text: t.dataset.aiQ });
+      state.aiMessages.push({ role: "bot", text: answerAiQuestion(t.dataset.aiQ) });
+      save(); render(); return;
+    }
+    if (t.dataset.garsonQ) {
+      state.garsonMessages.push({ role: "user", text: t.dataset.garsonQ });
+      state.garsonMessages.push({ role: "bot", text: answerGarson(t.dataset.garsonQ) });
+      save(); openGarsonModal(); return;
+    }
+
+    const act = t.dataset.act;
+    if (act === "close-modal") { closeModal(); }
+    else if (act === "cycle-theme") {
+      const idx = THEMES.findIndex((x) => x.id === state.theme);
+      applyTheme(THEMES[(idx + 1) % THEMES.length].id);
+      toast("Tema: " + THEMES.find((x) => x.id === state.theme).name);
+      render();
+    } else if (act === "collapse-side") { state.sidebarCollapsed = !state.sidebarCollapsed; save(); render(); }
+    else if (act === "reset-demo") {
+      if (confirm("Tüm demo değişiklikleri silinip başlangıç verileri yüklensin mi?")) {
+        localStorage.removeItem(STORAGE_KEY);
+        state = createSeedState();
+        ui.guestCart = {};
+        toast("Demo başlangıç durumuna sıfırlandı");
+        navTo("kontrol");
+        render();
+      }
+    } else if (act === "open-more") {
+      const items = visibleNav();
+      openModal("Tüm Modüller", `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">${items.map((n) => `<button type="button" class="btn" style="justify-content:flex-start" data-go="${n.path}">${ICONS[n.icon]} ${esc(n.label)}</button>`).join("")}</div>`);
+    } else if (act === "open-search") {
+      openModal("Hızlı Arama (Ctrl+K)", `<input class="in" placeholder="Sayfa veya yemek ara…" id="cmd-in" aria-label="Hızlı arama" /><div id="cmd-res" style="display:grid;gap:6px">${visibleNav().slice(0, 8).map((n) => `<button type="button" class="btn" style="justify-content:flex-start" data-go="${n.path}">${ICONS[n.icon]} ${esc(n.label)}</button>`).join("")}</div>`);
+      const inp = document.getElementById("cmd-in");
+      if (inp) {
+        inp.focus();
+        inp.addEventListener("input", () => {
+          const q = inp.value.trim().toLocaleLowerCase("tr");
+          const navHits = visibleNav().filter((n) => n.label.toLocaleLowerCase("tr").includes(q)).slice(0, 6).map((n) => `<button type="button" class="btn" style="justify-content:flex-start" data-go="${n.path}">${ICONS[n.icon]} ${esc(n.label)}</button>`);
+          const prodHits = state.products.filter((p) => p.name.toLocaleLowerCase("tr").includes(q)).slice(0, 4).map((p) => `<div class="r-row" style="padding:7px 10px;border-radius:10px;background:var(--secondary)"><b>${esc(p.name)}</b><span class="num">${fmtTL(p.price)}</span></div>`);
+          document.getElementById("cmd-res").innerHTML = [...navHits, ...prodHits].join("") || '<div class="empty">Sonuç bulunamadı.</div>';
+        });
+      }
+    } else if (act === "open-alerts") {
+      state.alerts.forEach((a) => { a.read = true; });
+      save(); renderChrome();
+      openModal("Hazır Sipariş Bildirimleri", state.alerts.length ? `<div style="display:grid;gap:8px">${state.alerts.slice(0, 12).map((a) => `<div class="t-line"><b>${esc(a.text)}</b><div class="t-meta">${minsAgo(a.createdAt)} dk önce</div></div>`).join("")}</div>` : '<div class="empty">Bildirim yok.</div>');
+    } else if (act === "open-transfer") { openTransferModal(t.dataset.oid); }
+    else if (act === "print-kitchen") { openReceiptModal("kitchen", t.dataset.oid); }
+    else if (act === "print-customer") { openReceiptModal("customer", t.dataset.oid); }
+    else if (act === "print-page") { window.print(); }
+    else if (act === "toggle-sound") { state.settings.sound = !state.settings.sound; save(); render(); }
+    else if (act === "fire-order") {
+      const o = state.orders.find((x) => x.id === t.dataset.oid);
+      if (!o) return;
+      const drafts = o.items.filter((i) => !i.fired && i.status !== "cancelled");
+      drafts.forEach((i) => { i.fired = true; i.status = "new"; i.createdAt = new Date().toISOString(); deductStockForItem(i.productId, i.qty, o.id); });
+      save(); beep(1); toast(`${drafts.length} kalem mutfağa/bara gönderildi & stoktan düşüldü`);
+      render();
+    } else if (act === "request-bill") {
+      const o = state.orders.find((x) => x.id === t.dataset.oid);
+      const tb = o && state.tables.find((x) => x.id === o.tableId);
+      if (tb) { tb.status = "bill"; save(); toast(`Masa ${tb.name} hesap bekliyor olarak işaretlendi`); render(); }
+    } else if (act === "serve-item") {
+      const o = state.orders.find((x) => x.id === t.dataset.oid);
+      const it = o && o.items.find((i) => i.id === t.dataset.iid);
+      if (it) { it.status = "served"; save(); toast(`${it.name} servis edildi`); render(); }
+    } else if (act === "edit-note") {
+      const o = state.orders.find((x) => x.id === t.dataset.oid);
+      const it = o && o.items.find((i) => i.id === t.dataset.iid);
+      if (!it) return;
+      const val = prompt("Ürün notu:", it.note || "");
+      if (val !== null) { it.note = val.trim(); save(); render(); }
+    } else if (act === "toggle-comp") {
+      const o = state.orders.find((x) => x.id === t.dataset.oid);
+      const it = o && o.items.find((i) => i.id === t.dataset.iid);
+      if (!it) return;
+      it.isComp = !it.isComp; save(); toast(it.isComp ? "İkram olarak işaretlendi" : "İkram kaldırıldı"); render();
+    } else if (act === "cancel-item") {
+      const o = state.orders.find((x) => x.id === t.dataset.oid);
+      const it = o && o.items.find((i) => i.id === t.dataset.iid);
+      if (!it) return;
+      it.status = "cancelled"; save(); toast(`${it.name} iptal edildi`); render();
+    } else if (act === "apply-discount") {
+      const o = state.orders.find((x) => x.id === t.dataset.oid);
+      if (!o) return;
+      const v = Number(document.getElementById("disc-val")?.value) || 0;
+      const reason = (document.getElementById("disc-reason")?.value || "").trim();
+      const base = Math.max(0, orderGross(o) - orderComp(o));
+      o.discount = ui.payDiscMode === "pct" ? Math.round(base * Math.min(100, Math.max(0, v)) / 100) : Math.min(base, Math.max(0, v));
+      o.discountReason = reason || "Özel indirim";
+      ui.payDiscVal = ""; ui.payDiscReason = "";
+      save(); toast(`İndirim uygulandı: ${fmtTL(o.discount)}`); render();
+    } else if (act === "take-payment") {
+      const o = state.orders.find((x) => x.id === t.dataset.oid);
+      if (!o) return;
+      const rem = Math.max(0, orderTotal(o) - orderPaid(o.id));
+      const amt = Math.min(rem, Math.max(0, Number(document.getElementById("pay-amt")?.value) || 0));
+      if (!amt) { toast("Geçerli tutar girin"); return; }
+      const note = (document.getElementById("pay-note")?.value || "").trim() || (ui.payPicked.length ? "Ürün bazlı tahsilat" : ui.paySplit > 1 ? `Bölünmüş hesap · ${ui.paySplit} kişi` : "Adisyon tahsilatı");
+      state.payments.unshift({ id: uid("pay"), orderId: o.id, method: ui.payMethod, amount: amt, reason: note, createdAt: new Date().toISOString() });
+      ui.payPicked = []; ui.payAmount = ""; ui.payReason = "";
+      if (orderPaid(o.id) >= orderTotal(o) - 0.5) {
+        o.status = "paid"; o.closedAt = new Date().toISOString();
+        const tb = state.tables.find((x) => x.id === o.tableId);
+        if (tb) tb.status = "free";
+        toast(`Ödeme tamamlandı! Masa ${tb ? tb.name : ""} kapatıldı.`);
+      } else {
+        toast(`${fmtTL(amt)} tahsil edildi.`);
+      }
+      save(); render();
+    } else if (act === "toggle-prod") {
+      const p = state.products.find((x) => x.id === t.dataset.pid);
+      if (p) { p.active = !p.active; save(); render(); }
+    } else if (act === "open-new-product") {
+      openModal("Yeni Menü Ürünü", `<form data-form="add-product" style="display:grid;gap:9px">
+        <div class="field"><label for="np-name">Ürün Adı</label><input id="np-name" name="name" class="in" required placeholder="Örn. Trabzon Pidesi" /></div>
+        <div class="form-grid">
+          <div class="field"><label for="np-cat">Kategori</label><select id="np-cat" name="category" class="sel"><option>Ana Yemek</option><option>Çorba</option><option>Kahvaltı</option><option>Yan Lezzet</option><option>Tatlı</option><option>İçecek</option></select></div>
+          <div class="field"><label for="np-st">İstasyon</label><select id="np-st" name="station" class="sel"><option value="kitchen">Mutfak</option><option value="bar">Bar</option></select></div>
+          <div class="field"><label for="np-price">Satış Fiyatı (₺)</label><input id="np-price" name="price" class="in num" type="number" min="1" required value="320" /></div>
+          <div class="field"><label for="np-cost">Tahmini Maliyet (₺)</label><input id="np-cost" name="cost" class="in num" type="number" min="0" required value="95" /></div>
+        </div>
+        <button type="submit" class="btn btn-p">Ürünü Ekle</button>
+      </form>`);
+    } else if (act === "export-csv") {
+      const r = computePnl();
+      const rows = [["Ürün", "Adet", "Ciro (TL)", "Maliyet (TL)"], ...r.top.map((x) => [x.name, x.qty, x.rev, x.cost])];
+      const csv = rows.map((row) => row.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+      a.download = "kocari-rapor.csv"; a.click();
+      toast("CSV raporu indirildi");
+    } else if (act === "submit-guest-order") {
+      const tb = state.tables.find((x) => x.id === t.dataset.tid);
+      if (!tb) return;
+      let o = state.orders.find((x) => x.tableId === tb.id && x.status === "open");
+      if (!o) {
+        o = { id: uid("ord"), tableId: tb.id, status: "open", guests: 2, discount: 0, discountReason: "", createdAt: new Date().toISOString(), closedAt: null, items: [] };
+        state.orders.unshift(o); tb.status = "occupied";
+      }
+      let cnt = 0;
+      Object.entries(ui.guestCart).forEach(([pid, qty]) => {
+        const p = state.products.find((x) => x.id === pid);
+        if (!p || !qty) return;
+        o.items.push({ id: uid("oi"), productId: p.id, name: p.name, price: p.price, qty, station: p.station, course: 1, fired: true, status: "new", note: "QR Sipariş", isComp: false, createdAt: new Date().toISOString() });
+        deductStockForItem(p.id, qty, o.id);
+        cnt += qty;
+      });
+      ui.guestCart = {};
+      state.alerts.unshift({ id: uid("al"), text: `Masa ${tb.name} · Yeni QR sipariş geldi (${cnt} ürün)!`, read: false, createdAt: new Date().toISOString() });
+      save(); beep(2); toast(`Siparişiniz Masa ${tb.name} için mutfağa iletildi!`); render();
+    }
+  });
+
+  document.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.dataset.act === "role-select") { state.role = t.value; save(); toast("Rol: " + ROLE_LABELS[state.role]); render(); }
+    if (t.dataset.pickItem) {
+      const id = t.dataset.pickItem;
+      if (t.checked && !ui.payPicked.includes(id)) ui.payPicked.push(id);
+      else ui.payPicked = ui.payPicked.filter((x) => x !== id);
+      ui.payAmount = ""; render();
+    }
+  });
+
+  document.addEventListener("submit", (e) => {
+    const f = e.target.closest("form[data-form]");
+    if (!f) return;
+    e.preventDefault();
+    const fd = new FormData(f);
+    const kind = f.dataset.form;
+
+    if (kind === "transfer-table") {
+      const src = state.orders.find((o) => o.id === fd.get("sourceOrderId") && o.status === "open");
+      const dstTb = state.tables.find((t) => t.id === fd.get("targetTableId"));
+      const mode = fd.get("mode");
+      if (!src || !dstTb || src.tableId === dstTb.id) { toast("Geçerli kaynak ve hedef masa seçin"); return; }
+      const srcTb = state.tables.find((t) => t.id === src.tableId);
+      const dstOrd = state.orders.find((o) => o.tableId === dstTb.id && o.status === "open");
+      if (mode === "move") {
+        if (dstOrd) { toast("Taşıma için hedef masa boş olmalı"); return; }
+        const keepBill = srcTb && srcTb.status === "bill";
+        src.tableId = dstTb.id;
+        dstTb.status = keepBill ? "bill" : "occupied";
+        if (srcTb) srcTb.status = "free";
+        toast(`Masa ${srcTb ? srcTb.name : ""} → ${dstTb.name} taşındı`);
+      } else {
+        if (!dstOrd) { toast("Birleştirme için hedef masada açık adisyon olmalı"); return; }
+        const keepBill = (srcTb && srcTb.status === "bill") || dstTb.status === "bill";
+        dstOrd.items.push(...src.items);
+        state.payments.filter((p) => p.orderId === src.id).forEach((p) => { p.orderId = dstOrd.id; });
+        dstOrd.guests += src.guests;
+        dstOrd.discount += src.discount;
+        src.status = "cancelled"; src.closedAt = new Date().toISOString();
+        if (srcTb) srcTb.status = "free";
+        dstTb.status = keepBill ? "bill" : "occupied";
+        toast(`Masa ${srcTb ? srcTb.name : ""} adisyonu ${dstTb.name} ile birleştirildi`);
+      }
+      save(); closeModal(); render();
+    } else if (kind === "cash-open") {
+      state.cashSessions.unshift({ id: uid("cs"), openedAt: new Date().toISOString(), openedBy: ROLE_LABELS[state.role], openingAmount: Number(fd.get("amount")) || 0, closedAt: null, expectedCash: null, countedCash: null, note: "" });
+      save(); toast("Kasa vardiyası açıldı"); render();
+    } else if (kind === "cash-move") {
+      const ses = openSession(); if (!ses) return;
+      state.cashMoves.unshift({ id: uid("cm"), sessionId: ses.id, type: fd.get("type"), amount: Number(fd.get("amount")) || 0, reason: String(fd.get("reason") || ""), createdAt: new Date().toISOString() });
+      save(); toast("Nakit hareketi kaydedildi"); render();
+    } else if (kind === "cash-close") {
+      const ses = openSession(); if (!ses) return;
+      ses.expectedCash = expectedCash(ses);
+      ses.countedCash = Number(fd.get("counted")) || 0;
+      ses.note = String(fd.get("note") || "");
+      ses.closedAt = new Date().toISOString();
+      save(); toast("Vardiya kapatıldı"); render();
+    } else if (kind === "add-product") {
+      state.products.unshift({ id: uid("p"), name: String(fd.get("name")), category: String(fd.get("category")), station: String(fd.get("station")), price: Number(fd.get("price")) || 100, cost: Number(fd.get("cost")) || 0, prep: 8, cal: 350, allergens: [], img: "art/kocari/kocari-hero.webp", desc: "Yeni menü ürünü.", active: true });
+      save(); closeModal(); toast("Yeni ürün menüye eklendi"); render();
+    } else if (kind === "add-recipe") {
+      state.recipes.push({ id: uid("rc"), productId: String(fd.get("productId")), stockId: String(fd.get("stockId")), qty: Number(fd.get("qty")) || 0.1 });
+      save(); toast("Reçete satırı eklendi"); render();
+    } else if (kind === "add-purchase") {
+      const sid = String(fd.get("stockId")), qty = Number(fd.get("qty")) || 0, cost = Number(fd.get("unitCost")) || 0;
+      state.purchases.unshift({ id: uid("po"), supplierId: String(fd.get("supplierId")), stockId: sid, qty, unitCost: cost, note: String(fd.get("note") || ""), createdAt: new Date().toISOString() });
+      const st = state.stock.find((x) => x.id === sid);
+      if (st) { st.qty = Math.round((Number(st.qty) + qty) * 100) / 100; st.unitCost = cost; }
+      state.stockMoves.unshift({ id: uid("sm"), stockId: sid, delta: qty, reason: "Mal kabul", createdAt: new Date().toISOString() });
+      save(); toast("Mal kabul kaydedildi ve stok artırıldı"); render();
+    } else if (kind === "add-waste") {
+      const sid = String(fd.get("stockId")), qty = Number(fd.get("qty")) || 0;
+      const st = state.stock.find((x) => x.id === sid);
+      const cost = st ? Math.round(Number(st.unitCost) * qty) : 0;
+      if (st) st.qty = Math.max(0, Math.round((Number(st.qty) - qty) * 100) / 100);
+      state.wasteLogs.unshift({ id: uid("wl"), stockId: sid, qty, cost, reason: String(fd.get("reason")), note: String(fd.get("note") || ""), createdAt: new Date().toISOString() });
+      state.stockMoves.unshift({ id: uid("sm"), stockId: sid, delta: -qty, reason: "Fire (" + fd.get("reason") + ")", createdAt: new Date().toISOString() });
+      save(); toast(`Fire kaydedildi (${fmtTL(cost)})`); render();
+    } else if (kind === "add-expense") {
+      state.expenses.unshift({ id: uid("ex"), title: String(fd.get("title")), category: String(fd.get("category")), amount: Number(fd.get("amount")) || 0, date: new Date().toISOString().slice(0, 10) });
+      save(); toast("Gider kaydedildi"); render();
+    } else if (kind === "add-staff") {
+      state.staff.push({ id: uid("u"), name: String(fd.get("name")), email: String(fd.get("email")), role: String(fd.get("role")), shift: String(fd.get("shift") || "Tam gün") });
+      save(); toast("Personel eklendi"); render();
+    } else if (kind === "save-settings") {
+      state.settings.brand = String(fd.get("brand") || "Koçari");
+      state.settings.branch = String(fd.get("branch") || "Merkez Şube");
+      state.settings.address = String(fd.get("address") || "");
+      state.settings.phone = String(fd.get("phone") || "");
+      state.settings.paperWidth = Number(fd.get("paperWidth")) === 58 ? 58 : 80;
+      state.settings.receiptFooter = String(fd.get("receiptFooter") || "");
+      save(); toast("Ayarlar kaydedildi"); render();
+    } else if (kind === "ai-ask") {
+      const q = String(fd.get("q") || "").trim(); if (!q) return;
+      state.aiMessages.push({ role: "user", text: q });
+      state.aiMessages.push({ role: "bot", text: answerAiQuestion(q) });
+      save(); render();
+    } else if (kind === "garson-ask") {
+      const q = String(fd.get("q") || "").trim(); if (!q) return;
+      state.garsonMessages.push({ role: "user", text: q });
+      state.garsonMessages.push({ role: "bot", text: answerGarson(q) });
+      save(); openGarsonModal();
+    }
+  });
+
+  document.getElementById("garson-fab").addEventListener("click", openGarsonModal);
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      document.querySelector('[data-act="open-search"]')?.click();
+    } else if (e.key === "Escape") { closeModal(); }
+  });
+
+  parseHash();
+  render();
+})();
+</script>
+</body>
+</html>

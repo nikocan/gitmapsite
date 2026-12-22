@@ -3494,7 +3494,7 @@ registerAntigravityAgent({ route, need });
 registerProductionHarness({ route, need, str });
 registerAssistantEval({ db, route, need, str, chatWith, aiRoute: gmaiAiRoute, isAdmin });
 registerGamePlaytest({ db, route, need, str });
-registerAppDistribution({ db, route, siteUrl: CFG.site, apiBase: CFG.api, buildVersion, encKey, decKey });
+registerAppDistribution({ db, route, siteUrl: CFG.site, apiBase: CFG.api, buildVersion, encKey, decKey, isAdmin });
 registerCompliance({ db, route, need, rid, isAdmin, checkPw, adminEmail: CFG.admin, siteUrl: CFG.site });
 const SKILL_ENGINE = registerSkills({ db, route, need, HttpErr, chat, scriptErrors, aiReady: hasPlatformAi,
   generate: async (prompt, rule) => { const entries = orderedPlatformEntries(await listPlatformCatalog()); const concrete = CFG.aiModel && !isNeonOrchestratorId(CFG.aiModel) ? CFG.aiModel : null; const plan = concrete ? null : selectOrchestrationPlan({ availableIds: [...new Set(entries.map(e => e.id))], envOverrides: E, operation: "build", kind: "app", resolveProfile: resolveAntigravityModel }); const chosen = choosePlatformEntry(entries, "build", "app", concrete || plan?.activeModel || null) || choosePlatformEntry(entries, "build", "app"); need(chosen, 503, "Platform modeli bulunamadı.");

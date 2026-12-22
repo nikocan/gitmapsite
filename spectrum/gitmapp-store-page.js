@@ -97,6 +97,54 @@
     },
   ];
 
+  const KOCARI_PRICE_USD = 400;
+  const KOCARI_PRICE_USD_CENTS = 40000;
+  const KOCARI_DEMO_URL = "templates/kocari.html";
+  const KOCARI_ICON = "templates/art/kocari/icon-512.png";
+
+  const KOCARI_FEATURES = [
+    {
+      icon: "grid",
+      title: "Salon & Atomik Masa Yönetimi",
+      desc: "Salon, Teras ve Bahçe bölgelerinde 22 masa haritası; masa açma, taşıma ve adisyon birleştirme.",
+    },
+    {
+      icon: "edit",
+      title: "Hızlı POS & Kurs Yönetimi",
+      desc: "Kategorili menü, kalan porsiyon uyarısı, sıra (kurs) seçimi, ürün notu, ikram ve iptal akışı.",
+    },
+    {
+      icon: "monitor",
+      title: "Canlı Mutfak & Bar (KDS)",
+      desc: "Mutfak ve bar istasyonlarına ayrı biletler, 15/20 dk gecikme uyarısı ve sesli hazır bildirimi.",
+    },
+    {
+      icon: "scan",
+      title: "QR Masa Siparişi & Garson",
+      desc: "Masa bazlı QR kartları, kalori/alerjen içeren mobil menü ve doğrudan mutfağa düşen sipariş.",
+    },
+    {
+      icon: "creditCard",
+      title: "Kasa & Bölünmüş Ödeme",
+      desc: "Nakit, kart, yemek kartı, kişi/ürün bazlı hesap bölme, kör sayımlı kapanış ve 80/58 mm fiş.",
+    },
+    {
+      icon: "box",
+      title: "Stok, Reçete & Fire",
+      desc: "Reçete bazlı otomatik stok düşümü, maliyet/marj hesabı, tedarikçi mal kabul ve fire takibi.",
+    },
+    {
+      icon: "chart",
+      title: "Raporlar & Kâr-Zarar",
+      desc: "Dönem karşılaştırmalı ciro, maliyet, fire ve gider analizi ile tek tıkla CSV dışa aktarma.",
+    },
+    {
+      icon: "sparkles",
+      title: "AI Danışman & 3 Özgün Tema",
+      desc: "Canlı veriden yanıtlayan işletme danışmanı, Gece Kadife / Zümrüt Salon / Bakır Sabah temaları.",
+    },
+  ];
+
   function fmtUsd(cents) {
     const val = (Number(cents) || 0) / 100;
     return "$" + val.toLocaleString("en-US", { minimumFractionDigits: val % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 });
@@ -174,7 +222,7 @@
 </html>`;
   }
 
-  function create({ React, html, Icon, api, API, toast, copyText, version = "9.52.0", changelog = [] }) {
+  function create({ React, html, Icon, api, API, getToken, toast, copyText, version = "9.64.0", changelog = [] }) {
     const { useState, useEffect, useRef, useCallback } = React;
     const apiBase = String(API || "https://api.gitmapp.com").replace(/\/+$/, "");
 
@@ -899,14 +947,470 @@
       </article>`;
     }
 
+    function KocariCheckoutModal({ auth, openAuth, close, data, onPurchased }) {
+      const dlgRef = useRef(null);
+      const [method, setMethod] = useState(data?.methods?.card ? "card" : "havale");
+      const [havaleCur, setHavaleCur] = useState("usd");
+      const [profile, setProfile] = useState(() => data?.billingProfile || {
+        fullName: auth?.user?.name || "",
+        email: auth?.user?.email || "",
+        country: "TR",
+        companyName: "",
+        taxOffice: "",
+        taxId: "",
+      });
+      const [busy, setBusy] = useState(false);
+      const [hv, setHv] = useState(null);
+      const [err, setErr] = useState("");
+
+      useEffect(() => {
+        const dlg = dlgRef.current;
+        if (dlg && !dlg.open) {
+          try { dlg.showModal(); } catch {}
+        }
+        return () => { if (dlg?.open) try { dlg.close(); } catch {} };
+      }, []);
+
+      const prod = data?.product || {
+        title: "Koçari · Restoran & Mutfak Yönetim Sistemi",
+        priceUsdCents: KOCARI_PRICE_USD_CENTS,
+        priceTryKurus: Math.round(KOCARI_PRICE_USD * 35.5 * 100),
+        credits: 0,
+      };
+      const methods = data?.methods || { card: false, havale: null };
+      const shownPrice = method === "card" || havaleCur === "usd"
+        ? fmtUsd(prod.priceUsdCents)
+        : fmtTry(prod.priceTryKurus);
+
+      const submit = async (e) => {
+        e.preventDefault();
+        if (!auth?.user) {
+          close();
+          openAuth?.("Koçari ($400) ticari lisansını satın almak için giriş yap.");
+          return;
+        }
+        setBusy(true);
+        setErr("");
+        try {
+          const currency = method === "card" ? "usd" : havaleCur;
+          const amount = currency === "usd" ? prod.priceUsdCents : prod.priceTryKurus;
+          const res = await api("POST", "/api/billing/kocari-checkout", {
+            method,
+            currency,
+            billingProfile: profile,
+            returnUrl: location.origin + location.pathname,
+            quote: { amount, currency },
+            termsAccepted: true,
+          });
+          if (res.url) {
+            location.href = res.url;
+            return;
+          }
+          setHv(res);
+          onPurchased?.(res);
+        } catch (ex) {
+          setErr(ex.message || "Ödeme başlatılamadı.");
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      return html`<dialog ref=${dlgRef} class="gm-gas-dialog" aria-label="Koçari $400 satın alma" onCancel=${(e) => { e.preventDefault(); close(); }} onClick=${(e) => { if (e.target === dlgRef.current) close(); }}>
+        <div class="gm-gas-dialog-inner">
+          <div class="gm-gas-dialog-hd">
+            <div>
+              <b>${prod.title} · ${fmtUsd(prod.priceUsdCents)}</b>
+              <div style=${{ fontSize: "12.5px", color: "var(--gas-muted)" }}>Tek seferlik ticari lisans · 16 modül · Docker + SQL kurulum paketi dahil</div>
+            </div>
+            <button type="button" class="gm-gas-carousel-btn" aria-label="Satın alma penceresini kapat" onClick=${close}>
+              <${Icon} n="x" s=${16}/>
+            </button>
+          </div>
+          ${hv ? html`<div class="gm-gas-panel" style=${{ padding: "14px" }}>
+            <b>Havale/EFT Talebin Oluşturuldu</b>
+            <p>Açıklama alanına <code>${hv.payment.id}</code> yazarak <b>${hv.payment.currency === "usd" ? fmtUsd(hv.payment.amount) : fmtTry(hv.payment.amount)}</b> gönder. Onaylandıktan sonra lisans anahtarın (<code>GM-KOC-...</code>) ve tam kurulum paketi indirme hakkın aktifleşir.</p>
+            ${hv.havale?.iban && html`<div class="gm-gas-hash"><span>IBAN:</span><code>${hv.havale.iban}</code><button type="button" class="gm-gas-btn is-sm" onClick=${() => copyText?.(hv.havale.iban, toast, "IBAN kopyalandı")}>Kopyala</button></div>`}
+            <div class="gm-appstore-header-acts">
+              <button type="button" class="gm-gas-btn is-primary" onClick=${close}>Tamam</button>
+            </div>
+          </div>` : html`<form onSubmit=${submit} style=${{ display: "grid", gap: "12px" }}>
+            <div class="gm-appstore-header-acts">
+              <button type="button" class=${"gm-gas-btn is-sm" + (method === "card" ? " is-primary" : "")} aria-pressed=${method === "card"} onClick=${() => setMethod("card")}>Kart (Stripe · USD)</button>
+              <button type="button" class=${"gm-gas-btn is-sm" + (method === "havale" ? " is-primary" : "")} aria-pressed=${method === "havale"} onClick=${() => setMethod("havale")}>Havale / EFT</button>
+              ${method === "havale" && html`<button type="button" class="gm-gas-btn is-sm" onClick=${() => setHavaleCur((c) => c === "usd" ? "try" : "usd")}>Para birimi: ${havaleCur.toUpperCase()}</button>`}
+            </div>
+            <div class="gm-gas-form-grid">
+              <div class="gm-gas-field">
+                <label for="koc-fullName">Ad Soyad / Yetkili</label>
+                <input id="koc-fullName" class="gm-gas-input" required value=${profile.fullName || ""} onInput=${(e) => setProfile({ ...profile, fullName: e.target.value })} placeholder="Ad Soyad"/>
+              </div>
+              <div class="gm-gas-field">
+                <label for="koc-email">Fatura E-postası</label>
+                <input id="koc-email" class="gm-gas-input" type="email" required value=${profile.email || ""} onInput=${(e) => setProfile({ ...profile, email: e.target.value })} placeholder="ornek@firma.com"/>
+              </div>
+              <div class="gm-gas-field">
+                <label for="koc-company">İşletme / Restoran Adı (İsteğe bağlı)</label>
+                <input id="koc-company" class="gm-gas-input" value=${profile.companyName || ""} onInput=${(e) => setProfile({ ...profile, companyName: e.target.value })} placeholder="Restoran veya Firma Adı"/>
+              </div>
+              <div class="gm-gas-field">
+                <label for="koc-taxId">VKN / TCKN (İsteğe bağlı)</label>
+                <input id="koc-taxId" class="gm-gas-input" value=${profile.taxId || ""} onInput=${(e) => setProfile({ ...profile, taxId: e.target.value })} placeholder="Vergi veya Kimlik No"/>
+              </div>
+            </div>
+            ${!methods.card && method === "card" && html`<p style=${{ margin: 0, fontSize: "12.5px", color: "var(--gas-muted)" }}>Kart ödemesi şu an yapılandırılmamışsa Havale/EFT seçeneğini kullanabilir ya da mevcut lisans anahtarını etkinleştirebilirsin.</p>`}
+            ${err && html`<p role="alert" style=${{ margin: 0, fontSize: "13px", color: "#f87171" }}>${err}</p>`}
+            <div class="gm-appstore-header-acts" style=${{ justifyContent: "space-between", alignItems: "center" }}>
+              <strong style=${{ fontSize: "18px" }}>Toplam: ${shownPrice}</strong>
+              <div style=${{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                <button type="button" class="gm-gas-btn" onClick=${close}>Vazgeç</button>
+                <button type="submit" class="gm-gas-btn is-primary" disabled=${busy || (method === "card" && !methods.card && !auth?.user)}>
+                  ${busy ? "Hazırlanıyor…" : auth?.user ? `${shownPrice} ile Ödemeye Geç` : "Giriş Yap ve Satın Al"}
+                </button>
+              </div>
+            </div>
+          </form>`}
+        </div>
+      </dialog>`;
+    }
+
+    function KocariAppStorePage({ auth, openAuth, go, backToStore, onOpenExample, initialAction = "" }) {
+      const reducedMotion = useReducedMotion();
+      const [info, setInfo] = useState(null);
+      const [meta, setMeta] = useState(null);
+      const [device, setDevice] = useState("desktop");
+      const [fullscreen, setFullscreen] = useState(false);
+      const [frameKey, setFrameKey] = useState(0);
+      const [checkoutOpen, setCheckoutOpen] = useState(false);
+      const [licKey, setLicKey] = useState("");
+      const [licBusy, setLicBusy] = useState(false);
+      const [dlBusy, setDlBusy] = useState(false);
+
+      const loadInfo = useCallback(() => {
+        api("GET", "/api/ready-apps/kocari").then(setInfo).catch(() => {});
+        api("GET", "/api/ready-apps/kocari/meta").then(setMeta).catch(() => {});
+      }, []);
+
+      useEffect(() => {
+        loadInfo();
+      }, [auth?.user?.id, loadInfo]);
+
+      useEffect(() => {
+        if (!auth?.user || typeof location === "undefined") return;
+        const qs = new URLSearchParams(String(location.hash || "").split("?")[1] || "");
+        const payId = qs.get("odeme");
+        const prod = qs.get("urun");
+        const cancelled = qs.get("iptal");
+        if (payId && prod === "kocari-app" && !cancelled) {
+          api("POST", `/api/billing/payments/${encodeURIComponent(payId)}/verify`).then((res) => {
+            if (res?.payment?.status === "paid") {
+              toast?.("Koçari ($400) lisansın aktifleşti! Kurulum paketini hemen indirebilirsin.");
+              loadInfo();
+            }
+          }).catch(() => {});
+        }
+      }, [auth?.user?.id, loadInfo]);
+
+      useEffect(() => {
+        if (initialAction === "demo") {
+          setTimeout(() => document.getElementById("gm-kocari-demo")?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" }), 120);
+        } else if (initialAction === "satin-al") {
+          setCheckoutOpen(true);
+        } else if (initialAction === "gelistir" && info) {
+          if (info.owned || info.license?.status === "active" || auth?.user?.admin) {
+            openInStudio();
+          } else {
+            setCheckoutOpen(true);
+          }
+        }
+      }, [initialAction, reducedMotion, info?.owned, info?.license?.status, auth?.user?.admin]);
+
+      const readToken = () => {
+        try { if (typeof getToken === "function") return getToken() || ""; } catch {}
+        try { return localStorage.getItem("gms_tok") || localStorage.getItem("gm_tok") || ""; } catch { return ""; }
+      };
+
+      const owned = Boolean(info?.owned || info?.license?.status === "active" || auth?.user?.admin);
+      const activeLic = info?.license?.status === "active" ? info.license : null;
+      const prod = info?.product || {
+        title: "Koçari · Restoran & Mutfak Yönetim Sistemi",
+        priceUsd: KOCARI_PRICE_USD,
+        priceUsdCents: KOCARI_PRICE_USD_CENTS,
+        priceTryKurus: Math.round(KOCARI_PRICE_USD * 35.5 * 100),
+      };
+      const priceLabel = fmtUsd(prod.priceUsdCents || KOCARI_PRICE_USD_CENTS);
+      const pendingHavale = (info?.payments || []).find((p) => p.status === "pending" && p.method === "havale");
+
+      const downloadPackage = async () => {
+        if (!auth?.user) {
+          openAuth?.("Koçari kurulum paketini indirmek için giriş yap.");
+          return;
+        }
+        if (!owned) {
+          setCheckoutOpen(true);
+          return;
+        }
+        setDlBusy(true);
+        try {
+          const tok = readToken();
+          const resp = await fetch(`${apiBase}/api/ready-apps/kocari/download`, {
+            headers: tok ? { Authorization: "Bearer " + tok } : {},
+          });
+          if (!resp.ok) {
+            const j = await resp.json().catch(() => ({}));
+            if (resp.status === 402) setCheckoutOpen(true);
+            toast?.(j.error || "Paket indirilemedi.");
+            return;
+          }
+          const blob = await resp.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = meta?.packageFilename || `kocari-restaurant-os-v${version}.zip`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          toast?.("Koçari kurulum paketi indiriliyor.");
+        } catch (ex) {
+          toast?.(ex.message || "Paket indirilemedi.");
+        } finally {
+          setDlBusy(false);
+        }
+      };
+
+      const openInStudio = async () => {
+        if (!owned) {
+          setCheckoutOpen(true);
+          return;
+        }
+        if (!onOpenExample) {
+          go?.("studio");
+          return;
+        }
+        try {
+          const resp = await fetch(KOCARI_DEMO_URL);
+          const htmlSrc = resp.ok ? await resp.text() : "";
+          onOpenExample({
+            id: "kocari-app",
+            title: "Koçari RestaurantOS",
+            kind: "app",
+            html: htmlSrc,
+            templatePrompt: "Koçari restoran ve mutfak yönetim sistemini markama göre özelleştir",
+          });
+        } catch {
+          toast?.("Kaynak dosyası yüklenemedi.");
+        }
+      };
+
+      const activateLicense = async (e) => {
+        e.preventDefault();
+        if (!auth?.user) {
+          openAuth?.("Lisans anahtarını etkinleştirmek için giriş yap.");
+          return;
+        }
+        const clean = licKey.trim().toUpperCase();
+        if (!clean) return;
+        setLicBusy(true);
+        try {
+          const j = await api("POST", "/api/billing/kocari-activate", { licenseKey: clean });
+          setInfo((prev) => ({ ...(prev || {}), license: j.license, owned: true }));
+          setLicKey("");
+          toast?.("Koçari lisansın etkinleştirildi!");
+        } catch (ex) {
+          toast?.(ex.message || "Lisans anahtarı doğrulanamadı.");
+        } finally {
+          setLicBusy(false);
+        }
+      };
+
+      const sharePage = async () => {
+        const url = location.origin + location.pathname + "#app/kocari";
+        try {
+          if (navigator.share) {
+            await navigator.share({ title: "Koçari · Restoran Sistemi ($400)", text: "Tam canlı demo ve tek seferlik $400 ticari lisans", url });
+            return;
+          }
+          copyText ? copyText(url, toast, "Sayfa bağlantısı kopyalandı") : await navigator.clipboard?.writeText(url);
+        } catch {}
+      };
+
+      return html`<article class="gm-appstore" aria-label="Koçari hazır uygulama, canlı demo ve $400 satın alma sayfası">
+        <div class="gm-appstore-topbar">
+          <button type="button" class="gm-appstore-back" onClick=${backToStore || (() => go?.("magaza"))}>
+            <${Icon} n="chevLeft" s=${16}/> Keşfet
+          </button>
+          <div class="gm-appstore-topmeta">
+            <span class="gm-gas-pill is-ok"><${Icon} n="play" s=${12}/> Hazır Uygulama · Canlı Demo Açık</span>
+            <button type="button" class="gm-gas-btn is-sm" onClick=${sharePage}>
+              <${Icon} n="share" s=${14}/> Paylaş
+            </button>
+          </div>
+        </div>
+
+        <header class="gm-appstore-header">
+          <img class="gm-appstore-appicon" src=${KOCARI_ICON} width="96" height="96" alt="Koçari uygulama simgesi" style=${{ objectFit: "cover" }}/>
+          <div class="gm-appstore-titlebox">
+            <div class="gm-appstore-devline">
+              <strong>Gitmapp Hazır Uygulamalar</strong>
+              <span>·</span>
+              <span>Restoran &amp; Mutfak İşletim Sistemi</span>
+            </div>
+            <h1>Koçari RestaurantOS</h1>
+            <p class="gm-appstore-subtitle">Salon haritası, POS adisyon, canlı mutfak/bar KDS, QR masa siparişi, kasa, stok, reçete, fire, satın alma, raporlar ve AI danışman. Ücretsiz tam demoyu hemen dene, beğenirsen tek seferlik ${priceLabel} ticari lisansla satın al.</p>
+            <div class="gm-appstore-header-acts">
+              <button type="button" class="gm-gas-btn is-primary" onClick=${() => document.getElementById("gm-kocari-demo")?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" })}>
+                <${Icon} n="play" s=${15}/> Canlı Demoyu Kullan
+              </button>
+              ${owned
+                ? html`<button type="button" class="gm-gas-btn" disabled=${dlBusy} onClick=${downloadPackage}>
+                  <${Icon} n="download" s=${15}/> ${dlBusy ? "İndiriliyor…" : "Kurulum Paketini İndir (.zip)"}
+                </button>`
+                : html`<button type="button" class="gm-gas-btn" onClick=${() => setCheckoutOpen(true)}>
+                  <${Icon} n="sparkles" s=${15}/> ${priceLabel} · Satın Al ve Lisansla
+                </button>`}
+              <button type="button" class="gm-gas-btn" onClick=${openInStudio}>
+                <${Icon} n="code" s=${15}/> Gitmapp Stüdyo’da Geliştir
+              </button>
+            </div>
+          </div>
+          <div class="gm-appstore-pricebox">
+            <span class="gm-gas-pill is-ok">${owned ? "Lisans Aktif" : "Tam Demo Ücretsiz"}</span>
+            <div class="gm-appstore-price">${priceLabel}<small>USD</small></div>
+            <small style=${{ color: "var(--gas-muted)", fontSize: "12px" }}>Tek seferlik · ≈ ${fmtTry(prod.priceTryKurus)}</small>
+            <small style=${{ color: "var(--gas-muted)", fontSize: "11.5px" }}>16 modül + Docker + SQL</small>
+          </div>
+        </header>
+
+        <dl class="gm-appstore-meta" aria-label="Koçari teknik bilgileri">
+          <div><dt>FİYAT</dt><dd>${priceLabel}</dd><small>Tek seferlik</small></div>
+          <div><dt>DEMO</dt><dd>Tam Sürüm</dd><small>Sınırsız dene</small></div>
+          <div><dt>MODÜL</dt><dd>16 Ekran</dd><small>Uçtan uca</small></div>
+          <div><dt>TEMA</dt><dd>3 Özgün Tema</dd><small>Koyu &amp; Açık</small></div>
+          <div><dt>TESLİM</dt><dd>ZIP + Docker</dd><small>SQL şema dahil</small></div>
+          <div><dt>GELİŞTİRME</dt><dd>Gitmapp’e Açık</dd><small>Stüdyo uyumlu</small></div>
+        </dl>
+
+        <section class="gm-appstore-sec" id="gm-kocari-demo" aria-labelledby="gm-kocari-demo-title">
+          <div class="gm-appstore-sec-hd">
+            <div>
+              <h2 id="gm-kocari-demo-title">Canlı İnteraktif Demo</h2>
+              <p>Aşağıdaki canlı uygulamada masa aç, sipariş gir, mutfak KDS’ten hazırla, QR misafir ekranını dene ve raporları incele. Tüm değişikliklerin tarayıcında saklanır.</p>
+            </div>
+          </div>
+          <div class=${"gm-kocari-demo-stage" + (fullscreen ? " is-fullscreen" : "")}>
+            <div class="gm-kocari-demo-bar">
+              <div class="gm-kocari-demo-meta">
+                <span class="gm-gas-pill is-ok">Canlı Demo</span>
+                <strong>Koçari RestaurantOS</strong>
+              </div>
+              <div class="gm-kocari-demo-ctrls" role="group" aria-label="Demo önizleme kontrolleri">
+                ${[["desktop", "Masaüstü"], ["tablet", "Tablet"], ["mobile", "Telefon"]].map(([k, l]) => html`<button key=${k} type="button" class=${"gm-gas-btn is-sm" + (device === k ? " is-primary" : "")} aria-pressed=${device === k} onClick=${() => setDevice(k)}>${l}</button>`)}
+                <button type="button" class="gm-gas-btn is-sm" onClick=${() => setFullscreen((v) => !v)}>${fullscreen ? "Küçült" : "Tam Ekran"}</button>
+                <button type="button" class="gm-gas-btn is-sm" aria-label="Demoyu yenile" onClick=${() => setFrameKey((k) => k + 1)}><${Icon} n="refresh" s=${13}/> Yenile</button>
+                <a class="gm-gas-btn is-sm" href=${KOCARI_DEMO_URL} target="_blank" rel="noopener noreferrer"><${Icon} n="external" s=${13}/> Yeni Sekmede Aç</a>
+              </div>
+            </div>
+            <div class="gm-kocari-demo-canvas">
+              <iframe
+                key=${frameKey}
+                class=${"gm-kocari-demo-frame is-" + device}
+                src=${KOCARI_DEMO_URL}
+                title="Koçari canlı uygulama demosu"
+                sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups"
+              ></iframe>
+            </div>
+          </div>
+        </section>
+
+        <section class="gm-appstore-sec" aria-labelledby="gm-kocari-feat-title">
+          <div class="gm-appstore-sec-hd">
+            <div>
+              <h2 id="gm-kocari-feat-title">Tüm Modüller ve Özellikler</h2>
+              <p>Gerçek bir restoranın günlük operasyonundan arka ofis muhasebesine kadar tüm iş akışları eksiksiz hazır.</p>
+            </div>
+          </div>
+          <div class="gm-gas-features">
+            ${KOCARI_FEATURES.map((f) => html`<article key=${f.title} class="gm-gas-feat-card">
+              <span class="gm-gas-feat-ic" aria-hidden="true"><${Icon} n=${f.icon} s=${20}/></span>
+              <h3>${f.title}</h3>
+              <p>${f.desc}</p>
+            </article>`)}
+          </div>
+        </section>
+
+        <section class="gm-gas-split" aria-label="Paket içeriği ve lisans aktivasyonu">
+          <div class="gm-gas-panel">
+            <h3>${priceLabel} Kurulum Paketi &amp; Stüdyo</h3>
+            <p>Satın aldığında kendi sunucuna tek komutla kurabileceğin tam kaynak HTML5/PWA uygulaması, Docker dosyaları ve çok kiracılı PostgreSQL şema özeti açılır.</p>
+            <ul class="qra-app-f" style=${{ paddingLeft: "18px", margin: "0" }}>
+              <li><code>www/index.html</code> — 16 modül, 3 tema</li>
+              <li><code>docker/Dockerfile</code> &amp; <code>docker-compose.yml</code></li>
+              <li><code>db/schema-summary.sql</code> — Çok kiracılı şema</li>
+              <li><code>KURULUM-VE-YAYIN.md</code> — Kurulum rehberi</li>
+            </ul>
+            ${meta?.packageSha256 && html`<div class="gm-gas-hash"><span>SHA-256:</span><code>${meta.packageSha256}</code><button type="button" class="gm-gas-btn is-sm" aria-label="Koçari paket SHA-256 kopyala" onClick=${() => copyText?.(meta.packageSha256, toast, "SHA-256 kopyalandı")}>Kopyala</button></div>`}
+            <div class="gm-appstore-header-acts">
+              <button type="button" class="gm-gas-btn is-primary" disabled=${dlBusy} onClick=${downloadPackage}>
+                <${Icon} n="download" s=${14}/> ${dlBusy ? "İndiriliyor…" : owned ? "Paketi İndir (.zip)" : `${priceLabel} · Satın Al ve İndir`}
+              </button>
+              <button type="button" class="gm-gas-btn" onClick=${openInStudio}>
+                <${Icon} n="code" s=${14}/> Gitmapp Stüdyo’da Geliştir
+              </button>
+            </div>
+          </div>
+
+          <div class="gm-gas-panel">
+            <h3>Lisans Durumu &amp; Aktivasyon</h3>
+            <p>${owned ? "Koçari tam ticari lisansın aktif. Kurulum paketini dilediğin zaman indirebilir ve Gitmapp Stüdyo’da özelleştirebilirsin." : "Tek seferlik $400 ödeme ile ömür boyu ticari kullanım lisansı edin. Önce yukarıdaki demoyu sınırsız dene."}</p>
+            ${activeLic
+              ? html`<div style=${{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                <span class="gm-gas-key">${activeLic.licenseKey}</span>
+                <button type="button" class="gm-gas-btn is-sm" onClick=${() => copyText?.(activeLic.licenseKey, toast, "Lisans anahtarı kopyalandı")}>Kopyala</button>
+              </div>`
+              : html`${pendingHavale && html`<div class="gm-gas-upd-status" role="status"><span>Bekleyen Havale talebi: <b>${pendingHavale.id}</b></span></div>`}
+              <div class="gm-appstore-header-acts">
+                <button type="button" class="gm-gas-btn is-primary" onClick=${() => setCheckoutOpen(true)}>
+                  <${Icon} n="sparkles" s=${14}/> ${priceLabel} Satın Al
+                </button>
+              </div>
+              <form class="gm-gas-license-form" onSubmit=${activateLicense}>
+                <label for="koc-lic-key" class="gm-gas-sr">Koçari lisans anahtarı</label>
+                <input id="koc-lic-key" class="gm-gas-input" aria-label="Koçari lisans anahtarı" placeholder="GM-KOC-XXXX-XXXX-XXXX" value=${licKey} onInput=${(e) => setLicKey(e.target.value)}/>
+                <button type="submit" class="gm-gas-btn is-sm" disabled=${licBusy || !licKey.trim()}>
+                  ${licBusy ? "Kontrol…" : "Etkinleştir"}
+                </button>
+              </form>`}
+          </div>
+        </section>
+
+        <section class="gm-appstore-sec" aria-label="Lisans ve güvenlik güvencesi">
+          <div class="gm-gas-privacy">
+            <div><${Icon} n="lock" s=${20}/><div><b>Lisans Korumalı İndirme</b><small>Kurulum ZIP paketi yalnız doğrulanmış lisans sahipleri için imzalı özetle indirilir.</small></div></div>
+            <div><${Icon} n="shield" s=${20}/><div><b>İzole Demo Verisi</b><small>Demoda yaptığın hiçbir işlem gerçek bir işletmenin verisini etkilemez.</small></div></div>
+            <div><${Icon} n="code" s=${20}/><div><b>Kendi Sunucunda Çalışır</b><small>Docker ve PostgreSQL şemasıyla verilerin tamamen senin kontrolünde kalır.</small></div></div>
+          </div>
+        </section>
+
+        ${checkoutOpen && html`<${KocariCheckoutModal}
+          auth=${auth}
+          openAuth=${openAuth}
+          close=${() => setCheckoutOpen(false)}
+          data=${info}
+          onPurchased=${loadInfo}
+        />`}
+      </article>`;
+    }
+
     return {
       GitmappVideoBanner,
       GitmappAppStorePage,
       AppEditionCheckoutModal,
+      KocariAppStorePage,
+      KocariCheckoutModal,
       buildEditableGitmappStarterHtml,
       SCREENSHOTS,
       FEATURES,
+      KOCARI_FEATURES,
       PRICE_USD,
+      KOCARI_PRICE_USD,
     };
   }
 
@@ -915,6 +1419,8 @@
     buildEditableGitmappStarterHtml,
     SCREENSHOTS,
     FEATURES,
+    KOCARI_FEATURES,
     PRICE_USD,
+    KOCARI_PRICE_USD,
   };
 })(typeof window !== "undefined" ? window : globalThis);

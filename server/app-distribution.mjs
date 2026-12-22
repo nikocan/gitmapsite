@@ -233,7 +233,126 @@ Bu arşiv **Gitmapp Uygulaması ($990 Tam Sürüm)** indirme paketidir.
   });
 }
 
-export function registerAppDistribution({ db, route, siteUrl = "https://gitmapp.com", apiBase = "https://api.gitmapp.com", buildVersion, encKey, decKey }) {
+function buildKocariBundleZip({ version, releaseDate, siteUrl, apiBase }) {
+  const cleanSite = String(siteUrl || "https://gitmapp.com").replace(/\/+$/, "");
+  const cleanApi = String(apiBase || "https://api.gitmapp.com").replace(/\/+$/, "");
+  let demoHtml = "<!doctype html><html lang='tr'><head><meta charset='utf-8'><title>Koçari</title></head><body><h1>Koçari · Restoran & Mutfak Yönetim Sistemi</h1></body></html>";
+  try {
+    demoHtml = readFileSync(new URL("../templates/kocari.html", import.meta.url), "utf8");
+  } catch {}
+  const manifest = {
+    id: "kocari-app",
+    slug: "kocari",
+    name: "Koçari · Restoran & Mutfak Yönetim Sistemi",
+    priceUsd: 400,
+    priceUsdCents: 40000,
+    version,
+    releaseDate,
+    modulesCount: 16,
+    themes: ["velvet", "emerald", "parchment"],
+    updatesOpen: true,
+    developableInGitmapp: true,
+    studioOpenUrl: `${cleanSite}/#app/kocari?islem=gelistir`,
+    updateFeedUrl: `${cleanApi}/api/app/updates`,
+  };
+  const webManifest = {
+    name: "Koçari Kuru Fasulye",
+    short_name: "Koçari",
+    start_url: "./index.html",
+    display: "standalone",
+    background_color: "#141016",
+    theme_color: "#c92427",
+    icons: [
+      { src: "./icon-192.png", sizes: "192x192", type: "image/png" },
+      { src: "./icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "./icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
+  };
+  const brandAssetEntries = [
+    ["www/favicon.ico", "../templates/art/kocari/favicon.ico"],
+    ["www/favicon-32x32.png", "../templates/art/kocari/favicon-32x32.png"],
+    ["www/apple-touch-icon.png", "../templates/art/kocari/apple-touch-icon.png"],
+    ["www/icon-192.png", "../templates/art/kocari/icon-192.png"],
+    ["www/icon-512.png", "../templates/art/kocari/icon-512.png"],
+    ["www/icon-maskable-512.png", "../templates/art/kocari/icon-maskable-512.png"],
+    ["www/art/kocari/kocari-logo.webp", "../templates/art/kocari/kocari-logo.webp"],
+    ["www/art/kocari/kocari-logo.png", "../templates/art/kocari/kocari-logo.png"],
+  ];
+  const dockerfile = [
+    "FROM nginx:alpine",
+    "COPY www/ /usr/share/nginx/html/",
+    "EXPOSE 80",
+    'CMD ["nginx", "-g", "daemon off;"]',
+    "",
+  ].join("\n");
+  const compose = [
+    "services:",
+    "  kocari:",
+    "    build: .",
+    "    ports:",
+    '      - "8080:80"',
+    "    restart: unless-stopped",
+    "",
+  ].join("\n");
+  const schemaSql = [
+    "-- Koçari RestaurantOS · Çok Kiracılı PostgreSQL Şema Özeti",
+    "CREATE TABLE IF NOT EXISTS tenants (id uuid PRIMARY KEY, name text NOT NULL, created_at timestamptz DEFAULT now());",
+    "CREATE TABLE IF NOT EXISTS branches (id uuid PRIMARY KEY, tenant_id uuid REFERENCES tenants(id), name text NOT NULL);",
+    "CREATE TABLE IF NOT EXISTS areas (id uuid PRIMARY KEY, tenant_id uuid REFERENCES tenants(id), branch_id uuid REFERENCES branches(id), name text NOT NULL, sort int DEFAULT 0);",
+    "CREATE TABLE IF NOT EXISTS dining_tables (id uuid PRIMARY KEY, tenant_id uuid REFERENCES tenants(id), area_id uuid REFERENCES areas(id), name text NOT NULL, seats int DEFAULT 4, status text DEFAULT 'free');",
+    "CREATE TABLE IF NOT EXISTS categories (id uuid PRIMARY KEY, tenant_id uuid REFERENCES tenants(id), name text NOT NULL, station text DEFAULT 'kitchen');",
+    "CREATE TABLE IF NOT EXISTS products (id uuid PRIMARY KEY, tenant_id uuid REFERENCES tenants(id), category_id uuid REFERENCES categories(id), name text NOT NULL, price numeric NOT NULL, cost numeric DEFAULT 0, active boolean DEFAULT true);",
+    "CREATE TABLE IF NOT EXISTS orders (id uuid PRIMARY KEY, tenant_id uuid REFERENCES tenants(id), table_id uuid REFERENCES dining_tables(id), status text DEFAULT 'open', guests int DEFAULT 2, total numeric DEFAULT 0, discount numeric DEFAULT 0, created_at timestamptz DEFAULT now(), closed_at timestamptz);",
+    "CREATE TABLE IF NOT EXISTS order_items (id uuid PRIMARY KEY, tenant_id uuid REFERENCES tenants(id), order_id uuid REFERENCES orders(id), product_id uuid REFERENCES products(id), name text NOT NULL, price numeric NOT NULL, qty int NOT NULL, station text DEFAULT 'kitchen', course int DEFAULT 1, status text DEFAULT 'new', is_comp boolean DEFAULT false, note text);",
+    "CREATE TABLE IF NOT EXISTS cash_sessions (id uuid PRIMARY KEY, tenant_id uuid REFERENCES tenants(id), branch_id uuid REFERENCES branches(id), opened_at timestamptz DEFAULT now(), opening_amount numeric DEFAULT 0, closed_at timestamptz, expected_cash numeric, counted_cash numeric);",
+    "CREATE TABLE IF NOT EXISTS payments (id uuid PRIMARY KEY, tenant_id uuid REFERENCES tenants(id), order_id uuid REFERENCES orders(id), method text NOT NULL, amount numeric NOT NULL, reason text, created_at timestamptz DEFAULT now());",
+    "CREATE TABLE IF NOT EXISTS stock_items (id uuid PRIMARY KEY, tenant_id uuid REFERENCES tenants(id), name text NOT NULL, unit text NOT NULL, qty numeric DEFAULT 0, min_qty numeric DEFAULT 0, unit_cost numeric DEFAULT 0);",
+    "CREATE TABLE IF NOT EXISTS recipes (id uuid PRIMARY KEY, tenant_id uuid REFERENCES tenants(id), product_id uuid REFERENCES products(id), stock_item_id uuid REFERENCES stock_items(id), qty numeric NOT NULL);",
+    "CREATE TABLE IF NOT EXISTS suppliers (id uuid PRIMARY KEY, tenant_id uuid REFERENCES tenants(id), name text NOT NULL, phone text);",
+    "CREATE TABLE IF NOT EXISTS purchases (id uuid PRIMARY KEY, tenant_id uuid REFERENCES tenants(id), supplier_id uuid REFERENCES suppliers(id), stock_item_id uuid REFERENCES stock_items(id), qty numeric NOT NULL, unit_cost numeric NOT NULL, created_at timestamptz DEFAULT now());",
+    "CREATE TABLE IF NOT EXISTS waste_logs (id uuid PRIMARY KEY, tenant_id uuid REFERENCES tenants(id), stock_item_id uuid REFERENCES stock_items(id), qty numeric NOT NULL, cost numeric NOT NULL, reason text, created_at timestamptz DEFAULT now());",
+    "",
+  ].join("\n");
+  const guideMd = `# Koçari · Restoran & Mutfak Yönetim Sistemi (v${version})
+
+Bu arşiv **Koçari ($400 Tam Ticari Lisans)** kurulum ve geliştirme paketidir.
+
+## Paket İçeriği
+- \`kocari-manifest.json\`: Lisans, sürüm ve Gitmapp Stüdyo meta bilgileri.
+- \`www/index.html\`: 16 modüllü, 3 temalı tam çalışan Koçari web uygulaması.
+- \`www/manifest.webmanifest\`: PWA ana ekran kurulum tanımı.
+- \`www/favicon.ico\`, \`www/apple-touch-icon.png\`, \`www/icon-*.png\`, \`www/art/kocari/kocari-logo.*\`: Kurumsal logo, favicon ve mobil uygulama simgeleri.
+- \`docker/Dockerfile\`, \`docker/docker-compose.yml\`: Tek komutla kendi sunucunda yayınlama.
+- \`db/schema-summary.sql\`: Çok kiracılı PostgreSQL veritabanı şema özeti.
+
+## Hızlı Kurulum (Docker)
+\`\`\`bash
+cd docker && docker compose up -d --build
+\`\`\`
+
+## Gitmapp Stüdyo’da Özelleştirme
+- \`${cleanSite}/#app/kocari?islem=gelistir\` adresinden uygulamayı Gitmapp Stüdyo içinde açıp marka, menü ve tema ayarlarını düzenleyebilirsin.
+`;
+
+  const files = {
+    "kocari-manifest.json": JSON.stringify(manifest, null, 2),
+    "www/index.html": demoHtml,
+    "www/manifest.webmanifest": JSON.stringify(webManifest, null, 2),
+    "docker/Dockerfile": dockerfile,
+    "docker/docker-compose.yml": compose,
+    "db/schema-summary.sql": schemaSql,
+    "KURULUM-VE-YAYIN.md": guideMd,
+  };
+  for (const [zipPath, relPath] of brandAssetEntries) {
+    try {
+      files[zipPath] = readFileSync(new URL(relPath, import.meta.url));
+    } catch {}
+  }
+
+  return packDeliveryFiles(files);
+}
+
+export function registerAppDistribution({ db, route, siteUrl = "https://gitmapp.com", apiBase = "https://api.gitmapp.com", buildVersion, encKey, decKey, isAdmin = () => false }) {
   const icon144 = loadPngAsset("../pwa/icon-144.png", 144);
   const icon180 = loadPngAsset("../pwa/icon-180.png", 180);
   const icon192 = loadPngAsset("../pwa/icon-192.png", 192);
@@ -471,5 +590,92 @@ export function registerAppDistribution({ db, route, siteUrl = "https://gitmapp.
   route("GET", "/api/app/download/gitmapp-store-bundle.zip", ({ res, cors }) => sendArtifact(res, cors, getArtifacts().storeZip));
   route("GET", "/api/app/download/gitmapp-developable-bundle.zip", ({ res, cors }) => sendArtifact(res, cors, getArtifacts().developableZip));
 
-  return { getArtifacts, compareSemver };
+  // ---------- Koçari ($400 Hazır Uygulama) Meta & Lisanslı İndirme ----------
+  const kocariCache = new Map();
+  function getKocariArtifact() {
+    const version = String(typeof buildVersion === "function" ? buildVersion() : buildVersion || "9.64.0").trim() || "9.64.0";
+    const cleanSite = String(siteUrl || "https://gitmapp.com").replace(/\/+$/, "");
+    const cleanApi = String(apiBase || "https://api.gitmapp.com").replace(/\/+$/, "");
+    const key = `${version}|${cleanSite}|${cleanApi}`;
+    if (kocariCache.has(key)) return kocariCache.get(key);
+    const buf = buildKocariBundleZip({ version, releaseDate: RELEASE_DATE, siteUrl: cleanSite, apiBase: cleanApi });
+    const art = {
+      version,
+      cleanSite,
+      cleanApi,
+      buf,
+      sha256: sha256Hex(buf),
+      filename: `kocari-restaurant-os-v${version}.zip`,
+      contentType: "application/zip",
+    };
+    kocariCache.clear();
+    kocariCache.set(key, art);
+    return art;
+  }
+
+  function hasKocariAccess(user) {
+    if (!user) return false;
+    try { if (isAdmin(user)) return true; } catch {}
+    try {
+      const row = db.prepare("SELECT 1 FROM user_licenses WHERE user_id=? AND plan='kocari_app' AND status='active' LIMIT 1").get(user.id);
+      return Boolean(row);
+    } catch {
+      return false;
+    }
+  }
+
+  route("GET", "/api/ready-apps/kocari/meta", () => {
+    const art = getKocariArtifact();
+    return {
+      ok: true,
+      id: "kocari",
+      productCode: "kocari-app",
+      name: "Koçari · Restoran & Mutfak Yönetim Sistemi",
+      priceUsd: 400,
+      priceUsdCents: 40000,
+      version: art.version,
+      releaseDate: RELEASE_DATE,
+      demoPath: "templates/kocari.html",
+      modulesCount: 16,
+      updatesOpen: true,
+      developableInGitmapp: true,
+      downloadUrl: `${art.cleanApi}/api/ready-apps/kocari/download`,
+      packageFilename: art.filename,
+      packageBytes: art.buf.length,
+      packageSha256: art.sha256,
+      requiresLicenseForDownload: true,
+    };
+  });
+
+  route("GET", "/api/ready-apps/kocari/download", ({ user, res, cors }) => {
+    const sendJson = (code, obj) => {
+      const payload = Buffer.from(JSON.stringify(obj), "utf8");
+      res.writeHead(code, {
+        "Content-Type": "application/json; charset=utf-8",
+        "Content-Length": String(payload.length),
+        "Cache-Control": "no-store",
+        ...cors,
+      });
+      res.end(payload);
+      return null;
+    };
+    if (!user) return sendJson(401, { error: "Koçari kurulum paketini indirmek için giriş yap." });
+    if (!hasKocariAccess(user)) {
+      return sendJson(402, { error: "Tam kurulum paketini indirmek için Koçari ($400) lisansı gerekiyor. Ücretsiz demoyu hemen deneyebilirsin." });
+    }
+    const art = getKocariArtifact();
+    res.writeHead(200, {
+      "Content-Type": art.contentType,
+      "Content-Length": String(art.buf.length),
+      "Content-Disposition": `attachment; filename="${art.filename}"`,
+      "X-Content-Type-Options": "nosniff",
+      "X-Content-SHA256": art.sha256,
+      "Cache-Control": "private, no-store",
+      ...cors,
+    });
+    res.end(art.buf);
+    return null;
+  });
+
+  return { getArtifacts, getKocariArtifact, compareSemver };
 }

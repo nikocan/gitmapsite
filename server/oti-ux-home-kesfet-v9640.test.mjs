@@ -80,7 +80,7 @@ test("v9.64.0 statik sözleşme: prompt düğmesi, Keşfet/Anasayfa vitrini, Oti
   assert.match(dockCss, /\.od-panel\{[^}]*z-index:95/);
 
   // 4) index.html & dot.js entegrasyon
-  assert.match(html, /const VERSION="9\.65\.0";/);
+  assert.match(html, /const VERSION="9\.(6[5-9]|[7-9]\d)\.\d+";/);
   assert.match(html, /\{v:"9\.65\.0",date:"2026-12-21",items:\[/);
   assert.doesNotMatch(html, /setTimeout\(\(\)=>dispatchEvent\(new CustomEvent\("gm:live-action",\{detail:\{action:"minimize-panel"\}\}\),900\)\)/);
   assert.match(html, /onCall=\$\{\(\)=>\{window\.GitmappDotAudio\?\.unlock\?\.\(\);openDot\("call",null,\{inlineCall:true,autoVoice:true\}\)\}\}/);

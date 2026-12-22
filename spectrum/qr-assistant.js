@@ -202,6 +202,24 @@
     function GitmappAppsShelf({ go }) {
       return html`<section class="qra-shelf" aria-labelledby="gm-apps-title">
         <div class="qra-shelf-h"><h2 id="gm-apps-title">Gitmapp Uygulamaları</h2><small>Gitmapp ekibinin yaptığı, hemen kullanıma hazır uygulamalar</small></div>
+        <article class="qra-app" data-ready-app="kocari">
+          <div class="qra-app-art" aria-hidden="true" style=${{ background: "radial-gradient(circle at 50% 35%,#3b1720,#140b0e)" }}>
+            <div class="qra-app-phone" style=${{ overflow: "hidden", padding: "12px 8px", justifyContent: "space-between", background: "#18101a", color: "#f4f0f6" }}>
+              <img src="templates/art/kocari/kocari-logo.webp" width="92" height="92" alt="" style=${{ borderRadius: "50%", objectFit: "contain", width: "92px", height: "92px", display: "block" }}/>
+              <span style=${{ color: "#ffd12a", fontSize: "11px", fontWeight: "700" }}>$400 · Canlı Demo</span>
+            </div>
+          </div>
+          <div class="qra-app-b">
+            <span class="qra-kicker">Hazır Uygulama · Canlı Demo Açık</span>
+            <h3>Koçari · Restoran & Mutfak Yönetim Sistemi</h3>
+            <p>Salon, POS, canlı mutfak ekranı (KDS), QR masa siparişi, kasa, stok, reçete, fire, raporlar ve AI danışman tek uygulamada. Önce tam demoyu dene, istersen tek seferlik $400 ticari lisansla satın al.</p>
+            <ul class="qra-app-f"><li>16 tam modül + 3 özgün tema</li><li>Canlı Mutfak/Bar KDS ve termal fiş</li><li>QR masa menüsü ve Garson Asistan</li><li>Docker + SQL kurulum paketi dahil</li></ul>
+            <div class="qra-app-acts">
+              <button class="btn" type="button" onClick=${() => { track("gitmapp_app_open", { app: "kocari-demo" }); go("app/kocari?islem=demo"); }}><${Icon} n="play" s=${15}/> Canlı Demoyu Dene</button>
+              <button class="btn g" type="button" onClick=${() => { track("gitmapp_app_open", { app: "kocari" }); go("app/kocari"); }}><${Icon} n="sparkles" s=${15}/> $400 · İncele ve Satın Al</button>
+            </div>
+          </div>
+        </article>
         <article class="qra-app">
           <div class="qra-app-art" aria-hidden="true"><div class="qra-app-phone"><img src="pwa/icon-192.png?v=corp3" width="52" height="52" alt="" style=${{ borderRadius: "14px", display: "block" }}/><span>$990 · Tam Sürüm</span></div></div>
           <div class="qra-app-b">

@@ -79,7 +79,7 @@
 <link rel="stylesheet" href="spectrum/dot-spatial.css?v=9.49.0">
 <link rel="stylesheet" href="spectrum/dot-stage.css?v=9.17.0">
 <link rel="stylesheet" href="spectrum/editorial-showcase.css?v=9.52.9">
-<link rel="stylesheet" href="spectrum/gitmapp-store-page.css?v=9.52.9">
+<link rel="stylesheet" href="spectrum/gitmapp-store-page.css?v=9.66.0">
 <link rel="stylesheet" href="spectrum/work-journal.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/gemini-purity.css?v=9.52.18">
@@ -175,7 +175,7 @@
 <script src="spectrum/dot-guardian.js?v=9.61.0"></script>
 <script src="spectrum/oti-build-guide.js?v=9.51.0"></script>
 <script src="spectrum/editorial-showcase.js?v=9.51.0"></script>
-<script src="spectrum/gitmapp-store-page.js?v=9.65.0"></script>
+<script src="spectrum/gitmapp-store-page.js?v=9.66.0"></script>
 <script src="spectrum/dot.js?v=9.65.0"></script>
 <script src="spectrum/agent-mcp-actions.js?v=9.37.0"></script>
 <script src="spectrum/antigravity-flow.js?v=9.61.0"></script>
@@ -236,7 +236,7 @@ const ROUTE_BUNDLES={
  "mail-inbox":{css:["spectrum/mail-inbox.css?v=9.52.9"],js:["spectrum/mail-inbox.js?v=7.9.0"]},
  "effects":{css:["spectrum/discovery.css?v=9.52.9"],js:["spectrum/discovery.js?v=1"]},
  "download-legal":{css:["spectrum/download-legal.css?v=9.52.9"],js:["spectrum/download-legal.js?v=9.23.0"]},
- "qr-assistant":{css:["spectrum/qr-assistant.css?v=9.52.9"],js:["spectrum/qr-assistant.js?v=9.52.0"]},
+ "qr-assistant":{css:["spectrum/qr-assistant.css?v=9.66.0"],js:["spectrum/qr-assistant.js?v=9.66.0"]},
  "google-workspace":{css:["spectrum/google-workspace.css?v=9.52.9"],js:["spectrum/google-workspace.js?v=9.52.14"]},
  "code-workspace":{css:["spectrum/code-workspace.css?v=9.52.9"],js:["spectrum/code-workspace.js?v=9.24.0"]},
  "server-workspace":{css:["spectrum/server-workspace.css?v=9.52.18"],js:["spectrum/server-workspace.js?v=9.52.14"]},
@@ -361,8 +361,14 @@ const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.Admin
 // Sol alt çalışma ortamı etiketi: proje kimliği (app:xxx) yerine proje adı, depo için kısa ad gösterilir (K10).
 const envPillLabel=(repo,apps)=>{const r=String(repo||"");if(!r)return "Gitmapp Bulut · Hazır";if(r.startsWith("app:")){const id=r.slice(4);const hit=(Array.isArray(apps)?apps:(apps?.items||[])).find(a=>a.id===id);return hit?.title?"Gitmapp Bulut · "+hit.title:"Gitmapp Bulut · Proje"}return r.split("/").pop()};
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.65.0";
+const VERSION="9.66.0";
 const CHANGELOG=[
+ {v:"9.66.0",date:"2026-12-22",items:[
+  "Koçari · Restoran & Mutfak Yönetim Sistemi hazır uygulamalar içine tam kapsamlı olarak eklendi (Keşfet › Gitmapp Uygulamaları, Şablonlar ve ⌘K arama). #app/kocari vitrin sayfasından giriş gerektirmeden hemen denenebilir.",
+  "16 modüllü ve 3 özgün temalı (Gece Kadife, Zümrüt Salon, Bakır Sabah) tam etkileşimli canlı demo eklendi (templates/kocari.html, templates/art/kocari/*.webp): Salon/Teras/Bahçe masa haritası, atomik masa taşıma/birleştirme, POS adisyon, canlı Mutfak/Bar KDS, QR masa siparişi ve Garson Asistan, kasa vardiyası/kör sayım, stok, reçete, satın alma, fire, kâr-zarar raporları (CSV), personel rolleri, AI Danışman ve 80/58 mm termal fiş.",
+  "Tek seferlik $400 ticari lisans satın alma akışı açıldı (Stripe USD / Havale-EFT, /api/ready-apps/kocari, /api/billing/kocari-checkout, /api/billing/kocari-activate, GM-KOC-XXXX-XXXX-XXXX anahtarı) ve lisans korumalı kurulum ZIP paketi (/api/ready-apps/kocari/download — Docker + SQL şema özeti dahil) eklendi.",
+  "Koçari kurumsal logosu, şeffaf favicon seti (favicon.ico, 16×16, 32×32) ve mobil uygulama simgeleri (apple-touch-icon, 192×192, 512×512, maskable 512×512) hazırlandı; canlı demo, vitrin kartları ve lisanslı kurulum ZIP paketi bu görsellerle güncellendi."
+ ]},
  {v:"9.65.0",date:"2026-12-21",items:[
   "Prompt gönder/durdur düğmesi yenilendi: Safari/iPad'de simgeyi bölen pasta dilimi halkası ve çift mavi-pembe halka kaldırıldı; yerine uygulama yüzeyi ve vurgu rengiyle uyumlu zarif yuvarlak düğme ve ince döner halka getirildi.",
   "Keşfet sadeleştirildi ve anasayfa zenginleştirildi: Keşfet'teki resimsiz 'Sana özel fikirler' bölümü Otomasyon sayfasına taşındı; Keşfet doğrudan tanıtım filmi ve görsel vitrinle açılır. Anasayfada prompt alanının altına tanıtım filmi ve öne çıkan vitrin bölümleri eklendi; tanıtım videosu yalnız ekranda göründüğünde oynatılır.",
@@ -2459,7 +2465,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
 <script src="spectrum/seven-studio.js?v=9.64.0"></script>
-<script src="spectrum/seven-catalog.js?v=9.52.7"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
+<script src="spectrum/seven-catalog.js?v=9.66.0"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.65.0"></script>
 <script>
 const getPublishCenterMod=()=>_lazyMods.publishCenter||(_lazyMods.publishCenter=window.GitmappPublishCenter?window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog}):null);

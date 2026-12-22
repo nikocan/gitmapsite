@@ -264,8 +264,8 @@ function Store(props){
  const Eco = window.__gmAssistantEcosystem;
  const Editorial = useMemo(() => (typeof window !== "undefined" && window.GitmappEditorial ? window.GitmappEditorial.create({ React, html, Icon }) : null), []);
  const AppStoreUI = useMemo(() => (typeof window !== "undefined" && window.GitmappAppStore ? window.GitmappAppStore.create({
-  React, html, Icon, api, API, toast: props.toast, copyText: typeof copyText === "function" ? copyText : undefined,
-  version: typeof VERSION !== "undefined" ? VERSION : "9.52.0",
+  React, html, Icon, api, API, getToken: () => (typeof TOK !== "undefined" ? TOK.get() : ""), toast: props.toast, copyText: typeof copyText === "function" ? copyText : undefined,
+  version: typeof VERSION !== "undefined" ? VERSION : "9.64.0",
   changelog: typeof CHANGELOG !== "undefined" ? CHANGELOG : []
  }) : null), []);
  const [editorialDetail, setEditorialDetail] = useState(null);
@@ -397,30 +397,35 @@ function Store(props){
 function AppDetail({slug,go,backToStore,auth,openAuth,openInStudio,startTemplate,onOpenExample,installed,installApp,toast,apiOn,healthError,retry}){
  const cleanSlug=String(slug||"").split("?")[0];
  const isFlagship=cleanSlug==="gitmapp";
- const FlagshipStoreUI=useMemo(()=>(isFlagship&&typeof window!=="undefined"&&window.GitmappAppStore?window.GitmappAppStore.create({
-  React,html,Icon,api,API,toast,copyText:typeof copyText==="function"?copyText:undefined,
-  version:typeof VERSION!=="undefined"?VERSION:"9.52.0",
+ const isKocari=cleanSlug==="kocari";
+ const isSpecial=isFlagship||isKocari;
+ const FlagshipStoreUI=useMemo(()=>(isSpecial&&typeof window!=="undefined"&&window.GitmappAppStore?window.GitmappAppStore.create({
+  React,html,Icon,api,API,getToken:()=>(typeof TOK!=="undefined"?TOK.get():""),toast,copyText:typeof copyText==="function"?copyText:undefined,
+  version:typeof VERSION!=="undefined"?VERSION:"9.64.0",
   changelog:typeof CHANGELOG!=="undefined"?CHANGELOG:[]
- }):null),[isFlagship]);
+ }):null),[isSpecial]);
  const initialAction=useMemo(()=>{
-  if(!isFlagship||typeof location==="undefined")return "";
+  if(!isSpecial||typeof location==="undefined")return "";
   const q=String(location.hash||"").split("?")[1]||"";
   return new URLSearchParams(q).get("islem")||"";
- },[isFlagship,slug]);
+ },[isSpecial,slug]);
  const [a,setA]=useState(null);const [sale,setSale]=useState(null),[saleBusy,setSaleBusy]=useState(false);const [err,setErr]=useState("");const [sim,setSim]=useState([]);const [dev,setDev]=useState([]);const [live,setLive]=useState(null);
  const [wish,setWish]=useState(()=>!!(LS.get("wish",{})||{})[cleanSlug]);const [more,setMore]=useState(false);const [sup,setSup]=useState(false);const shots=useRef(null);
- useEffect(()=>{if(isFlagship)return;setA(null);setErr("");if(!apiOn)return;api("GET","/api/store/"+encodeURIComponent(cleanSlug)).then(j=>{setA(j.app);track("store_open",{repo:"app:"+cleanSlug});
+ useEffect(()=>{if(isSpecial)return;setA(null);setErr("");if(!apiOn)return;api("GET","/api/store/"+encodeURIComponent(cleanSlug)).then(j=>{setA(j.app);track("store_open",{repo:"app:"+cleanSlug});
    api("GET","/api/store?cat="+j.app.category).then(x=>setSim(x.apps.filter(y=>y.slug!==cleanSlug).slice(0,5))).catch(()=>{});
-   api("GET","/api/store").then(x=>setDev(x.apps.filter(y=>y.author===j.app.author&&y.slug!==cleanSlug).slice(0,4))).catch(()=>{})}).catch(e=>setErr(e.message));window.scrollTo(0,0)},[cleanSlug,isFlagship,apiOn]);
+   api("GET","/api/store").then(x=>setDev(x.apps.filter(y=>y.author===j.app.author&&y.slug!==cleanSlug).slice(0,4))).catch(()=>{})}).catch(e=>setErr(e.message));window.scrollTo(0,0)},[cleanSlug,isSpecial,apiOn]);
  useEffect(()=>{
-  if(isFlagship)return;
+  if(isSpecial)return;
   setSale(null);if(!apiOn||!auth.user||!a?.price||a.slug!==cleanSlug)return;
   const ctl=new AbortController();
   api("GET","/api/store/"+encodeURIComponent(cleanSlug)+"/sale",undefined,ctl.signal).then(j=>{if(!ctl.signal.aborted)setSale(j.sale)}).catch(()=>{});
   return ()=>ctl.abort();
- },[cleanSlug,isFlagship,a?.slug,a?.price,apiOn,auth.user?.id]);
+ },[cleanSlug,isSpecial,a?.slug,a?.price,apiOn,auth.user?.id]);
  if(isFlagship&&FlagshipStoreUI?.GitmappAppStorePage){
   return html`<${FlagshipStoreUI.GitmappAppStorePage} auth=${auth} openAuth=${openAuth} installed=${installed} installApp=${installApp} go=${go} backToStore=${backToStore} onOpenExample=${onOpenExample} initialAction=${initialAction}/>`;
+ }
+ if(isKocari&&FlagshipStoreUI?.KocariAppStorePage){
+  return html`<${FlagshipStoreUI.KocariAppStorePage} auth=${auth} openAuth=${openAuth} go=${go} backToStore=${backToStore} onOpenExample=${onOpenExample} initialAction=${initialAction}/>`;
  }
  async function buy(){
   if(!auth.user){openAuth("Satın alma talebi için giriş yapın.");return}
@@ -1207,6 +1212,18 @@ function TemplatesPage({onUse,canAdapt,go}){
  return html`<div class="explore tpl-catalog gallery-page">
   <${CollectionNav} page="sablonlar" go=${go}/>
   <${CollectionHero} title="Şablonlar" copy="Bir başlangıç seç. Çalışan ekranları incele, kendi fikrine göre geliştir." action=${()=>go("tasarim-kutuphanesi")} cta="Tasarım kütüphanesini aç"/>
+  <section class="gm-kocari-spotlight" aria-label="Hazır Uygulama: Koçari Restoran ve Mutfak Sistemi">
+   <img src="templates/art/kocari/kocari-logo.webp" alt="Koçari Kuru Fasulye kurumsal logosu" loading="lazy" style=${{ objectFit: "contain", padding: "10px", background: "radial-gradient(circle at 50% 45%,#34141b,#140b0e)" }}/>
+   <div class="gm-kocari-spotlight-b">
+    <span class="gm-gas-pill is-ok">Hazır Uygulama · $400 · Canlı Demo Açık</span>
+    <h3>Koçari · Restoran &amp; Mutfak Yönetim Sistemi</h3>
+    <p>16 modül (Salon, POS, Mutfak KDS, QR Masa Siparişi, Kasa, Stok, Reçete, Fire, Raporlar, AI Danışman) ve 3 özgün tema. Önce demoyu dene, istersen tek seferlik $400 lisansla satın al.</p>
+    <div class="qra-app-acts">
+     <button type="button" class="btn" onClick=${()=>go("app/kocari?islem=demo")}><${Icon} n="play" s=${15}/> Canlı Demoyu Dene</button>
+     <button type="button" class="btn g" onClick=${()=>go("app/kocari")}><${Icon} n="sparkles" s=${15}/> $400 · İncele ve Satın Al</button>
+    </div>
+   </div>
+  </section>
   ${Editorial && html`<div class="gm-es-discover-stage" style=${{marginTop:14,marginBottom:16}}>
    <${Editorial.EditorialCollectionRail} title="Koleksiyonları keşfet" onPickCollection=${pickCollection}/>
   </div>`}
@@ -2093,7 +2110,7 @@ function Automations({auth,apiOn,healthError,retry,openAuth,go,toast}){
 function CommandPalette({close,go,openInStudio,onTpl,auth,sessions=[],openSession,sessName=r=>r.title||""}){
  const [q,setQ]=useState("");const [i,setI]=useState(0);const [apps,setApps]=useState([]);const [store,setStore]=useState([]);const ref=useRef(null),listRef=useRef(null);
  useEffect(()=>{ref.current&&ref.current.focus();if(API_ON){if(auth.user)api("GET","/api/apps").then(j=>setApps(j.apps)).catch(()=>{});api("GET","/api/store").then(j=>setStore(j.apps)).catch(()=>{})}},[]);
- const P=[["pro","gem","Gitmapp Pro · $199","Ömür boyu lisans ve Store sürümü"],["indir","download","Uygulamayı İndir","Android APK, iOS ve masaüstü PWA"],["ajanlar","gitmappAgent","Ajan Merkezi","Hizmet başına uzman ajanlar"],...(auth?.user?.admin?[["raporlar","file","Raporlar ve çıktılar","Ajan işleri, modeller, müdahaleler"]]:[["raporlar","file","Raporlar ve çıktılar","Ajan işleri ve özetler"]]),["core","shield","Core Agent · Siteler","Canlı site ve sunucu yönetimi"],["muhendis","code","Oracle ve SAP","Geliştirici atölyesi"],["studio","hammer","Yeni proje","Geliştir"],["uygulamalarim","folder","Projeler",""],["sablonlar","layers","Şablonlar",""],["temalar","palette","Temalar",""],["ui-kitler","grid","UI Kitler",""],["depo","box","Depo","Site görsellerini indir ve ayrıştır"],["beceriler","brain","Beceri Kütüphanesi","Sektörüne göre hazır uygulama becerileri"],["akademi","bookOpen","Akademi","Dersler, komutlar ve anlatımlı turlar"],["baglantilar","plug","Bağlantılar",""],["magaza","star","Keşfet",""],["eylem","bell","Eylem merkezi",""],["otomasyon","automation","Git8","Otomasyon kuralları"],...(auth?.user?.admin?[["modeller","cpu","Dil modelleri",""]]:[]),["hesabim","user","Hesabım",""],["guncel","download","Güncellemeler",""]];
+ const P=[["app/kocari","sparkles","Koçari · Restoran Sistemi ($400)","Hazır uygulama · canlı demo ve $400 tam lisans"],["pro","gem","Gitmapp Pro · $199","Ömür boyu lisans ve Store sürümü"],["indir","download","Uygulamayı İndir","Android APK, iOS ve masaüstü PWA"],["ajanlar","gitmappAgent","Ajan Merkezi","Hizmet başına uzman ajanlar"],...(auth?.user?.admin?[["raporlar","file","Raporlar ve çıktılar","Ajan işleri, modeller, müdahaleler"]]:[["raporlar","file","Raporlar ve çıktılar","Ajan işleri ve özetler"]]),["core","shield","Core Agent · Siteler","Canlı site ve sunucu yönetimi"],["muhendis","code","Oracle ve SAP","Geliştirici atölyesi"],["studio","hammer","Yeni proje","Geliştir"],["uygulamalarim","folder","Projeler",""],["sablonlar","layers","Şablonlar",""],["temalar","palette","Temalar",""],["ui-kitler","grid","UI Kitler",""],["depo","box","Depo","Site görsellerini indir ve ayrıştır"],["beceriler","brain","Beceri Kütüphanesi","Sektörüne göre hazır uygulama becerileri"],["akademi","bookOpen","Akademi","Dersler, komutlar ve anlatımlı turlar"],["baglantilar","plug","Bağlantılar",""],["magaza","star","Keşfet",""],["eylem","bell","Eylem merkezi",""],["otomasyon","automation","Git8","Otomasyon kuralları"],...(auth?.user?.admin?[["modeller","cpu","Dil modelleri",""]]:[]),["hesabim","user","Hesabım",""],["guncel","download","Güncellemeler",""]];
  const SAHNE_CMDS=[["developer","code","Gitmapp Sahne: Geliştirici","Antigravity Plan → Kod → Denetmen akışı"],["assistant","bot","Gitmapp Sahne: Asistan Oluşturucu","Hazır AI asistan kurulum sihirbazı"],["playful","sparkles","Gitmapp Sahne: Eğlenceli Gitmapp","Oyunlar ve yaratıcı sahneler"]];
  const ql=q.toLocaleLowerCase("tr");const m=s=>!ql||String(s).toLocaleLowerCase("tr").includes(ql);
  const res=[...(openSession?[...sessions].sort((x,y)=>(y.at||0)-(x.at||0)).filter(r=>m(sessName(r)+" "+(r.prompt||"")+" "+(r.ws?.label||""))).slice(0,ql?8:5).map(r=>({g:"Geçmiş",ic:r.kind==="chat"?"msgSpark":"codeXml",t:sessName(r),s:[r.ws?.label||"Taslak",r.status==="running"?"sürüyor":"",nsAgo(r.at)].filter(Boolean).join(" · "),run:()=>openSession(r)})):[]),...SAHNE_CMDS.filter(x=>m(x[2]+" "+x[3])).map(x=>({g:"Gitmapp Sahne",ic:x[1],t:x[2],s:x[3],run:()=>{window.GitmappSahne?.setSahne?.(x[0],{sync:true,adoptAccent:true});go("ana")}})),...[...P,["__tasks","list","Arka plan görevleri","Çalışan ve biten işler"]].filter(p=>m(p[2])).map(p=>({g:"Sayfalar",ic:p[1],t:p[2],s:p[3],run:()=>p[0]==="__tasks"?tasksOpen():go(p[0])})),...apps.filter(a=>m(a.title)).slice(0,6).map(a=>({g:"Projelerin",ic:"folder",t:a.title,s:a.status==="published"?"Yayında":"Taslak",run:async()=>{const j=await api("GET","/api/apps/"+a.id);openInStudio(j.app)}})),...TEMPLATE_LIB.filter(t=>m(t.name+" "+t.sector)).map(t=>({g:"Şablonlar",ic:"layers",t:t.name,s:t.sector,run:()=>onTpl(t)})),...store.filter(a=>ql&&m(a.title)).slice(0,6).map(a=>({g:"Mağaza",ic:"apps",t:a.title,s:a.author,run:()=>go("app/"+a.slug)})),...(ghFind(q)?[{g:"GitHub",ic:"github",t:"Önizle: "+ghShort(ghFind(q)),s:"Geliştir ve Tasarım'a al",run:()=>dispatchEvent(new CustomEvent("gm:gh",{detail:{url:ghFind(q),auto:false}}))},{g:"GitHub",ic:"rocket",t:"Projeyi devral: "+ghShort(ghFind(q)),s:"Kontrol et ve canlıya al",run:()=>dispatchEvent(new CustomEvent("gm:gh",{detail:{url:ghFind(q),auto:true}}))}]:[]),...(ql?[{g:"Yapay zekâ",ic:"sparkles",t:"“"+q+"” için uygulama yap",s:"Geliştir'de başlat",run:()=>go("studio",{prompt:q})}]:[])];

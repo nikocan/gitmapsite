@@ -24,6 +24,14 @@ const APP_EDITION_FEATURES = [
   { title: "5.000 Başlangıç Kredisi", desc: "Lisans aktivasyonunda hesabına tanımlanan 5.000 üretim kredisi ve ömür boyu ticari kullanım hakkı." }
 ];
 
+const KOCARI_FEATURES = [
+  { title: "Salon, POS & Atomik Masa Yönetimi", desc: "Salon/Teras/Bahçe masa haritası, kurs bazlı sipariş, ürün notu, ikram/iptal ve atomik masa taşıma/birleştirme." },
+  { title: "Canlı Mutfak & Bar (KDS) + Fiş", desc: "İstasyon bazlı canlı biletler, gecikme uyarıları, sesli hazır bildirimi ve 80/58 mm termal fiş yazdırma." },
+  { title: "QR Masa Siparişi & Garson Asistan", desc: "Her masa için QR kartı, alerjen/kalori içeren mobil misafir menüsü ve doğrudan mutfağa düşen sipariş." },
+  { title: "Kasa, Stok, Reçete, Fire & Satın Alma", desc: "Reçeteye bağlı otomatik stok düşümü, kalan porsiyon uyarısı, tedarikçi mal kabul ve kör sayımlı kasa kapanışı." },
+  { title: "Kâr-Zarar, AI Danışman & 3 Tema", desc: "Dönem karşılaştırmalı kâr-zarar, CSV dışa aktarma, canlı veriden yanıtlayan AI Danışman, Docker + SQL kurulum paketi." }
+];
+
 export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg, tiers, isAdmin }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS credit_packs(id TEXT PRIMARY KEY, credits INTEGER NOT NULL, bonus INTEGER DEFAULT 0, price INTEGER NOT NULL,
@@ -71,6 +79,11 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     appEditionSubtitle: "İndirilebilir çok platformlu Gitmapp paketi, sürekli güncellemeler, Gitmapp Stüdyo geliştirilebilirliği ve 5.000 başlangıç kredisi",
     appEditionPriceUsdCents: 99000,
     appEditionCredits: 5000,
+    kocariEnabled: true,
+    kocariTitle: "Koçari · Restoran & Mutfak Yönetim Sistemi",
+    kocariSubtitle: "Salon, POS, Mutfak KDS, QR Masa Siparişi, Kasa, Stok, Reçete, Fire, Raporlar ve AI Danışman — tek seferlik tam ticari lisans",
+    kocariPriceUsdCents: 40000,
+    kocariCredits: 0,
     supportEmail: "destek@gitmapp.com", companyLegalName: "Gitmapp Teknoloji", companyTaxId: "", companyAddress: "İstanbul, Türkiye"
   };
   const readS = () => { const r = q("SELECT v FROM server_settings WHERE k='billing'").get(); let v = {}; try { v = r ? JSON.parse(r.v) : {}; } catch { } return { ...DEF, ...v }; };
@@ -138,6 +151,7 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
   const newLicId = () => "LIC" + crypto.randomBytes(6).toString("hex").toUpperCase();
   const newLicenseKey = () => "GM-PRO-" + crypto.randomBytes(2).toString("hex").toUpperCase() + "-" + crypto.randomBytes(2).toString("hex").toUpperCase() + "-" + crypto.randomBytes(2).toString("hex").toUpperCase();
   const newAppLicenseKey = () => "GM-APP-" + crypto.randomBytes(2).toString("hex").toUpperCase() + "-" + crypto.randomBytes(2).toString("hex").toUpperCase() + "-" + crypto.randomBytes(2).toString("hex").toUpperCase();
+  const newKocariLicenseKey = () => "GM-KOC-" + crypto.randomBytes(2).toString("hex").toUpperCase() + "-" + crypto.randomBytes(2).toString("hex").toUpperCase() + "-" + crypto.randomBytes(2).toString("hex").toUpperCase();
   const log = (uid, amount, reason) => q("INSERT INTO credit_log(user_id,amount,reason) VALUES(?,?,?)").run(uid, amount, reason);
 
   function userProSummary(userId) {
@@ -147,7 +161,7 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     return { active: row.status === "active", plan: row.plan, licenseKey: row.license_key, status: row.status, activatedAt: row.activated_at };
   }
 
-  // Ödemeyi tamamla: krediyi ve gerekiyorsa Pro / Tam Sürüm lisansını yükle (tek sefer)
+  // Ödemeyi tamamla: krediyi ve gerekiyorsa Pro / Tam Sürüm / Koçari lisansını yükle (tek sefer)
   function finalize(id, reference, extra = {}) {
     db.exec("BEGIN IMMEDIATE");
     try {
@@ -156,16 +170,19 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
       q("UPDATE payments SET status='paid', paid=datetime('now'), reference=COALESCE(?,reference), intent=COALESCE(?,intent) WHERE id=? AND status='pending'").run(reference || null, extra.intent || null, id);
       const isPro = p.product_type === "pro_license";
       const isAppEdition = p.product_type === "app_edition";
+      const isKocari = p.product_type === "kocari_app";
       if (p.user_id && p.credits > 0) {
         q("UPDATE users SET credits=COALESCE(credits,0)+? WHERE id=?").run(p.credits, p.user_id);
-        const label = isAppEdition ? "Gitmapp Uygulaması ($990) lisansı · " : isPro ? "Gitmapp Pro lisansı · " : "Kredi satın alma · ";
+        const label = isKocari ? "Koçari ($400) lisansı · " : isAppEdition ? "Gitmapp Uygulaması ($990) lisansı · " : isPro ? "Gitmapp Pro lisansı · " : "Kredi satın alma · ";
         log(p.user_id, p.credits, label + p.id + (p.method === "stripe" ? " · kart" : " · havale"));
       }
-      if (isPro || isAppEdition) {
+      if (isPro || isAppEdition || isKocari) {
         const already = q("SELECT id FROM user_licenses WHERE payment_id=?").get(p.id);
         if (!already) {
+          const planName = isKocari ? "kocari_app" : isAppEdition ? "app_edition" : "pro";
+          const licKey = isKocari ? newKocariLicenseKey() : isAppEdition ? newAppLicenseKey() : newLicenseKey();
           q("INSERT INTO user_licenses(id,user_id,plan,license_key,status,payment_id,price_cents,currency,note) VALUES(?,?,?,?,?,?,?,?,?)")
-            .run(newLicId(), p.user_id || null, isAppEdition ? "app_edition" : "pro", isAppEdition ? newAppLicenseKey() : newLicenseKey(), "active", p.id, p.amount, p.currency || "usd", p.method === "stripe" ? "Stripe Checkout" : "Havale/EFT");
+            .run(newLicId(), p.user_id || null, planName, licKey, "active", p.id, p.amount, p.currency || "usd", p.method === "stripe" ? "Stripe Checkout" : "Havale/EFT");
         }
       }
       db.exec("COMMIT"); return { done: true, payment: q("SELECT * FROM payments WHERE id=?").get(id) };
@@ -225,6 +242,26 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
       priceTryKurus: Math.round((usdCents / 100) * rate * 100),
       credits: Math.max(0, Math.round(+s.appEditionCredits ?? DEF.appEditionCredits)),
       enabled: s.appEditionEnabled !== false,
+      updatesOpen: true,
+      developableInGitmapp: true
+    };
+  };
+
+  const kocariProductInfo = (s) => {
+    const usdCents = Math.max(100, Math.round(+s.kocariPriceUsdCents || 40000));
+    const rate = Math.max(1, +s.usdTryRate || 35.5);
+    return {
+      id: "kocari-app",
+      slug: "kocari",
+      title: s.kocariTitle || DEF.kocariTitle,
+      subtitle: s.kocariSubtitle || DEF.kocariSubtitle,
+      priceUsd: Math.round(usdCents / 100),
+      priceUsdCents: usdCents,
+      usdTryRate: rate,
+      priceTryKurus: Math.round((usdCents / 100) * rate * 100),
+      credits: Math.max(0, Math.round(+s.kocariCredits ?? DEF.kocariCredits)),
+      enabled: s.kocariEnabled !== false,
+      demoOpen: true,
       updatesOpen: true,
       developableInGitmapp: true
     };
@@ -482,6 +519,119 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     }
   });
 
+  // ---------- Koçari · Hazır Uygulama ($400 Tam Ticari Lisans) ----------
+  route("GET", "/api/ready-apps/kocari", ({ user }) => {
+    const s = readS();
+    const out = {
+      product: kocariProductInfo(s),
+      demoUrl: "templates/kocari.html",
+      features: KOCARI_FEATURES,
+      methods: {
+        card: cardOn(),
+        havale: havaleOn() ? { iban: s.iban, usdIban: s.usdIban, swiftCode: s.swiftCode, name: s.accountName, bank: s.bank } : null
+      },
+      seller: {
+        legalName: s.companyLegalName,
+        taxId: s.companyTaxId,
+        address: s.companyAddress,
+        supportEmail: s.supportEmail
+      }
+    };
+    if (user) {
+      const lic = q("SELECT * FROM user_licenses WHERE user_id=? AND plan='kocari_app' ORDER BY CASE WHEN status='active' THEN 0 ELSE 1 END, activated_at DESC LIMIT 1").get(user.id);
+      out.license = pubLicense(lic);
+      out.owned = Boolean((lic && lic.status === "active") || isAdmin(user));
+      out.billingProfile = pubProfile(q("SELECT * FROM billing_profiles WHERE user_id=?").get(user.id), user);
+      out.payments = q("SELECT * FROM payments WHERE user_id=? AND product_type='kocari_app' ORDER BY created DESC LIMIT 10").all(user.id).map(pubPay);
+    }
+    return out;
+  });
+
+  route("POST", "/api/billing/kocari-checkout", async ({ user, body }) => {
+    need(user, 401, "Satın almak için giriş yap.");
+    const s = readS();
+    const prod = kocariProductInfo(s);
+    need(prod.enabled, 400, "Koçari satışı şu an kapalı.");
+    need(["card", "havale"].includes(body.method), 400, "Ödeme yöntemini seç.");
+    const method = body.method === "havale" ? "havale" : "stripe";
+    need(method === "havale" ? havaleOn() : cardOn(), 400, method === "havale" ? "Havale/EFT şu an kullanılamıyor." : "Kart ile ödeme şu an kullanılamıyor.");
+
+    let snapshot = null;
+    if (body.billingProfile && typeof body.billingProfile === "object") {
+      snapshot = saveProfile(user.id, body.billingProfile, user);
+    } else {
+      snapshot = pubProfile(q("SELECT * FROM billing_profiles WHERE user_id=?").get(user.id), user);
+    }
+
+    const currency = method === "stripe"
+      ? "usd"
+      : (body.currency === "usd" && s.usdIban ? "usd" : (s.iban ? "try" : "usd"));
+    const amount = currency === "usd" ? prod.priceUsdCents : prod.priceTryKurus;
+    if (body.quote) {
+      need(body.quote.amount === amount && body.quote.currency === currency, 409, "Güncel fiyat değişti. Sayfayı yenileyip tekrar dene.");
+    }
+
+    const open = q("SELECT COUNT(*) n FROM payments WHERE user_id=? AND status='pending' AND created>datetime('now','-1 day')").get(user.id).n;
+    need(open < 5, 429, "Bekleyen çok fazla ödeme talebin var. Önce onları tamamla ya da iptal et.");
+
+    const id = newId();
+    const consentAt = body.termsAccepted === true ? new Date().toISOString() : null;
+    const consentVersion = body.termsAccepted === true ? String(body.termsVersion || "2026-12-21").slice(0, 40) : null;
+    q("INSERT INTO payments(id,user_id,pack_id,credits,amount,currency,method,reference,product_type,product_code,billing_snapshot,consent_at,consent_version) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)")
+      .run(id, user.id, null, prod.credits, amount, currency, method, method === "havale" ? id : null, "kocari_app", "kocari-app", JSON.stringify(snapshot), consentAt, consentVersion);
+
+    if (method === "havale") {
+      const iban = currency === "usd" && s.usdIban ? s.usdIban : (s.iban || s.usdIban);
+      return {
+        payment: pubPay(q("SELECT * FROM payments WHERE id=?").get(id)),
+        havale: { iban, swiftCode: s.swiftCode, name: s.accountName, bank: s.bank, currency }
+      };
+    }
+
+    const back = safeReturn(body.returnUrl) + "#app/kocari";
+    const reqLocale = String(body.locale || "").trim().toLowerCase();
+    const checkoutLocale = ALLOWED_CHECKOUT_LOCALES.includes(reqLocale) ? reqLocale : "tr";
+    try {
+      const ses = await stripe("POST", "/checkout/sessions", {
+        mode: "payment", client_reference_id: id, customer_email: snapshot.email || user.email,
+        "metadata[payment_id]": id, "metadata[product_type]": "kocari_app", "payment_intent_data[metadata][payment_id]": id,
+        "line_items[0][quantity]": "1",
+        "line_items[0][price_data][currency]": "usd",
+        "line_items[0][price_data][unit_amount]": String(amount),
+        "line_items[0][price_data][product_data][name]": prod.title + " — $400 Tam Ticari Lisans",
+        success_url: back + "?odeme=" + id + "&urun=kocari-app",
+        cancel_url: back + "?odeme=" + id + "&urun=kocari-app&iptal=1",
+        locale: checkoutLocale,
+      });
+      q("UPDATE payments SET session=? WHERE id=?").run(ses.id, id);
+      return { payment: pubPay(q("SELECT * FROM payments WHERE id=?").get(id)), url: ses.url };
+    } catch (e) {
+      q("UPDATE payments SET status='failed', note=? WHERE id=?").run(String(e.message).slice(0, 200), id);
+      throw e;
+    }
+  });
+
+  route("POST", "/api/billing/kocari-activate", ({ user, body }) => {
+    need(user, 401, "Lisans etkinleştirmek için giriş yap.");
+    const key = String(body.licenseKey || "").trim().toUpperCase();
+    need(/^GM-KOC-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key), 400, "Lisans anahtarı biçimi geçersiz (GM-KOC-XXXX-XXXX-XXXX).");
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const row = q("SELECT * FROM user_licenses WHERE license_key=? AND plan='kocari_app'").get(key);
+      if (!row) { db.exec("COMMIT"); throw new HttpErr(404, "Lisans anahtarı bulunamadı."); }
+      if (row.status !== "active") { db.exec("COMMIT"); throw new HttpErr(400, "Bu lisans anahtarı iptal edilmiş veya pasif."); }
+      if (row.user_id && row.user_id !== user.id) { db.exec("COMMIT"); throw new HttpErr(409, "Bu lisans anahtarı başka bir hesaba tanımlı."); }
+      if (!row.user_id) {
+        q("UPDATE user_licenses SET user_id=?, activated_at=datetime('now') WHERE id=? AND user_id IS NULL").run(user.id, row.id);
+      }
+      db.exec("COMMIT");
+      return { ok: true, alreadyActive: row.user_id === user.id, license: pubLicense(q("SELECT * FROM user_licenses WHERE id=?").get(row.id)) };
+    } catch (e) {
+      try { db.exec("ROLLBACK"); } catch {}
+      throw e;
+    }
+  });
+
   route("POST", "/api/billing/checkout", async ({ user, body }) => {
     need(user, 401, "Kredi yüklemek için giriş yapın.");
     const pack = q("SELECT * FROM credit_packs WHERE id=? AND active=1").get(String(body.pack || ""));
@@ -516,7 +666,7 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
   route("POST", "/api/billing/payments/:id/verify", async ({ user, params }) => {
     const payment = await verifyStripe(mine(user, params.id));
     const out = { payment: pubPay(payment) };
-    if ((payment?.product_type === "pro_license" || payment?.product_type === "app_edition") && payment?.status === "paid") {
+    if ((payment?.product_type === "pro_license" || payment?.product_type === "app_edition" || payment?.product_type === "kocari_app") && payment?.status === "paid") {
       out.license = pubLicense(q("SELECT * FROM user_licenses WHERE payment_id=?").get(payment.id));
     }
     return out;
@@ -569,7 +719,9 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
         usedMonth: used("created>=datetime('now','start of month')"),
         balance: q("SELECT COALESCE(SUM(credits),0) n FROM users").get().n,
         proActive: q("SELECT COUNT(*) n FROM user_licenses WHERE plan='pro' AND status='active'").get().n,
-        proRevenueUsdCents: q("SELECT COALESCE(SUM(amount),0) a FROM payments WHERE product_type='pro_license' AND currency='usd' AND status='paid'").get().a
+        proRevenueUsdCents: q("SELECT COALESCE(SUM(amount),0) a FROM payments WHERE product_type='pro_license' AND currency='usd' AND status='paid'").get().a,
+        kocariActive: q("SELECT COUNT(*) n FROM user_licenses WHERE plan='kocari_app' AND status='active'").get().n,
+        kocariRevenueUsdCents: q("SELECT COALESCE(SUM(amount),0) a FROM payments WHERE product_type='kocari_app' AND currency='usd' AND status='paid'").get().a
       },
       packs: packs(true),
       licenses,
@@ -648,15 +800,18 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     else if (email) targetUser = q("SELECT id, email, name FROM users WHERE LOWER(email)=?").get(email);
     if (!unassigned) need(targetUser, 404, "Kullanıcı bulunamadı. Boş anahtar üretmek için atanmamış seçeneğini kullan.");
     const licId = newLicId();
-    const key = newLicenseKey();
+    const plan = ["pro", "app_edition", "kocari_app"].includes(body.plan) ? body.plan : "pro";
+    const key = plan === "kocari_app" ? newKocariLicenseKey() : plan === "app_edition" ? newAppLicenseKey() : newLicenseKey();
     const s = readS();
+    const priceCents = plan === "kocari_app" ? s.kocariPriceUsdCents : plan === "app_edition" ? s.appEditionPriceUsdCents : s.proPriceUsdCents;
+    const label = plan === "kocari_app" ? "Koçari yönetici tanımlaması · " : plan === "app_edition" ? "Gitmapp Uygulaması yönetici tanımlaması · " : "Gitmapp Pro yönetici tanımlaması · ";
     db.exec("BEGIN IMMEDIATE");
     try {
       q("INSERT INTO user_licenses(id,user_id,plan,license_key,status,price_cents,currency,note) VALUES(?,?,?,?,?,?,?,?)")
-        .run(licId, targetUser?.id || null, "pro", key, "active", s.proPriceUsdCents, "usd", note);
+        .run(licId, targetUser?.id || null, plan, key, "active", priceCents, "usd", note);
       if (targetUser && credits > 0) {
         q("UPDATE users SET credits=COALESCE(credits,0)+? WHERE id=?").run(credits, targetUser.id);
-        log(targetUser.id, credits, "Gitmapp Pro yönetici tanımlaması · " + key);
+        log(targetUser.id, credits, label + key);
       }
       db.exec("COMMIT");
     } catch (e) { db.exec("ROLLBACK"); throw e; }
@@ -693,7 +848,7 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
         const take = Math.min(bal, p.credits);
         if (take) { q("UPDATE users SET credits=credits-? WHERE id=?").run(take, p.user_id); log(p.user_id, -take, "İade · " + p.id); }
       }
-      if (p.product_type === "pro_license" || p.product_type === "app_edition") {
+      if (p.product_type === "pro_license" || p.product_type === "app_edition" || p.product_type === "kocari_app") {
         q("UPDATE user_licenses SET status='revoked', revoked_at=datetime('now'), note=? WHERE payment_id=? AND status='active'")
           .run("Ödeme iadesi · " + p.id, p.id);
       }
@@ -712,6 +867,7 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     userProSummary,
     proProductInfo: () => proProductInfo(readS()),
     appEditionProductInfo: () => appEditionProductInfo(readS()),
+    kocariProductInfo: () => kocariProductInfo(readS()),
     readSettings: readS
   };
 }
