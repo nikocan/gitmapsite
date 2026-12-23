@@ -11,7 +11,7 @@
       title: "DESIGN.md & Anti-AI-Slop Tasarım Dili",
       subtitle: "Mor gradyanlı tek tip yapay zekâ kalıplarından çıkış",
       agentRole: "Aktif GitHub deposunu (örn. nikocan/gitmapsite), CLAUDE.md hafızasını ve tasarim-awwwards-estetik + kalite-design-md becerilerini bağlama enjekte eder.",
-      modelRole: "Gopilot: 60-30-10 HSL renk basamaklarını, clamp() editoryal tipografiyi ve asimetrik sayfa ritmini üretir.",
+      modelRole: "Antigravity: 60-30-10 HSL renk basamaklarını, clamp() editoryal tipografiyi ve asimetrik sayfa ritmini üretir.",
       skills: ["@design.md", "tasarim-awwwards-estetik", "kalite-design-md"]
     },
     {
@@ -20,7 +20,7 @@
       title: "Kinetik UI, Scroll & 3B WebGL Sahnesi",
       subtitle: "React Bits, Oil Motion ve 3B mekanizma/mimari koreografisi",
       agentRole: "60fps çizim döngüsü güvenliğini, sekme gizlenince duraklatmayı ve prefers-reduced-motion erişilebilirlik kurallarını doğrular.",
-      modelRole: "Gopilot: İşaretçi duyarlı spot ışıklı kartlar, IntersectionObserver kaydırma sahneleri ve etkileşimli 3B Canvas geometrisini yazar.",
+      modelRole: "Antigravity: İşaretçi duyarlı spot ışıklı kartlar, IntersectionObserver kaydırma sahneleri ve etkileşimli 3B Canvas geometrisini yazar.",
       skills: ["@hareket", "@3b", "tasarim-kinetik-hareket", "tasarim-3b-sahne"]
     },
     {
@@ -29,7 +29,7 @@
       title: "Bölüm Seç & Öncesi/Sonrası Cilalama",
       subtitle: "Impeccable & Taste disipliniyle sıfır regresyonlu parlatma",
       agentRole: "Önizlemede seçilen öğeyi izole eder, mevcut tasarım dilini (TASTE) okur ve yalnız hedef bölüme cerrahi yama (<<<ARA === >>>YAZ) uygular.",
-      modelRole: "Gopilot (hızlı mod): Seçili bölümü saniyeler içinde tipografi, kontrast ve mikro-hareketle parlatır.",
+      modelRole: "Antigravity (hızlı mod): Seçili bölümü saniyeler içinde tipografi, kontrast ve mikro-hareketle parlatır.",
       skills: ["@önizleme", "kalite-design-md", "Hızlı Yama"]
     },
     {
@@ -744,7 +744,7 @@
       themeId: "istanbul-noir",
       juryScore: "9.2",
       tier: "SOTD Adayı",
-      modelUsed: "Gopilot",
+      modelUsed: "Antigravity",
       palette: ["#0b0c10", "#d97742", "#e5c07b", "#f5f2eb"],
       skills: ["plan-odullu-ajans-vitrin", "tasarim-awwwards-estetik", "tasarim-kinetik-hareket", "tasarim-3b-sahne"],
       desc: "Videodaki İstanbul Studio testinden ilhamla: 60fps etkileşimli 3B mimari prizma, spot ışıklı Bento vakalar, 404 filtre koruması ve canlı proje bütçe simülatörü.",
@@ -758,7 +758,7 @@
       themeId: "spatial-zumrut",
       juryScore: "9.1",
       tier: "SOTD Adayı",
-      modelUsed: "Gopilot",
+      modelUsed: "Antigravity",
       palette: ["#071311", "#10b981", "#38bdf8", "#ecfdf5"],
       skills: ["tasarim-3b-sahne", "tasarim-kinetik-hareket", "tasarim-awwwards-estetik"],
       desc: "Ürünü statik görsel yerine fareyle döndürülen 3B halka mekanizması, Blueprint tel kafes ve Patlatılmış Katman (Exploded View) modlarıyla sunan mühendislik vitrini.",
@@ -772,7 +772,7 @@
       themeId: "kinetik-kobalt",
       juryScore: "9.0",
       tier: "SOTD Adayı",
-      modelUsed: "Gopilot",
+      modelUsed: "Antigravity",
       palette: ["#f4f3ee", "#1546c2", "#c2410c", "#111625"],
       skills: ["tasarim-awwwards-estetik", "tasarim-kinetik-hareket", "kalite-design-md"],
       desc: "Mor gradyanlı AI kalıbından tamamen arınmış arşiv fildişi & elektrik kobalt İsviçre ızgarası, canlı nakit getiri simülatörü ve kademeli hareket.",
@@ -786,7 +786,7 @@
       themeId: "atelier-ada",
       juryScore: "9.0",
       tier: "SOTD Adayı",
-      modelUsed: "Gopilot",
+      modelUsed: "Antigravity",
       palette: ["#eef2ec", "#274e3b", "#9a5b25", "#17231c"],
       skills: ["tasarim-3b-sahne", "tasarim-awwwards-estetik", "kalite-design-md"],
       desc: "2B teknik kat planını tek tıkla 3B izometrik duvar yükseltisine kaldıran mimarlık atölyesi, doğal malzeme paleti ve keşif randevusu.",
@@ -895,7 +895,7 @@
                 <p>${step.agentRole}</p>
               </div>
               <div class="ag-aw-actor-box is-model">
-                <header><${Icon} n="sparkles" s=${14}/> <b>Gopilot Ne Yapar?</b></header>
+                <header><${Icon} n="sparkles" s=${14}/> <b>Antigravity Ne Yapar?</b></header>
                 <p>${step.modelRole}</p>
               </div>
             </div>
@@ -934,7 +934,7 @@
                     <span class="ring r3"></span>
                   </div>
                   <div class="ag-kin-copy">
-                    <span class="ag-speed-live">⚡ Gopilot · 60 FPS</span>
+                    <span class="ag-speed-live">⚡ Antigravity · 60 FPS</span>
                     <b>3B Sahne + Scroll & Spot Işığı Koreografisi</b>
                     <p>Fare ve kaydırma hızına tepki veren katmanlar; sekme gizlendiğinde veya azaltılmış hareket seçildiğinde sıfır pil tüketimi.</p>
                   </div>

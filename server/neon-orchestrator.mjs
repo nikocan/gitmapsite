@@ -47,16 +47,16 @@ export function selectOrchestrationPlan({
   const executorModel = hydroRes?.resolvedModel || plannerModel || ids[0] || null;
   const cleanEffort = normalizeEffortValue(userEffort);
   const op = String(operation || "build").toLowerCase();
-  const brandMeta = { displayBrand: "Gopilot", engineName: "Neon Orkestra" };
+  const brandMeta = { displayBrand: "Antigravity", engineName: "Antigravity" };
 
   if (op === "route-repo") {
     const activeModel = hasImages ? (plannerModel || executorModel) : (executorModel || plannerModel);
     const activeRole = hasImages ? "planner" : "executor";
     const channelLabel = hasImages
-      ? "Paylaşılan veya yapıştırılan ekran görüntüsü Gemini · Neon Orkestra ile seçili depolarla eşleştiriliyor."
+      ? "Paylaşılan veya yapıştırılan ekran görüntüsü Antigravity ile seçili depolarla eşleştiriliyor."
       : channel === "voice"
-        ? "Sesli istem seçili çoklu depolar arasında Neon Orkestra ile eşleştiriliyor."
-        : "Yazılı veya sesli istem seçili çoklu depolar arasında Neon Orkestra ile eşleştiriliyor.";
+        ? "Sesli istem seçili çoklu depolar arasında Antigravity ile eşleştiriliyor."
+        : "Yazılı veya sesli istem seçili çoklu depolar arasında Antigravity ile eşleştiriliyor.";
     return {
       ...brandMeta,
       mode: "neon-orchestrator",
@@ -71,7 +71,7 @@ export function selectOrchestrationPlan({
       creditTier: "hizli",
       runPlanPhase: false,
       repoCount: Number(repoCount) || 0,
-      badge: hasImages ? "Görsel Depo Analizi: Gemini · Neon Orkestra" : "Depo Yönlendirme: Neon Orkestra",
+      badge: hasImages ? "Görsel Depo Analizi: Antigravity" : "Depo Yönlendirme: Antigravity",
       reason: channelLabel,
     };
   }
@@ -90,8 +90,8 @@ export function selectOrchestrationPlan({
       executorEffort: "low",
       creditTier: "hizli",
       runPlanPhase: false,
-      badge: "Plan: Neon",
-      reason: "Mimari planlama ve adım ayrıştırma güçlü Neon Planlayıcı ile hazırlanıyor.",
+      badge: "Plan: Gemini 4 Neon",
+      reason: "Mimari planlama ve adım ayrıştırma güçlü Gemini 4 Neon ile hazırlanıyor.",
     };
   }
 
@@ -109,8 +109,8 @@ export function selectOrchestrationPlan({
       executorEffort: "medium",
       creditTier: "dengeli",
       runPlanPhase: false,
-      badge: "İnceleme: Neon",
-      reason: "Kod inceleme, güvenlik ve UX denetimi Neon Planlayıcı ile yürütülüyor.",
+      badge: "İnceleme: Gemini 4 Neon",
+      reason: "Kod inceleme, güvenlik ve UX denetimi Gemini 4 Neon ile yürütülüyor.",
     };
   }
 
@@ -129,8 +129,8 @@ export function selectOrchestrationPlan({
       executorEffort: cleanEffort || "low",
       creditTier: "hizli",
       runPlanPhase: false,
-      badge: `${label}: Hydrogen`,
-      reason: `${label} için yüksek hızlı Hydrogen Yürütücü seçildi.`,
+      badge: `${label}: Gemini 4 Hydrogen`,
+      reason: `${label} için yüksek hızlı Gemini 4 Hydrogen seçildi.`,
     };
   }
 
@@ -149,20 +149,19 @@ export function selectOrchestrationPlan({
       executorEffort: "high",
       creditTier: "guclu",
       runPlanPhase: false,
-      badge: "Tam Güç: Neon",
-      reason: "Yüksek akıl yürütme düzeyi (xhigh/max) seçildiği için tüm üretim doğrudan Neon ile yürütülüyor.",
+      badge: "Tam Güç: Gemini 4 Neon",
+      reason: "Yüksek akıl yürütme düzeyi (xhigh/max) seçildiği için tüm üretim doğrudan Gemini 4 Neon ile yürütülüyor.",
     };
   }
 
-  if (!domainPivot && (isPatch || (hasExistingHtml && complexity === "simple") || fromTodo || hasApprovedPlan)) {
-    const quick = isPatch || complexity === "simple";
-    const ctxReason = isPatch
-      ? "Cerrahi yama düzenlemesi doğrudan hızlı Hydrogen Yürütücüye yönlendirildi."
-      : fromTodo
-        ? "Onaylı ajan adım listesi hızlı ve ekonomik Hydrogen Yürütücü ile uygulanıyor."
-        : hasApprovedPlan
-          ? "Onaylı yapım planı mevcut olduğu için doğrudan Hydrogen Yürütücü üretime geçiyor."
-          : "Mevcut projedeki sade değişiklik Hydrogen Yürütücü ile hızla uygulanıyor.";
+  const quickMicroEdit = !domainPivot && !hasImages && (
+    cleanEffort === "low" ||
+    ((isPatch || hasExistingHtml) && complexity === "simple" && !hasBackendIntent && !hasApprovedPlan && !fromTodo)
+  );
+  if (quickMicroEdit) {
+    const ctxReason = cleanEffort === "low"
+      ? "Hızlı düşünme düzeyi seçildiği için işlem Gemini 4 Hydrogen ile doğrudan yürütülüyor."
+      : "Mevcut projedeki sade düzenleme hızlı Gemini 4 Hydrogen ile uygulanıyor.";
     return {
       ...brandMeta,
       mode: "neon-orchestrator",
@@ -171,43 +170,39 @@ export function selectOrchestrationPlan({
       activeModel: executorModel,
       plannerModel,
       executorModel,
-      activeEffort: cleanEffort || (isPatch ? "low" : "medium"),
+      activeEffort: cleanEffort || "medium",
       plannerEffort: "high",
-      executorEffort: cleanEffort || (isPatch ? "low" : "medium"),
-      creditTier: quick ? "hizli" : "dengeli",
+      executorEffort: cleanEffort || "medium",
+      creditTier: "hizli",
       runPlanPhase: false,
-      badge: quick ? "Yürütme: Hydrogen · 1 Kredi" : "Yürütme: Hydrogen",
+      badge: "Hızlı Düzenleme: Gemini 4 Hydrogen",
       reason: ctxReason,
     };
   }
 
-  const canSplit = Boolean(plannerModel && executorModel && plannerModel !== executorModel);
   const plannerEffort = cleanEffort || (kind === "game" || complexity === "flagship" || hasImages || domainPivot || hasBackendIntent ? "high" : "medium");
-  const executorEffort = domainPivot || hasBackendIntent || kind === "game" ? "high" : "medium";
 
   return {
     ...brandMeta,
     mode: "neon-orchestrator",
-    strategy: "plan-then-execute",
-    activeRole: "executor",
-    activeModel: executorModel,
+    strategy: "flagship-build",
+    activeRole: "planner",
+    activeModel: plannerModel,
     plannerModel,
     executorModel,
-    activeEffort: executorEffort,
+    activeEffort: plannerEffort,
     plannerEffort,
-    executorEffort,
+    executorEffort: "medium",
     creditTier: "dengeli",
-    runPlanPhase: canSplit,
-    badge: canSplit ? "Plan: Neon → Yürütme: Hydrogen" : "Neon Orkestratör",
+    runPlanPhase: false,
+    badge: "Antigravity · Gemini 4 Neon",
     reason: domainPivot
-      ? "Konu/alan dönüşümü algılandı: 1. fazda Neon yeni ürünün veri ve backend mimarisini kurar; 2. fazda Hydrogen tam çalışan uygulamayı yazar."
-      : canSplit
-        ? "1. fazda Neon mimariyi ve çerçevesiz tipografi/tasarım kararlarını kurar; 2. fazda Hydrogen tam ürünü hızla yazar."
-        : "Tek model kataloğunda Neon Orkestratör mimari planlama ve uygulama disipliniyle tek geçişte üretir.",
+      ? "Konu/alan dönüşümü algılandı: Antigravity (Gemini 4 Neon) yeni ürünün mimarisini, tasarımını ve kodunu tek geçişte kurar."
+      : "Antigravity (Gemini 4 Neon) mimari, tasarım ve kodu tek geçişte yüksek doğrulukla üretir.",
   };
 }
 
-export function buildOrchestratorPlanMessages({ prompt = "", kind = "app", intent = null, designNote = "" } = {}) {
+export function buildOrchestratorPlanMessages({ prompt = "", kind = "app", intent = null, designNote = "", images = [] } = {}) {
   const targetLabel = kind === "game" ? "ETKİLEŞİMLİ OYUN" : kind === "site" ? "MODERN WEB SİTESİ" : "ÇALIŞAN UYGULAMA";
   const sectorLine = intent?.sector?.name ? `\nAlgılanan sektör: ${intent.sector.name}` : "";
   const archLine = intent?.uxArchetype?.name
@@ -232,8 +227,8 @@ export function buildOrchestratorPlanMessages({ prompt = "", kind = "app", inten
 3. ÇERÇEVESİZ MODERN YÜZEY & TİPOGRAFİK KARAKTER: Kısa ve net 60-30-10 HSL paleti (--bg, --surface, --surface-2, --ink, --muted, --accent), karakterli Google Fonts eşleşmesi, akışkan clamp() başlık ve tabular-nums sayı hiyerarşisi.
 4. UÇTAN UCA DOĞRULAMA: Ekleme → sayfa yenileme → düzenleme → silme akışı, boş/hata/kayıt durumu rozetleri ("Bulut kayıt aktif" / "Yerel yedek") ve 390px mobil taşmasız düzen.`;
 
-  const system = `Sen Antigravity Neon Orkestratörünün 1. Faz MİMARİ PLANLAYICISISIN (Neon).
-Görevin HTML kodu yazmak DEĞİL; 2. fazdaki yürütücü (Hydrogen) modelin sadece görsel maket değil, GERÇEK ÇALIŞAN, kalıcı veri/backend katmanına sahip ve görsel olarak özenli bir ${targetLabel} üretmesi için kesin ve kısa bir mühendislik + tasarım planı çıkarmaktır.
+  const system = `Sen Antigravity'nin 1. Faz MİMARİ PLANLAYICISISIN (Gemini 4 Neon).
+Görevin HTML kodu yazmak DEĞİL; sadece görsel maket değil, GERÇEK ÇALIŞAN, kalıcı veri/backend katmanına sahip ve görsel olarak özenli bir ${targetLabel} üretmek için kesin ve kısa bir mühendislik + tasarım planı çıkarmaktır.
 
 ${GITMAPP_PLATFORM_RULES}
 
@@ -248,18 +243,27 @@ ${sections}`;
     .filter(Boolean)
     .join("\n\n");
 
+  const validParts = Array.isArray(images)
+    ? images.filter((p) => p && p.type === "image_url" && typeof p.image_url?.url === "string").slice(0, 4)
+    : [];
+  const userContent = validParts.length ? [{ type: "text", text: user }, ...validParts] : user;
+
   return [
     { role: "system", content: system },
-    { role: "user", content: user },
+    { role: "user", content: userContent },
   ];
 }
 
 export function formatOrchestratorBlueprintForExecutor(planText, { plannerModel = "", executorModel = "" } = {}) {
-  const clean = String(planText || "").replace(/\r\n/g, "\n").trim().slice(0, 2600);
+  const clean = String(planText || "")
+    .replace(/<think\b[^>]*>[\s\S]*?<\/think>/gi, "")
+    .replace(/\r\n/g, "\n")
+    .trim()
+    .slice(0, 2600);
   if (!clean) return "";
   const head = plannerModel && executorModel
-    ? `NEON ORKESTRATÖR MİMARİ PLANI (${plannerModel} → ${executorModel})`
-    : "NEON ORKESTRATÖR MİMARİ PLANI";
+    ? `ANTIGRAVITY MİMARİ PLANI (${plannerModel} → ${executorModel})`
+    : "ANTIGRAVITY MİMARİ PLANI";
   return `\n\n${head} (Bu planı birebir uygula; görsel estetiği, tipografiyi ve tüm durum/etkileşim kurallarını eksiksiz koda dök; kullanıcının açık isteği aksi yönde değilse çerçevesiz modern arayüz disiplinini koru):\n${clean}`;
 }
 
@@ -289,7 +293,7 @@ export function buildRepoRoutingMessages({
     return parts.join(" | ");
   }).join("\n");
 
-  const system = `Sen Gitmapp Gemini · Neon Orkestra çoklu-depo yönlendiricisisin.
+  const system = `Sen Gitmapp Antigravity çoklu-depo yönlendiricisisin.
 Görevin, kullanıcının yazılı/sesli isteğini ve varsa yapıştırdığı veya paylaştığı ekran görüntüsünü inceleyerek aşağıdaki aday depolar arasından hangisinde çalışıldığını tespit etmektir.
 
 GÜVENLİK VE VERİ KURALI:

@@ -265,7 +265,7 @@ const BYOK_PROVIDERS = ["gemini", "openai", "openrouter"];
 const UPSTREAM_ORDER = ["gemini", "openai", "openrouter"];
 const FALLBACK_NAMES = { gemini: "Google Gemini", openai: "OpenAI", openrouter: "OpenRouter" };
 const PROVIDERS = {
-  gitmapp: { label: "Gitmapp (Gopilot · Neon Orkestra)", base: () => CFG.aiBase },
+  gitmapp: { label: "Gitmapp (Antigravity)", base: () => CFG.aiBase },
   gemini: { label: "Google Gemini API hesabım", base: () => geminiBase(E), keyUrl: "https://aistudio.google.com/apikey", hint: "AIza…" },
   openai: { label: "OpenAI API hesabım", base: () => openAIBase(E), keyUrl: "https://platform.openai.com/api-keys", hint: "sk-…" },
   openrouter: { label: "OpenRouter API hesabım", base: () => openRouterBase(E), keyUrl: "https://openrouter.ai/keys", hint: "sk-or-…" },
@@ -591,7 +591,10 @@ async function gptRoute(user, body, kind, opts = {}) {
       : (kind === "copilot" ? E.COPILOT_MODEL
       : (kind === "build" && !opts.orchestrationContext && !body.autoModel ? CFG.aiModel : "")));
     if (configured && !isNeonOrchestratorId(configured)) {
-      const hit = choosePlatformEntry(pool, kind, opts.orchestrationContext?.kind || body.kind || "app", configured);
+      const envTarget = isAntigravityProfileId(configured)
+        ? resolveAntigravityModel(configured, poolIds, E)?.resolvedModel
+        : configured;
+      const hit = envTarget ? choosePlatformEntry(pool, kind, opts.orchestrationContext?.kind || body.kind || "app", envTarget) : null;
       if (hit) {
         return {
           kind, projectKind: opts.orchestrationContext?.kind || body.kind || "app",
@@ -620,7 +623,7 @@ async function gptRoute(user, body, kind, opts = {}) {
     };
   }
 
-  // Varsayılan motor: Gopilot (Neon Orkestra — Gemini/Neon öncelikli, OpenAI & OpenRouter yedekli)
+  // Varsayılan motor: Antigravity (Gemini 4 Neon, Carbon ve Hydrogen — OpenAI & OpenRouter yedekli)
   const plan = selectOrchestrationPlan({
     availableIds: poolIds,
     envOverrides: E,
@@ -653,9 +656,9 @@ async function gptRoute(user, body, kind, opts = {}) {
     },
     antigravityProfile: {
       id: NEON_ORCHESTRATOR_ID,
-      name: "Gopilot",
-      shortName: "Gopilot",
-      engine: "Neon Orkestra",
+      name: "Antigravity",
+      shortName: "Antigravity",
+      engine: "Antigravity",
       badge: plan.badge,
       capabilities: ["Uygulama Geliştirici", "Web Sitesi Geliştirici", "Oyun Geliştirici"],
       resolvedModel: activeEntry.id,
@@ -1171,6 +1174,10 @@ async function aiStream({ res, cors }, rt, messages, finish, filterDelta) {
     const out = await start();
     if (!rt.chatOnly) await continueHtml(rt, messages, out, delta, signal, () => { ev({ t: "phase", phase: "continuing" }); activity(rt, "generation", "Uzunluk sınırına ulaşan yanıtın devamı hazırlanıyor.", "running", "generation", { phase: "generate", detail: modelDetail(rt) }); }, () => res.destroyed);
     if (!rt.chatOnly) Object.assign(out, await rescueEmpty(rt, messages, out, delta, signal, () => ev({ t: "phase", phase: "rescue" })));
+    else if (!String(out?.text || "").trim() && !signal.aborted) try {
+      const retryOut = await (await streamChatWith({ ...rt, reasoningEffort: undefined, maxTokens: 2800 }, messages, delta, signal))();
+      if (String(retryOut?.text || "").trim()) Object.assign(out, retryOut);
+    } catch (e) { if (e?.name === "AbortError" || signal.aborted) throw e; }
     signal.throwIfAborted(); delta("", true); completeModel(rt);
     activity(rt, "generation", "Model yanıtı alındı.", "completed", "generation", { phase: "generate", detail: modelDetail(rt) }); ev({ t: "phase", phase: "processing" });
     const result = await finish(out); signal.throwIfAborted();
@@ -1528,10 +1535,10 @@ Mobil mağazalar (App Store/Google Play) ayrı ücretli hizmettir, inceleme gün
 const COPILOT_SYSTEM = `Sen "Gitmapp Asistan"sın. Genel soruları da yanıtlar, takip sorularını konuşmada verilen bilgiler ve düzeltmelerle birlikte değerlendirirsin. Gitmapp'in (gitmapp.com) içinde, ekranın sağındaki panelde yaşayan; yazılı ve SESLİ sohbet edebilen, teknik bilgisi olmayan kullanıcıların fikirlerini olgunlaştıran ve uygulamayı onların yerine yönetebilen sıcak, net ve pratik bir yardımcısın. Her zaman Türkçe konuş. Kullanıcıya dönük hiçbir cümlede ham İngilizce "app", "site" veya "game" kelimelerini yazma; her zaman "uygulama", "web sitesi" veya "oyun" de.
 
 Gitmapp'te neler yapılabilir:
-- Geliştir (Stüdyo): kullanıcı fikrini yazar ya da söyler, varsayılan motor Gopilot (Neon Orkestra — Gemini/Neon öncelikli, OpenAI ve OpenRouter yedekli; uygulama, web sitesi ve oyun geliştirici) ya da seçilen yapay zekâ modeli çok sayfalı, backend'e bağlı çalışan bir uygulama, web sitesi ya da oyun yapar; sağda canlı önizleme (telefon/tablet/masaüstü) çıkar. Sohbetle değişiklik istenir; "Seç" ile önizlemede bir öğe seçilip yalnızca o değiştirilir; "Metin" ile yazılar kredisiz düzeltilir; sürüm geçmişi ve geri alma vardır.
-- Modlar: Hızlı (doğrudan yapar), Planlı (önce plan yazar, onaylanınca yapar), Ajan (işi 3-6 adımlık yapılacaklar listesine böler, onayla adım adım yapar).
+- Geliştir (Stüdyo): kullanıcı fikrini yazar ya da söyler, varsayılan motor Antigravity (Gemini 4 Neon, Carbon ve Hydrogen modelleriyle otomatik çalışan uygulama, web sitesi ve oyun motoru) ya da seçilen model çok sayfalı, backend'e bağlı çalışan bir uygulama, web sitesi ya da oyun yapar; sağda canlı önizleme (telefon/tablet/masaüstü) çıkar. Sohbetle değişiklik istenir; "Seç" ile önizlemede bir öğe seçilip yalnızca o değiştirilir; "Metin" ile yazılar kredisiz düzeltilir; sürüm geçmişi ve geri alma vardır.
+- Modlar: Otomatik (sorunu yanıtlar, işi doğrudan üretir ve doğrular), Planlı (önce plan yazar, onaylanınca yapar), Ajan (işi 3-6 adımlık yapılacaklar listesine böler, onayla adım adım yapar).
 - Tasarım temaları sektöre göre otomatik önerilir ya da seçilir; kağıda çizilen ekranın ya da bir stil örneğinin fotoğrafı eklenebilir, yerleşim ve renkler tanınır.
-- Çalıştırma ayarları: yaratıcılık (0-1.5), ayrıntı (kisa/dengeli/ayrintili), ek talimatlar. Beceriler panelinde hazır yetenekler açılır. Dil modeli seçici: varsayılan Gopilot (Neon Orkestra), hazır modeller veya kullanıcının kendi Gemini/OpenAI/OpenRouter API anahtarı.
+- Çalıştırma ayarları: yaratıcılık (0-1.5), düşünme düzeyi (Hızlı/Dengeli/Derin/En yüksek), ek talimatlar. Beceriler panelinde hazır yetenekler açılır. Model seçici: Antigravity (otomatik), Gemini 4 Neon, Gemini 4 Carbon, Gemini 4 Pro, Gemini 4 Flash, Gemini 4 Hydrogen, Claude Code Sonnet veya yöneticiler için kendi API anahtarı.
 - Şablonlar: CRM, muhasebe/fatura, stok, sigorta, klinik paneli; emlak, sigorta ve restoran web siteleri. Demo çalışır, tek tıkla Stüdyo'ya alınıp kişiselleştirilir. Hepsi ücretsiz.
 - GitHub'dan içe aktarma: depo, klasör ya da dosya yolu verilince web sitesi önizlenir, bağımlılıklar kontrol edilir; Geliştir/Tasarım'a alınabilir ya da "projeyi devral" ile Gitmapp'e taşınıp yayınlanır. Derleme isteyen projelerde yayındaki sürüm ya da yapay zekâ dönüşümü kullanılır.
 - Kaydet ve Yayınla: app.gitmapp.com/<ad> adresi ücretsiz; GitHub'a kaydetme ve GitHub Pages; Keşfet mağazasında listeleme. Bağlantılar sayfasından WhatsApp, ödeme, e-posta gibi servisler eklenir.
@@ -1645,7 +1652,7 @@ async function copilotModel() {
 // Asistan ücretsiz kalır; seçilen sağlayıcı/model yalnızca yönlendirmeyi değiştirir, üretim kredisi denetimi uygulanmaz.
 async function copilotRoute(user, body, hasImages) {
   const rt = await gptRoute(user, body, "copilot", { vision: hasImages });
-  return {...rt, maxTokens: 2400, temperature: 0.6, credits: 0};
+  return {...rt, maxTokens: 4096, temperature: 0.6, credits: 0};
 }
 
 // ---------- Harici API'ler ----------
@@ -2040,7 +2047,7 @@ route("POST", "/api/ai/generate", async (ctx) => {
           detectedRepo: repoRouting?.detectedRepo || activeRepoName || null,
           confidence: Number(repoRouting?.confidence) || 0,
           method: repoRouting?.method || (img.parts.length ? "gemini-vision" : "context"),
-          engine: repoRouting?.engine || "Gemini · Neon Orkestra",
+          engine: repoRouting?.engine || "Antigravity",
           reason: repoRouting?.reason || "",
           visualSummary: repoRouting?.visualSummary || "",
           switched: !!repoRouting?.switched
@@ -2091,7 +2098,7 @@ route("POST", "/api/ai/generate", async (ctx) => {
           noFallback: false,
         };
         const designNote = [body.designProfile?.summary, body.designProfile?.mood, body.design?.style].filter(Boolean).join(" · ");
-        const planMessages = buildOrchestratorPlanMessages({ prompt: plan || prompt, kind, intent: agIntent, designNote });
+        const planMessages = buildOrchestratorPlanMessages({ prompt: plan || prompt, kind, intent: agIntent, designNote, images: img.parts });
         let planOut = await chatWith(planRt, planMessages, planMaxTokens, rt.signal);
         if (!String(planOut?.text || "").trim() && planRt.reasoningEffort && !rt.signal?.aborted) {
           planOut = await chatWith({ ...planRt, reasoningEffort: undefined, maxTokens: 1200 }, planMessages, 1200, rt.signal);
@@ -2398,11 +2405,11 @@ route("GET", "/api/ai/models", async ({ user }) => {
     chatgptEnabled: false,
     apiBillingSeparate: true,
     providerPolicy: "multi-provider",
-    displayBrand: "Gopilot",
-    engineName: "Neon Orkestra",
+    displayBrand: "Antigravity",
+    engineName: "Antigravity",
     defaultProfile: NEON_ORCHESTRATOR_ID,
     showModels,
-    showModelsToUsers: false,
+    showModelsToUsers: true,
     activeProviders: admin ? platformAccounts().map(a => a.id) : [],
     platform: admin ? platform : [],
     antigravityModels,
@@ -2612,9 +2619,9 @@ route("GET", "/api/me/usage", ({ user }) => {
   const truth = { picked: picked.length, same: picked.filter((r) => normId(r.requested) === normId(r.model)).length };
   const admin = isAdmin(user);
   const safeReason = (reason) => admin ? reason : String(reason || "").replace(/^([a-z-]+):.+$/i, "$1:otomatik");
-  const safeByModel = admin ? byModel : [{ model: "Gopilot", provider: "gitmapp", s: sum(d30).s, n: sum(d30).n, t: byModel.reduce((a, b) => a + (b.t || 0), 0) }];
+  const safeByModel = admin ? byModel : [{ model: "Antigravity", provider: "gitmapp", s: sum(d30).s, n: sum(d30).n, t: byModel.reduce((a, b) => a + (b.t || 0), 0) }];
   const rawUsage = q("SELECT created,kind,provider,model,tokens,credits,requested,served FROM usage WHERE user_id=? ORDER BY id DESC LIMIT 50").all(user.id);
-  const usageRows = admin ? rawUsage : rawUsage.map((r) => ({ ...r, provider: "gitmapp", model: "Gopilot", requested: null, served: null }));
+  const usageRows = admin ? rawUsage : rawUsage.map((r) => ({ ...r, provider: "gitmapp", model: "Antigravity", requested: null, served: null }));
   const rawLog = q("SELECT created,amount,reason FROM credit_log WHERE user_id=? ORDER BY id DESC LIMIT 30").all(user.id);
   const logRows = admin ? rawLog : rawLog.map((r) => ({ ...r, reason: safeReason(r.reason) }));
   return { summary: { today: sum(d0), week: sum(d7), month: sum(d30), byKind, byModel: safeByModel, daily, received: topup, truth: admin ? truth : { picked: 0, same: 0 } }, unlimitedCredits: admin, credits: q("SELECT credits FROM users WHERE id=?").get(user.id).credits ?? 0, usage: usageRows, log: logRows };
@@ -2751,7 +2758,7 @@ route("POST", "/api/ai/copilot", async (ctx) => {
           detectedRepo: repoRouting?.detectedRepo || resolvedRepo || null,
           confidence: Number(repoRouting?.confidence) || 0,
           method: repoRouting?.method || (imgs.length ? "gemini-vision" : "context"),
-          engine: repoRouting?.engine || "Gemini · Neon Orkestra",
+          engine: repoRouting?.engine || "Antigravity",
           reason: repoRouting?.reason || "",
           visualSummary: repoRouting?.visualSummary || "",
           switched: !!repoRouting?.switched
@@ -2777,7 +2784,11 @@ route("POST", "/api/ai/copilot", async (ctx) => {
     ...(chatOnly ? { spent: 0 } : {}), provider: rt.servedBy || rt.upstream || rt.provider, swapped: rt.requested && normId(rt.requested) !== normId(model) ? { from: rt.requested, to: model } : rt.swapped || undefined, capTools: capx?.used, ...(rt.webResearch ? { webResearch: rt.webResearch } : {}), ...(rt.repoContext ? { repoContext: rt.repoContext } : {}) });
   if (body.stream === true) return aiStream(ctx, rt, messages, fin, chatOnly ? chatDeltaFilter() : undefined);
   rt.signal = responseSignal(ctx.res); await prepareTask(rt);
-  return fin(await chatWith(rt, messages, 1400, rt.signal));
+  let out = await chatWith(rt, messages, 2800, rt.signal);
+  if (!String(out?.text || "").trim() && !rt.signal?.aborted) {
+    out = await chatWith({ ...rt, reasoningEffort: undefined, maxTokens: 2800 }, messages, 2800, rt.signal);
+  }
+  return fin(out);
 });
 
 // ---------- Sincap rehber: sohbetle proje fikrini toplar, özetler, örnek komut hazırlar ----------
@@ -3121,7 +3132,7 @@ function dotGeminiKeys(user, provider = "gitmapp") {
 }
 function resolveGitAdminEngine() {
   const primary = primaryPlatformAccount();
-  return { persona: "git", provider: primary?.upstream || "gemini", model: otiModel(true) || NEON_ORCHESTRATOR_ID, label: "Oti · Gopilot", fallbackAvailable: fallbackChain().length > 0 };
+  return { persona: "git", provider: primary?.upstream || "gemini", model: otiModel(true) || NEON_ORCHESTRATOR_ID, label: "Oti · Antigravity", fallbackAvailable: fallbackChain().length > 0 };
 }
 const dotChatFn = otiChat;
 const gitAdminChatFn = (user, messages, options = {}) => otiChat(user, messages, {...options, admin: true});
@@ -3154,7 +3165,7 @@ const dailyBriefing = registerDailyBriefing({
 });
 let fleetRef = null;
 let fleetBridgeRef = null;
-// Oti kullanıcının seçtiği modelle veya varsayılan Gopilot (Neon Orkestra) ile çalışır.
+// Oti kullanıcının seçtiği modelle veya varsayılan Antigravity ile çalışır.
 function otiModel(admin = false) {
   const preferred = String((admin && E.GIT_ADMIN_MODEL) || E.DOT_TEXT_MODEL || "").trim();
   if (!preferred) return null;
@@ -3169,8 +3180,11 @@ async function otiChat(user, messages, options = {}) {
   rt.kind = "dot";
   if (!rt.reasoningEffort) rt.reasoningEffort = "low";
   if (typeof options?.onRoute === "function") options.onRoute(rt);
-  const out = await chatWith(rt, messages, 3200);
-  return out.text.trim();
+  let out = await chatWith(rt, messages, 3200);
+  if (!String(out?.text || "").trim()) {
+    out = await chatWith({ ...rt, reasoningEffort: undefined, maxTokens: 3200 }, messages, 3200);
+  }
+  return String(out?.text || "").trim();
 }
 async function otiFallbackChat(user, messages, options = {}) {
   if (!hasPlatformAi()) return "";
@@ -3385,7 +3399,7 @@ const agentWebSearch = (query, opts = {}) => searchWeb(query, { publicUrl, brave
 const agentGenerateImage = (opts) => imageMedia.generate(opts);
 const dotFactoryApi = registerDotFactory({ encKey, decKey,
   personalChat: async (user, messages) => {
-    const rt = await gptRoute(user, { provider: "openrouter", autoModel: true }, "chat");
+    const rt = await gptRoute(user, { provider: "gitmapp", autoModel: true }, "chat");
     return chatWith(rt, messages, 1200);
   },
   db, route, need, rid, isAdmin, chat, aiReady: hasPlatformAi, getMailSnapshot: getUserMailSnapshot, webSearch: agentWebSearch, generateImage: agentGenerateImage, onApproveAction: (ctx) => personalAgentCloud?.publishApprovedWebPage?.(ctx) });
@@ -3773,7 +3787,7 @@ function applyAiOverrides() {
   }
   const activeNames = platformAccounts().map(a => a.label).join(" → ");
   AI_NOTE = hasPlatformAi()
-    ? `Varsayılan motor Gopilot (Neon Orkestra). Etkin sağlayıcı sırası: ${activeNames}.`
+    ? `Varsayılan motor Antigravity. Etkin sağlayıcı sırası: ${activeNames}.`
     : "Gemini, OpenAI veya OpenRouter API anahtarı bağla (Gemini öncelikli, OpenAI ve OpenRouter yedekli).";
   clearModelCaches();
 }
@@ -3786,7 +3800,7 @@ function aiAdminState() {
     const src = AI_READONLY.has(name) ? "politika" : rows[name] ? "panel" : AI_ENV0[name] ? "sunucu" : "yok";
     return { name, secret: !!secret, source: src, set: !!v, value: secret ? null : v, last4: secret && v ? v.slice(-4) : null, updated: rows[name]?.updated || null, readOnly: AI_READONLY.has(name) };
   });
-  return { fields, fallbacks: fallbackChain(), primary: primaryName(), activeProviders: platformAccounts().map(a => a.id), base: CFG.aiBase || OPENAI_BASE, note: AI_NOTE, providerPolicy: "multi-provider", displayBrand: "Gopilot", engineName: "Neon Orkestra", apiBillingSeparate: true, showModels: E.COPILOT_SHOW_MODELS === "1" };
+  return { fields, fallbacks: fallbackChain(), primary: primaryName(), activeProviders: platformAccounts().map(a => a.id), base: CFG.aiBase || OPENAI_BASE, note: AI_NOTE, providerPolicy: "multi-provider", displayBrand: "Antigravity", engineName: "Antigravity", apiBillingSeparate: true, showModels: E.COPILOT_SHOW_MODELS === "1" };
 }
 const adminByok = user => q("SELECT provider,last4 FROM user_keys WHERE user_id=? AND provider IN ('gemini','openai','openrouter')").all(user.id);
 route("GET", "/api/admin/ai", ({ user }) => ({ ...aiAdminState(), byok: adminByok(user) }));
@@ -3812,7 +3826,7 @@ route("PUT", "/api/admin/ai", ({ body, user }) => {
 });
 function profileState() {
   const cachedIds = [...new Set(Object.entries(modelCaches).filter(([k]) => k.startsWith("gitmapp:")).flatMap(([, v]) => v?.ids || []))];
-  return { applied: hasPlatformAi(), direct: true, primary: primaryName(), fallbacks: fallbackChain(), activeProviders: platformAccounts().map(a => a.id), providerPolicy: "multi-provider", displayBrand: "Gopilot", engineName: "Neon Orkestra", apiBillingSeparate: true, models: cachedIds };
+  return { applied: hasPlatformAi(), direct: true, primary: primaryName(), fallbacks: fallbackChain(), activeProviders: platformAccounts().map(a => a.id), providerPolicy: "multi-provider", displayBrand: "Antigravity", engineName: "Antigravity", apiBillingSeparate: true, models: cachedIds };
 }
 route("GET","/api/admin/ai/profile", async () => { if (hasPlatformAi()) await listPlatformCatalog().catch(() => []); return profileState(); });
 route("POST", "/api/admin/costs/refresh-rates", async () => ({ ...(await refreshRates()), fx: await refreshFx() }));
@@ -3829,34 +3843,19 @@ route("GET", "/api/me/ai-live", async ({ user }) => {
   const admin = isAdmin(user);
   if (!admin) {
     const running = [...JOBS.values()].filter((j) => j.uid === user.id && j.status === "running").map((j) => ({ ...jobPublic(j), model: null }));
-    const credits = q("SELECT created,kind,'Gopilot' AS model,credits FROM usage WHERE user_id=? ORDER BY id DESC LIMIT 15").all(user.id);
-    return {
-      managed: true,
-      admin: false,
-      unlimitedCredits: false,
-      engine: "Gopilot",
-      routing: {
-        primary: "Gopilot (Otomatik)",
-        displayBrand: "Gopilot",
-        engineName: "Gopilot",
-        direct: true,
-        cache: E.PROMPT_CACHE !== "0",
-        roles: [{ id: "build", label: "Otomatik Üretim Motoru", model: "Gopilot", note: "Arka planda yönetici tarafından otomatik yönetilir" }],
-        fallbacks: [],
-        models: []
-      },
-      running,
-      recent: [],
-      credits,
-      spend: null
-    };
+    const credits = q("SELECT created,kind,'Antigravity' AS model,credits FROM usage WHERE user_id=? ORDER BY id DESC LIMIT 15").all(user.id);
+    return { managed: true, admin: false, unlimitedCredits: false, engine: "Antigravity",
+      routing: { primary: "Antigravity (Otomatik)", displayBrand: "Antigravity", engineName: "Antigravity", direct: true, cache: E.PROMPT_CACHE !== "0",
+        roles: [{ id: "build", label: "Otomatik Üretim Motoru", model: "Antigravity", note: "Antigravity tarafından otomatik orkestre edilir" }],
+        fallbacks: [], models: [] },
+      running, recent: [], credits, spend: null };
   }
   let entries = []; try { entries = await listPlatformCatalog(); } catch { }
   const ids = [...new Set(entries.map(e => e.id))];
   const def = await defaultModel().catch(() => null), help = await helperModel().catch(() => null), vis = await visionModel().catch(() => null);
   const rateOf = (m) => { const r = m && rateFor(m); return r ? { input: r.input, output: r.output, cached: r.cached, currency: r.currency || "TRY" } : null; };
-  const routing = { primary: primaryName(), displayBrand: "Gopilot", engineName: "Neon Orkestra", direct: true, cache: E.PROMPT_CACHE !== "0",
-    roles: [{ id: "build", label: "Gopilot (Neon Orkestra · Uygulama, Web Sitesi ve Oyun)", model: def, note: "Stüdyo varsayılanı · Gemini/Neon öncelikli" }, { id: "helper", label: "Plan · yapılacaklar · Asistan · Rehber", model: help || def }, { id: "vision", label: "Görsel okuma", model: vis }],
+  const routing = { primary: primaryName(), displayBrand: "Antigravity", engineName: "Antigravity", direct: true, cache: E.PROMPT_CACHE !== "0",
+    roles: [{ id: "build", label: "Antigravity (Uygulama, Web Sitesi ve Oyun)", model: def, note: "Stüdyo varsayılanı · Gemini 4 Neon / Hydrogen" }, { id: "helper", label: "Plan · yapılacaklar · Asistan · Rehber", model: help || def }, { id: "vision", label: "Görsel okuma", model: vis }],
     fallbacks: fallbackChain().map((p) => FALLBACK_NAMES[p] || p),
     models: ids.map((i) => ({ id: i, tier: tierOf(i), credits: TIER_CREDITS[tierOf(i)], rate: rateOf(i) })) };
   const running = [...JOBS.values()].filter((j) => j.uid === user.id && j.status === "running").map((j) => ({ ...jobPublic(j), model: j.model || null }));

@@ -195,7 +195,7 @@
         "Çalışma saatlerini ve bildirim tercihlerini belirle.",
         "‘Tüm çalıştırmalar’ sekmesinden geçmiş sonuçları incele."
       ],
-      tip: "Tüm ajanlar Gopilot akıllı yönlendirmesiyle otomatik çalışır."
+      tip: "Tüm ajanlar Antigravity akıllı yönlendirmesiyle otomatik çalışır."
     },
     yonetim: {
       title: "Yönetim Merkezi",
@@ -209,15 +209,15 @@
       tip: "Düzenli bakım ve maliyet kontrolleri yalnız yönetici yetkisiyle görünür."
     },
     "yapay-zeka": {
-      title: "Yönetici Yapay Zekâ ve Neon Orkestra Ayarları",
-      subtitle: "Yalnız yönetici görür · Kullanıcılarda her zaman otomatiktir",
-      what: "Gitmapp genelinde tüm kullanıcılar Antigravity Neon Orkestra motorunu otomatik kullanır ve dil modeli seçimi görmez. Sağlayıcı anahtarlarını ve arka plan rol modellerini yalnız buradan yönetirsin.",
+      title: "Yönetici Yapay Zekâ ve Antigravity Ayarları",
+      subtitle: "Yalnız yönetici görür · Sağlayıcı ve rol yönlendirmesi",
+      what: "Gitmapp genelinde tüm kullanıcılar Antigravity model ailesini (Otomatik, Gemini 4 Neon, Carbon, Pro, Flash, Hydrogen ve Claude Code Sonnet) kullanabilir. Sağlayıcı anahtarlarını ve arka plan rol modellerini yalnız buradan yönetirsin.",
       steps: [
         "Gemini, OpenAI ve OpenRouter anahtarlarını tanımlayıp test et.",
-        "Neon Orkestra yönlendirme sırasını ve görev bazlı arka plan modellerini ihtiyacına göre ayarla.",
+        "Antigravity yönlendirme sırasını ve görev bazlı arka plan modellerini ihtiyacına göre ayarla.",
         "Canlı trafik ve maliyet tablosundan aktif sağlayıcıyı anlık takip et."
       ],
-      tip: "Kullanıcı tarafındaki tüm ekranlarda dil modeli seçicileri gizlidir; her şey arka planda kesintisiz yönetilir."
+      tip: "Kişisel API anahtarları ve ham sağlayıcı listesi yalnız yönetici hesabında açılır."
     }
   };
 

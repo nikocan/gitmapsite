@@ -2226,3 +2226,147 @@ body:has(.ag-disc-modal-bg, .ag-award-modal-bg, dialog[open], [role="dialog"][ar
     100% { box-shadow: 0 0 0 0 rgba(94, 234, 212, 0); }
   }
 }
+
+/* ==================== v9.67.0 — Antigravity ModelPicker & Modeller Sayfası ==================== */
+.ag-model-popover {
+  max-width: min(440px, calc(100vw - 24px));
+  overscroll-behavior: contain;
+}
+.ag-model-popover .model-dialog-inner {
+  max-height: min(82dvh, 660px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ag-picker-sub {
+  display: block;
+  font-size: 12px;
+  color: var(--spectrum-muted, #94a3b8);
+  margin-top: 2px;
+}
+.ag-model-grid,
+.ag-models-page-grid {
+  display: grid;
+  gap: 8px;
+}
+.ag-models-page-grid {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+.ag-model-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-block-size: 44px;
+  padding: 10px 12px;
+  border-radius: var(--ag-radius, 12px);
+  border: 1px solid var(--ag-hairline, rgba(148, 163, 184, 0.2));
+  background: var(--ag-surface, color-mix(in srgb, var(--spectrum-panel, #111827) 88%, transparent));
+  color: var(--spectrum-text, #f8fafc);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+.ag-model-card:hover {
+  background: color-mix(in srgb, var(--spectrum-accent, #2dd4bf) 8%, var(--ag-surface, transparent));
+  border-color: color-mix(in srgb, var(--spectrum-accent, #2dd4bf) 40%, transparent);
+}
+.ag-model-card.is-active,
+.ag-model-card[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--spectrum-accent, #2dd4bf) 14%, var(--spectrum-panel, #111827));
+  border-color: color-mix(in srgb, var(--spectrum-accent, #2dd4bf) 62%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--spectrum-accent, #2dd4bf) 16%, transparent);
+}
+.ag-model-card:focus-visible,
+.ag-seg-pill:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--spectrum-accent, #2dd4bf) 38%, transparent);
+}
+.ag-model-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.ag-model-main small {
+  font-size: 12px;
+  color: var(--spectrum-muted, #94a3b8);
+  line-height: 1.35;
+}
+.ag-model-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ag-model-head strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--spectrum-text, #f8fafc);
+}
+.ag-model-badge {
+  font-size: 11px;
+  line-height: 1.2;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--spectrum-accent, #2dd4bf) 14%, transparent);
+  color: var(--spectrum-accent, #2dd4bf);
+  white-space: nowrap;
+}
+.ag-model-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.ag-model-credit {
+  font-size: 11.5px;
+  color: var(--spectrum-muted, #94a3b8);
+  white-space: nowrap;
+}
+.ag-seg-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 6px;
+}
+.ag-seg-pill {
+  min-block-size: 36px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--ag-hairline, rgba(148, 163, 184, 0.22));
+  background: var(--ag-surface, color-mix(in srgb, var(--spectrum-panel, #111827) 84%, transparent));
+  color: var(--spectrum-text, #f8fafc);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+.ag-seg-pill:hover {
+  border-color: color-mix(in srgb, var(--spectrum-accent, #2dd4bf) 42%, transparent);
+}
+.ag-seg-pill.is-active,
+.ag-seg-pill[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--spectrum-accent, #2dd4bf) 18%, var(--spectrum-panel, #111827));
+  border-color: color-mix(in srgb, var(--spectrum-accent, #2dd4bf) 65%, transparent);
+  color: var(--spectrum-accent, #2dd4bf);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--spectrum-accent, #2dd4bf) 18%, transparent);
+}
+@media (max-width: 640px) {
+  .ag-seg-pill {
+    min-block-size: 44px;
+  }
+}
+@media (forced-colors: active) {
+  .ag-model-card.is-active,
+  .ag-model-card[aria-pressed="true"],
+  .ag-seg-pill.is-active,
+  .ag-seg-pill[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  .ag-model-card:focus-visible,
+  .ag-seg-pill:focus-visible {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
+}

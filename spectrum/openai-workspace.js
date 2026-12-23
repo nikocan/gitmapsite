@@ -22,11 +22,26 @@
   function normalizeChoice(choice) {
     if (!choice || !["gitmapp","gemini","openai","openrouter","pending","choose"].includes(choice.provider)) return {...AUTO};
     if (["pending","choose"].includes(choice.provider)) return choice;
-    if (choice.model && (/^(?:antigravity\/|gopilot$)/i.test(choice.model) || !isTextModel(choice.model))) {
+    const raw = String(choice.model || "").trim();
+    if (choice.provider === "gitmapp" && /^antigravity\/(?!neon-orchestrator$)[a-z0-9-]+$/i.test(raw)) {
+      return {...choice,model:raw,autoModel:false};
+    }
+    if (raw && (/^(?:antigravity\/neon-orchestrator|gopilot)$/i.test(raw) || /^antigravity\//i.test(raw) || !isTextModel(raw))) {
       return choice.provider === "gitmapp" ? {...AUTO} : {...choice,model:"",autoModel:true};
     }
-    return {...choice,model:choice.model || "",autoModel:!choice.model || !!choice.autoModel};
+    return {...choice,model:raw,autoModel:!raw || !!choice.autoModel};
   }
+  const ANTIGRAVITY_EFFORTS = Object.freeze([
+    {id:"low",detail:"kisa",label:"Hızlı",description:"Düşük gecikmeli hızlı yanıt ve küçük yamalar"},
+    {id:"medium",detail:"dengeli",label:"Dengeli",description:"Günlük geliştirme için hız ve kalite dengesi"},
+    {id:"high",detail:"ayrintili",label:"Derin",description:"Tam yığın mimari, tasarım ve karmaşık mantık"},
+    {id:"xhigh",detail:"ayrintili",label:"En yüksek",description:"Zor hatalar, 3B/oyun ve kapsamlı yeniden kurulum"},
+  ]);
+  const ANTIGRAVITY_WORK_MODES = Object.freeze([
+    {id:"hizli",composerMode:"build",policy:"auto",label:"Otomatik",description:"Sorunu yanıtlar, işi doğrudan üretir ve doğrular"},
+    {id:"planli",composerMode:"plan",policy:"approved",label:"Planla",description:"Önce planı gösterir, onaylayınca uygular"},
+    {id:"sohbet",composerMode:"chat",policy:"auto",label:"Sohbet",description:"Kod yazmadan fikir geliştirir ve analiz eder"},
+  ]);
   const COPILOT_SPEEDS = Object.freeze([
     {id:"kisa",label:"Hızlı",description:"Hızlı yanıt ve doğrudan küçük güncellemeler"},
     {id:"dengeli",label:"Dengeli",description:"Hız ve kalite arasında otomatik denge"},
@@ -43,7 +58,7 @@
     const deep = list.find(m => m.tier === "guclu" || /gemini-.*pro|neon|astra|pro|sonnet|gpt-5\.5/i.test(m.id));
     const isPlatform = provider === "gitmapp";
     return [
-      ...(isPlatform ? [{id:"",label:"Gopilot",description:"Varsayılan · Uygulama, web sitesi ve oyun geliştirici."}] : []),
+      ...(isPlatform ? [{id:"",label:"Antigravity",description:"Varsayılan · İşe göre Neon, Carbon ve Hydrogen arasında otomatik geçiş."}] : []),
       ...(fast ? [{id:fast.id,label:"Hızlı",description:isPlatform ? "Hızlı yanıt ve doğrudan küçük güncellemeler" : (fast.label || fast.name || fast.id)}] : []),
       ...(deep && deep.id !== fast?.id ? [{id:deep.id,label:"Ayrıntılı",description:isPlatform ? "Derin analiz ve kapsamlı üretim" : (deep.label || deep.name || deep.id)}] : [])
     ];
@@ -105,5 +120,5 @@
       root.dispatchEvent(new CustomEvent("gm:conversation-changed",{detail:{scope:null}}));
     };
   }
-  root.GitmappOpenAIWorkspace = {AUTO,VIDEO_UNAVAILABLE,COPILOT_SPEEDS,COPILOT_WORK_MODES,isTextModel,catalog,normalizeChoice,modes,imageCatalog,imageModel,mediaReference,hydrateMedia,appendTurn,installConversation};
+  root.GitmappOpenAIWorkspace = {AUTO,VIDEO_UNAVAILABLE,ANTIGRAVITY_EFFORTS,ANTIGRAVITY_WORK_MODES,COPILOT_SPEEDS,COPILOT_WORK_MODES,isTextModel,catalog,normalizeChoice,modes,imageCatalog,imageModel,mediaReference,hydrateMedia,appendTurn,installConversation};
 })(typeof window !== "undefined" ? window : globalThis);

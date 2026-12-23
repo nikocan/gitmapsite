@@ -25,7 +25,7 @@ test("isNeonOrchestratorId doğru kimliği tanır ve diğerlerini reddeder", () 
   assert.equal(isNeonOrchestratorId(""), false);
 });
 
-test("selectOrchestrationPlan sıfırdan üretimde 2-fazlı Neon -> Hydrogen planı ve dengeli kredi seçer", () => {
+test("selectOrchestrationPlan sıfırdan üretimde flagship-build ile doğrudan Neon planlayıcı ve dengeli kredi seçer", () => {
   const plan = selectOrchestrationPlan({
     availableIds: MULTI_CATALOG,
     operation: "build",
@@ -38,17 +38,17 @@ test("selectOrchestrationPlan sıfırdan üretimde 2-fazlı Neon -> Hydrogen pla
     resolveProfile: resolveAntigravityModel,
   });
 
-  assert.equal(plan.strategy, "plan-then-execute");
-  assert.equal(plan.runPlanPhase, true);
+  assert.equal(plan.strategy, "flagship-build");
+  assert.equal(plan.runPlanPhase, false);
   assert.equal(plan.plannerModel, "google/gemini-2.5-pro");
   assert.equal(plan.executorModel, "google/gemini-2.5-flash");
-  assert.equal(plan.activeModel, "google/gemini-2.5-flash");
-  assert.equal(plan.activeRole, "executor");
+  assert.equal(plan.activeModel, "google/gemini-2.5-pro");
+  assert.equal(plan.activeRole, "planner");
   assert.equal(plan.creditTier, "dengeli");
-  assert.match(plan.badge, /Neon.*Hydrogen/);
+  assert.match(plan.badge, /Antigravity.*Neon/);
 });
 
-test("selectOrchestrationPlan plan, todos, review, copilot, yama ve xhigh durumlarını doğru yönlendirir", () => {
+test("selectOrchestrationPlan plan, todos, review, copilot, basit yama ve xhigh durumlarını doğru yönlendirir", () => {
   const planOp = selectOrchestrationPlan({
     availableIds: MULTI_CATALOG,
     operation: "plan",
@@ -87,17 +87,18 @@ test("selectOrchestrationPlan plan, todos, review, copilot, yama ve xhigh duruml
   assert.equal(copilotOp.activeModel, "google/gemini-2.5-flash");
   assert.equal(copilotOp.creditTier, "hizli");
 
-  const patchOp = selectOrchestrationPlan({
+  const simplePatchOp = selectOrchestrationPlan({
     availableIds: MULTI_CATALOG,
     operation: "build",
     hasExistingHtml: true,
     isPatch: true,
+    complexity: "simple",
     resolveProfile: resolveAntigravityModel,
   });
-  assert.equal(patchOp.strategy, "execute-only");
-  assert.equal(patchOp.activeModel, "google/gemini-2.5-flash");
-  assert.equal(patchOp.creditTier, "hizli");
-  assert.equal(patchOp.runPlanPhase, false);
+  assert.equal(simplePatchOp.strategy, "execute-only");
+  assert.equal(simplePatchOp.activeModel, "google/gemini-2.5-flash");
+  assert.equal(simplePatchOp.creditTier, "hizli");
+  assert.equal(simplePatchOp.runPlanPhase, false);
 
   const todoStepOp = selectOrchestrationPlan({
     availableIds: MULTI_CATALOG,
@@ -106,8 +107,9 @@ test("selectOrchestrationPlan plan, todos, review, copilot, yama ve xhigh duruml
     fromTodo: true,
     resolveProfile: resolveAntigravityModel,
   });
-  assert.equal(todoStepOp.strategy, "execute-only");
-  assert.equal(todoStepOp.activeModel, "google/gemini-2.5-flash");
+  assert.equal(todoStepOp.strategy, "flagship-build");
+  assert.equal(todoStepOp.activeRole, "planner");
+  assert.equal(todoStepOp.activeModel, "google/gemini-2.5-pro");
   assert.equal(todoStepOp.runPlanPhase, false);
 
   const xhighOp = selectOrchestrationPlan({
@@ -123,7 +125,7 @@ test("selectOrchestrationPlan plan, todos, review, copilot, yama ve xhigh duruml
   assert.equal(xhighOp.creditTier, "guclu");
 });
 
-test("tek-model katalogda runPlanPhase false olur ve planlama mesajları ile onarım yükseltme doğru çalışır", () => {
+test("tek-model katalog, görsel plan mesajları, <think> temizliği ve onarım yükseltme doğru çalışır", () => {
   const single = selectOrchestrationPlan({
     availableIds: ["claude-sonnet-5"],
     operation: "build",
@@ -133,22 +135,27 @@ test("tek-model katalogda runPlanPhase false olur ve planlama mesajları ile ona
   assert.equal(single.executorModel, "claude-sonnet-5");
   assert.equal(single.runPlanPhase, false);
 
+  const samplePng = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
   const msgs = buildOrchestratorPlanMessages({
     prompt: "Butik kahve kavurma stüdyosu sitesi",
     kind: "site",
     intent: { sector: { name: "Kafe & Restoran" }, uxArchetype: { name: "Editoryal" } },
+    images: [{ type: "image_url", image_url: { url: samplePng } }],
   });
   assert.equal(msgs.length, 2);
   assert.match(msgs[0].content, /ÇERÇEVESİZ MODERN YÜZEY/);
   assert.match(msgs[0].content, /TİPOGRAFİK KARAKTER/);
-  assert.match(msgs[1].content, /Butik kahve/);
+  assert.equal(Array.isArray(msgs[1].content), true);
+  assert.match(msgs[1].content[0].text, /Butik kahve/);
+  assert.equal(msgs[1].content[1].image_url.url, samplePng);
 
-  const bp = formatOrchestratorBlueprintForExecutor("1. Palet: #0e1116\n2. Tipografi: Fraunces + Inter", {
+  const bp = formatOrchestratorBlueprintForExecutor("<think>gizli dusunce</think>\n1. Palet: #0e1116\n2. Tipografi: Fraunces + Inter", {
     plannerModel: "google/gemini-2.5-pro",
     executorModel: "google/gemini-2.5-flash",
   });
-  assert.match(bp, /NEON ORKESTRATÖR MİMARİ PLANI/);
+  assert.match(bp, /ANTIGRAVITY MİMARİ PLANI/);
   assert.match(bp, /Fraunces \+ Inter/);
+  assert.doesNotMatch(bp, /gizli dusunce/);
 
   assert.equal(shouldEscalateRepair({ errorCount: 1 }), true);
   assert.equal(shouldEscalateRepair({ leaked: true }), true);
@@ -170,7 +177,7 @@ test("route-repo kipi ve buildRepoRoutingMessages görsel, sesli ve çoklu depo 
   assert.equal(visionPlan.activeModel, "google/gemini-2.5-pro");
   assert.equal(visionPlan.runPlanPhase, false);
   assert.equal(visionPlan.repoCount, 3);
-  assert.match(visionPlan.badge, /Görsel Depo Analizi: Gemini · Neon Orkestra/);
+  assert.match(visionPlan.badge, /Görsel Depo Analizi: Antigravity/);
 
   const voicePlan = selectOrchestrationPlan({
     availableIds: MULTI_CATALOG,

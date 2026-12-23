@@ -50,8 +50,8 @@ window.GitmappTopMenuDrawer = function ({ React, html, Icon }) {
 
     const customerCreate = [
       { id: "ana", label: "Ana Sayfa", icon: "home", active: view === "ana" && !cp },
-      { id: "studio", label: "Çalışma Stüdyosu", icon: "code", active: view === "studio" && !cp },
-      { id: "$chat", label: "Sohbet Asistanı", icon: "chat", active: !!cp, onClick: () => { onClose?.(); onToggleChat?.(); } },
+      { id: "studio", label: "Stüdyo", icon: "code", active: view === "studio" && !cp },
+      { id: "$chat", label: "Oti Yan Sohbet", icon: "chat", active: !!cp, onClick: () => { onClose?.(); if (typeof window !== "undefined" && window.GitmappOtiDock) dispatchEvent(new CustomEvent("gm:oti-dock", { detail: { open: true } })); else onToggleChat?.(); } },
       { id: "dot-fabrika", label: "Kişisel Ajanlar", icon: "sparkles", active: view === "dot-fabrika" && !cp },
       { id: "qr-asistan", label: "QR Asistan", icon: "scan", active: view === "qr-asistan" && !cp },
       { id: "posta", label: "Posta", icon: "mail", active: view === "posta" && !cp },
@@ -63,11 +63,11 @@ window.GitmappTopMenuDrawer = function ({ React, html, Icon }) {
 
     const customerExplore = [
       { id: "magaza", label: "Keşfet", icon: "compass", active: view === "magaza" && !cp },
+      { id: "modeller", label: "Antigravity Modelleri", icon: "sparkles", active: view === "modeller" && !cp },
       { id: "pro", label: "Gitmapp Pro · $199", icon: "gem", active: view === "pro" && !cp },
       { id: "sablonlar", label: "Şablonlar", icon: "layout", active: view === "sablonlar" && !cp },
       { id: "temalar", label: "Temalar", icon: "palette", active: view === "temalar" && !cp },
       { id: "baglantilar", label: "Bağlantılar & MCP", icon: "plug", active: view === "baglantilar" && !cp },
-      ...(isAdm ? [{ id: "modeller", label: "Dil Modelleri", icon: "cpu", active: view === "modeller" && !cp }] : []),
       { id: "otomasyon", label: "Otomasyon (Git8)", icon: "automation", active: view === "otomasyon" && !cp },
       { id: "eylem", label: "Eylem Merkezi", icon: "clock", active: view === "eylem" && !cp },
       { id: "araclar", label: "Araç Takımı", icon: "wrench", active: view === "araclar" && !cp }

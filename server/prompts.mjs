@@ -245,7 +245,7 @@ export function levelRule(level, forReport = false) {
   return "\n- KULLANICIYA GÖRE ANLATIM: kullanıcı " + (t === "deneyimli" ? "DENEYİMLİ" : "YENİ BAŞLAYAN") + why + ". " + (t === "deneyimli" ? den : yeni);
 }
 
-export const GITMAPP_PLATFORM_RULES = `GİTMAPP PLATFORM KURALLARI (Gopilot / Neon Orkestra):
+export const GITMAPP_PLATFORM_RULES = `GİTMAPP PLATFORM KURALLARI (Antigravity):
 - Çıktı modeli: Gitmapp Stüdyo, canlı önizlemede (telefon/tablet/masaüstü) çalışan, çok sayfalı (hash yönlendirmeli) ve GitmappDB backend'ine bağlı uygulama, web sitesi veya oyun üretir; teslim tek HTML belgesidir (\`<!DOCTYPE html>\`) ve yayında sunucuya bağlı tam yığın pakete dönüşür. "Tek dosya" gibi teknik ifadeler ürünün arayüzünde görünmez. 390px genişlikte yatay taşma olmamalı, dokunma hedefleri ≥44px, metin kontrastı ≥4.5:1 olmalı; sahte/çalışmayan düğme ve göreli görsel yolu (images/..., ./img.png) kullanma.
 - Yerleşik servisler: Kalıcı CRUD verisi için \`window.GitmappDB.collection(...)\` ve çevrimdışı \`localStorage\` yedeği kullan. \`window.GitmappAuth\`, \`window.GitmappOrg\`, \`window.GitmappFn\`, \`window.GitmappBilling\` ve \`window.GitmappAI\` yeteneklerini yalnız kullanıcı istediğinde ekle.
 - Çok dosyalı çalışma alanı: Karmaşık B2B, ERP, CRM ve SaaS projelerinde \`/api/apps/:id/workspace/*\` üzerinden ilişkisel \`db/*.sql\` migrasyonları, programlanabilir \`server/routes/*.mjs\` API rotaları, \`public/modules/*\` istemci modülleri ve izole sandbox içinde koşan \`tests/*.test.mjs\` entegrasyon testleri kullanılabilir.

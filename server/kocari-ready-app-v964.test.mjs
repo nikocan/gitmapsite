@@ -124,7 +124,7 @@ test("v9.64.0 static & asset invariants: kocari.html (17 views, 3 themes), 12 We
   assert.ok(serverLines < 4200, `server/server.mjs 4200 satırın altında olmalı (${serverLines})`);
 
   const indexHtml = readFileSync(join(ROOT, "index.html"), "utf8");
-  assert.match(indexHtml, /const VERSION="9\.66\.0";/);
+  assert.match(indexHtml, /const VERSION="9\.(?:6[6-9]|[7-9]\d)\.\d+";/);
   assert.match(indexHtml, /\{v:"9\.66\.0",date:"2026-12-22",items:\[/);
 });
 

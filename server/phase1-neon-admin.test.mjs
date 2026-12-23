@@ -240,11 +240,12 @@ test("Faz 1: Yeni kullanıcılar varsayılan Gopilot (Neon Orkestra) alır, Gemi
   const catalog = await call("GET", "ai/models", null, reg.token);
   assert.equal(catalog.status, 200);
   assert.equal(catalog.providerPolicy, "multi-provider");
-  assert.equal(catalog.displayBrand, "Gopilot");
-  assert.equal(catalog.engineName, "Neon Orkestra");
+  assert.equal(catalog.displayBrand, "Antigravity");
+  assert.equal(catalog.engineName, "Antigravity");
+  assert.equal(catalog.showModelsToUsers, true);
   assert.equal(catalog.antigravityModels[0].id, "antigravity/neon-orchestrator");
-  assert.equal(catalog.antigravityModels[0].name, "Gopilot");
-  assert.equal(catalog.antigravityModels[0].engine, "Neon Orkestra");
+  assert.equal(catalog.antigravityModels[0].name, "Antigravity");
+  assert.equal(catalog.antigravityModels[0].engine, "Antigravity");
   const caps = catalog.antigravityModels[0].capabilities.join(" ");
   assert.match(caps, /Uygulama/i);
   assert.match(caps, /Web/i);

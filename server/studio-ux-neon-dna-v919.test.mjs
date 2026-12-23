@@ -126,19 +126,19 @@ test("v9.19.0 / v9.61: Normal kullanıcıda model adları gizlenip Gopilot göst
   assert.equal(memberUsage.status, 200);
   assert.ok(memberUsage.usage.length >= 1);
   for (const row of memberUsage.usage) {
-    assert.equal(row.model, "Gopilot");
+    assert.equal(row.model, "Antigravity");
     assert.equal(row.provider, "gitmapp");
     assert.equal(row.requested, null);
     assert.equal(row.served, null);
   }
-  assert.equal(memberUsage.summary.byModel[0].model, "Gopilot");
+  assert.equal(memberUsage.summary.byModel[0].model, "Antigravity");
 
   const memberLive = await call("GET", "me/ai-live", null, user.token);
   assert.equal(memberLive.status, 200);
   assert.equal(memberLive.admin, false);
-  assert.equal(memberLive.engine, "Gopilot");
-  assert.equal(memberLive.routing.engineName, "Gopilot");
-  assert.equal(memberLive.routing.roles[0].model, "Gopilot");
+  assert.equal(memberLive.engine, "Antigravity");
+  assert.equal(memberLive.routing.engineName, "Antigravity");
+  assert.equal(memberLive.routing.roles[0].model, "Antigravity");
   assert.deepEqual(memberLive.routing.fallbacks, []);
 
   const adminLive = await call("GET", "me/ai-live", null, admin.token);

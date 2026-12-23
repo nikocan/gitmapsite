@@ -23,10 +23,12 @@ test("active model catalog offers Gemini, OpenAI and OpenRouter accounts with Go
  assert.equal(c.normalizeChoice({provider:"chatgpt",model:"gpt-5.4"}).provider,"gitmapp");
  assert.equal(c.normalizeChoice({provider:"gitmapp",model:"unknown-legacy-model"}).autoModel,true);
  assert.deepEqual(json(c.normalizeChoice({provider:"gitmapp",model:"antigravity/neon-orchestrator"})),{provider:"gitmapp",model:"",autoModel:true});
+ assert.deepEqual(json(c.normalizeChoice({provider:"gitmapp",model:"gopilot"})),{provider:"gitmapp",model:"",autoModel:true});
+ assert.deepEqual(json(c.normalizeChoice({provider:"gitmapp",model:"antigravity/gemini-4-neon"})),{provider:"gitmapp",model:"antigravity/gemini-4-neon",autoModel:false});
  assert.equal(c.normalizeChoice({provider:"openai",model:"gpt-5.4"}).provider,"openai");
  assert.equal(c.normalizeChoice({provider:"gemini",model:"gemini-2.5-flash"}).provider,"gemini");
  assert.equal(c.modes([])[0].id,"");
- assert.equal(c.modes([])[0].label,"Gopilot");
+ assert.equal(c.modes([])[0].label,"Antigravity");
  assert.deepEqual(json(c.modes([],"openai")),[]);
 });
 test("image selection comes from the live catalog and stored aliases normalize",()=>{

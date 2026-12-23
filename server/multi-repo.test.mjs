@@ -272,7 +272,7 @@ test("HTTP + SQLite: sınırsız çoklu depo CRUD, kredi harcamadan Gemini görs
   assert.equal(visionRes.status, 200);
   assert.equal(visionRes.data.detectedRepo, "nikocan/eczab2b");
   assert.equal(visionRes.data.method, "gemini-vision");
-  assert.equal(visionRes.data.engine, "Gemini · Neon Orkestra");
+  assert.equal(visionRes.data.engine, "Antigravity");
   assert.equal(visionRes.data.switched, true);
   assert.equal(visionRes.data.activeRepo, "nikocan/eczab2b");
   assert.equal(creditChargeCount, 0, "Arka plan depo algılama kredi harcamamalı");

@@ -162,13 +162,18 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const blankComposer=!st.msgs.length&&!st.html&&!st.appId&&!st.gitContext;
  const legacyAutomatic=blankComposer&&st.billingRoute?.provider==="anthropic"&&!st.billingRoute.explicit;
  const rawRouteChoice=modelChoice(models,auth,(legacyAutomatic?null:st.billingRoute)||modelPreference.choice);
- const routeChoice=isAdmin?rawRouteChoice:{provider:"gitmapp",model:"antigravity/neon-orchestrator",autoModel:true,modelLocked:false,reason:"neon"};
+ const isAgChoice=rawRouteChoice.provider==="gitmapp"&&typeof isAntigravityPick==="function"&&isAntigravityPick(rawRouteChoice.model);
+ const routeChoice=(isAdmin||isAgChoice)?rawRouteChoice:{provider:"gitmapp",model:"antigravity/neon-orchestrator",autoModel:true,modelLocked:false,reason:"neon"};
  const prefs={...basePrefs,...st.workMode,...routeChoice};
  function chooseRoute(choice){
-  if(!isAdmin){toast("Gitmapp otomatik motoru devrede");return false}
+  const isAgPick=choice?.provider==="gitmapp"&&(choice?.autoModel||!choice?.model||/^antigravity\/neon-orchestrator$|^gopilot$/i.test(choice.model)||(typeof isAntigravityPick==="function"&&isAntigravityPick(choice.model)));
+  if(!isAdmin&&!isAgPick){toast("Antigravity modeli seçebilirsin");return false}
   if(busy||todo?.running||abortRef.current||sceneWorking){toast("Modeli değiştirmek için süren işin bitmesini bekle.");return false}
-  const selected=modelPreference.set(choice);
-  setSt(project=>({...project,billingRoute:selected}));return true;
+  const normalized=isAgPick&&(choice?.autoModel||!choice?.model||/^antigravity\/neon-orchestrator$|^gopilot$/i.test(choice.model))?{provider:"gitmapp",model:"antigravity/neon-orchestrator",autoModel:true}:choice;
+  const selected=modelPreference.set(normalized);
+  setSt(project=>({...project,billingRoute:selected}));
+  toast("Model: "+(typeof prettyModel==="function"?prettyModel(selected.model||"antigravity/neon-orchestrator"):"Antigravity"));
+  return true;
  }
  function ensureModel(){
   if(!isAdmin)return true;
@@ -732,6 +737,34 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const [executionPolicy,setExecutionPolicy]=useState(()=>LS.get("gm:executionPolicy","auto")||"auto");
  const policyRef=useRef(executionPolicy);policyRef.current=executionPolicy;
  useEffect(()=>{const h=e=>{const v=e?.detail;if(["approved","auto","turbo"].includes(v))setExecutionPolicy(v)};addEventListener("gm:execution-policy",h);return()=>removeEventListener("gm:execution-policy",h)},[]);
+ useEffect(()=>{
+  const h=e=>{
+   const d=e?.detail||{};
+   if(d.speed||d.reasoningEffort){
+    setRunSet(v=>{
+     const next={...v};
+     if(["kisa","dengeli","ayrintili"].includes(d.speed))next.detail=d.speed;
+     if(["low","medium","high","xhigh"].includes(d.reasoningEffort))next.reasoningEffort=d.reasoningEffort;
+     runRef.current=next;return next;
+    });
+   }
+   if(d.workMode==="sohbet"){
+    setSt(s=>s.composerMode==="chat"?s:{...s,composerMode:"chat"});
+   }else if(d.workMode==="planli"||d.workMode==="hizli"){
+    setSt(s=>{
+     const nextComposer=d.workMode==="planli"?"plan":"build";
+     const workMode={mode:d.workMode,autoMode:false};
+     return {...s,workMode,composerMode:nextComposer};
+    });
+    setPrefs(p=>({...p,mode:d.workMode,autoMode:false}));
+    prefsRef.current={...prefsRef.current,mode:d.workMode,autoMode:false};
+    if(d.workMode==="planli"){setExecutionPolicy("approved");LS.set("gm:executionPolicy","approved");policyRef.current="approved"}
+    else if(policyRef.current==="approved"){setExecutionPolicy("auto");LS.set("gm:executionPolicy","auto");policyRef.current="auto"}
+   }
+  };
+  addEventListener("gm:copilot-prefs",h);
+  return()=>removeEventListener("gm:copilot-prefs",h);
+ },[]);
  const [desk,setDesk]=useState({section:"doc"});
  const autoProposal=useRef(null);
  const deskMessage=st.msgs.findLast(m=>m.log?.document);
@@ -799,7 +832,18 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const closeSkills=()=>{setSkillDialog(false);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())};
  const chatMode=st.composerMode==="chat";
  const requestMode=chatMode?"chat":st.composerMode==="plan"?"plan":"build";
- const chooseRequestMode=mode=>{setSt(s=>({...s,composerMode:mode}))};
+ const chooseRequestMode=mode=>{
+  setSt(s=>({...s,composerMode:mode}));
+  if(mode==="plan"){
+   if(typeof saveCopilotWorkMode==="function")saveCopilotWorkMode("planli");
+   chooseWorkMode("planli");
+   setExecutionPolicy("approved");LS.set("gm:executionPolicy","approved");policyRef.current="approved";
+  }else if(mode==="build"){
+   if(typeof saveCopilotWorkMode==="function")saveCopilotWorkMode("hizli");
+   chooseWorkMode("hizli");
+   if(policyRef.current==="approved"){setExecutionPolicy("auto");LS.set("gm:executionPolicy","auto");policyRef.current="auto"}
+  }
+ };
  function openWebReference(){
   revealOutput("web");
   track("preview_tool",{query:"web-reference"});
@@ -964,6 +1008,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
 
  const selectedModel=()=>{
   const current=prefsRef.current;
+  const explicitAg=current.provider==="gitmapp"&&typeof isAntigravityPick==="function"&&isAntigravityPick(current.model)&&!/^antigravity\/neon-orchestrator$/i.test(current.model);
+  if(explicitAg)return current.model;
   if(!isAdmin||current.autoModel!==false)return "antigravity/neon-orchestrator";
   if(current.provider!=="gitmapp")return current.model||"antigravity/neon-orchestrator";
   return current.model||"antigravity/neon-orchestrator";
@@ -972,7 +1018,9 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const mr=window.GitmappMultiRepo?.store?.getState?.()||mrState;
   const routing=repoRoutingRef.current||mr?.routing||null;
   const activeRepoNow=routing?.detectedRepo||st.gitContext?.repo||mr?.activeRepo||"";
-  return {projectId:st.projectId||undefined,businessSkillIds:projectSkillIds(),source:st.source||undefined,designProfile:st.designProfile||undefined,workspaceRepos:mr?.repos||[],activeRepo:activeRepoNow,repoRouting:routing||undefined,projectContext:{...proje,projectId:st.projectId||undefined,activeRepo:activeRepoNow||undefined,workspaceRepos:(mr?.repos||[]).map(r=>r.repo),...window.GM_DEVELOPMENT_CONTEXT.build(st,request,[auth.user?.instructions,memoryRule(st.memory),runRef.current.instructions])},settings:{level:levelHint([...st.msgs.filter(m=>m.role==="user"&&m.content).slice(-8).map(m=>String(m.content).slice(0,300)),...(LS.get("cpLast",[])||[]).slice(-4)]),...runRef.current,executionPolicy:policyRef.current,visualReference:!st.html&&(visualReference||st.source==="visual-reference")||undefined,instructions:[memoryRule(st.memory),runRef.current.instructions,skillText(projectSkills),...projectSkills.filter(id=>GitmappSkills.bySkill.has(id)).map(id=>GitmappSkills.skillPrompt(GitmappSkills.bySkill.get(id)))].filter(Boolean).join("\n"),skills:serverSkillIds(),skillFocus:SKILL_FOCUS||undefined},integrations:activeIntegrations(auth.user),connExplicit:prefsRef.current.connAuto===false||undefined,kind:prefsRef.current.kind,kindAuto:!st.html&&st.source!=="visual-reference"&&prefsRef.current.autoKind!==false,provider:isAdmin?(prefsRef.current.provider||"gitmapp"):"gitmapp",model:selectedModel(),autoModel:!isAdmin||prefsRef.current.autoModel!==false,modelLocked:isAdmin&&!prefsRef.current.autoModel&&!!prefsRef.current.model};
+  const pickedModel=selectedModel();
+  const explicitAg=prefsRef.current.provider==="gitmapp"&&typeof isAntigravityPick==="function"&&isAntigravityPick(pickedModel)&&!/^antigravity\/neon-orchestrator$/i.test(pickedModel);
+  return {projectId:st.projectId||undefined,businessSkillIds:projectSkillIds(),source:st.source||undefined,designProfile:st.designProfile||undefined,workspaceRepos:mr?.repos||[],activeRepo:activeRepoNow,repoRouting:routing||undefined,projectContext:{...proje,projectId:st.projectId||undefined,activeRepo:activeRepoNow||undefined,workspaceRepos:(mr?.repos||[]).map(r=>r.repo),...window.GM_DEVELOPMENT_CONTEXT.build(st,request,[auth.user?.instructions,memoryRule(st.memory),runRef.current.instructions])},settings:{level:levelHint([...st.msgs.filter(m=>m.role==="user"&&m.content).slice(-8).map(m=>String(m.content).slice(0,300)),...(LS.get("cpLast",[])||[]).slice(-4)]),...runRef.current,executionPolicy:policyRef.current,visualReference:!st.html&&(visualReference||st.source==="visual-reference")||undefined,instructions:[memoryRule(st.memory),runRef.current.instructions,skillText(projectSkills),...projectSkills.filter(id=>GitmappSkills.bySkill.has(id)).map(id=>GitmappSkills.skillPrompt(GitmappSkills.bySkill.get(id)))].filter(Boolean).join("\n"),skills:serverSkillIds(),skillFocus:SKILL_FOCUS||undefined},integrations:activeIntegrations(auth.user),connExplicit:prefsRef.current.connAuto===false||undefined,kind:prefsRef.current.kind,kindAuto:!st.html&&st.source!=="visual-reference"&&prefsRef.current.autoKind!==false,provider:isAdmin?(prefsRef.current.provider||"gitmapp"):"gitmapp",model:pickedModel,autoModel:explicitAg?false:(!isAdmin||prefsRef.current.autoModel!==false),modelLocked:isAdmin&&!prefsRef.current.autoModel&&!!prefsRef.current.model};
  };
  const spent=j=>{if(j&&j.credits!=null&&auth.user)auth.patch({credits:j.credits})};
  const secs=busy?Math.floor((Date.now()-t0)/1000):0;
@@ -1261,9 +1309,9 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(isAdmin&&!fromQueue&&!escOk.current&&!prefs.autoModel&&prefs.provider==="gitmapp"&&weakModel(curModel,curInfo)&&(!st.html||prefs.mode==="ajan"||text.length>140)){const best=pickModel(primaryModels,"guclu");if(best&&best.id!==curModel){setEsc({text,best:best.id,credits:best.credits});return {ok:true,status:"waiting_approval",message:"Model seçimi Stüdyo'da onayını bekliyor. Üretim henüz başlamadı."}}}
   escOk.current=false;setEsc(null);
   updateDraft("");track("studio_prompt",{query:text,meta:{kind:prefs.kind,model:curModel,mode:prefs.mode,policy:policyRef.current,images:atts.length,flowRefs:activeFlow.length}});
-  const turboDirect=policyRef.current==="turbo"&&!mode&&requestMode!=="plan";
-  if(it.k==="agent"&&!turboDirect){const result=await agent(text,images());return result?{ok:true,status:"waiting_approval",message:"Adım listesi Stüdyo'da onayını bekliyor. Üretim henüz başlamadı."}:false}
-  if(it.k==="plan"&&!turboDirect){
+  const directBuild=policyRef.current!=="approved"&&!mode&&requestMode!=="plan"&&prefsRef.current.mode!=="planli";
+  if(it.k==="agent"&&!directBuild){const result=await agent(text,images());return result?{ok:true,status:"waiting_approval",message:"Adım listesi Stüdyo'da onayını bekliyor. Üretim henüz başlamadı."}:false}
+  if(it.k==="plan"&&!directBuild){
    const selected=target||(picked?{selector:picked.sel,label:String(picked.text||picked.tag||"").slice(0,100),snippet:String(picked.html||"").slice(0,1600)}:null);
    const result=await requestPlan(text,images(),false,{target:selected});
    if(!result)return false;
@@ -1272,7 +1320,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   }
   if(it.k==="pick"&&picked){const p=picked;setPicked(null);setVeMode(null);return build("Kullanıcı önizlemede bir öğe seçti.\nCSS seçici: "+p.sel+"\nÖğenin HTML'i: "+p.html+"\n\nSADECE bu öğeyi (ve gerekirse hemen çevresini) değiştir, geri kalanını aynen koru. İstek: "+text,null,"◎ "+(p.text?"“"+p.text.slice(0,40)+"”":"<"+p.tag+">")+" → "+text)}
   const buildImgs=images();
-  if(turboDirect){
+  if(directBuild){
    const built=await build(text,null,text,false,buildImgs,undefined,target);
    return built?{ok:true,status:"done",message:"Önizleme güncellendi."}:false;
   }
@@ -1585,7 +1633,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const choice=options[Math.floor(Math.random()*options.length)];
   setSt(x=>({...x,emoji:choice[0]}));
   return await ghostRun([{el:".gta",t:"Fikir seçildi · "+choice[1],fn:()=>typeInto(choice[2]),after:200},{el:".gsend",t:"Üretim başlatılıyor",fn:()=>gen(choice[2])}]);}
- const seedActions=useRef(null);seedActions.current={gen,doForMe,addFiles,
+ const seedActions=useRef(null);seedActions.current={gen,askStudio,doForMe,addFiles,
    waiting:routeChoice.provider==="pending",blocked:routeChoice.provider==="choose"||routeChoice.provider==="gitmapp"&&!!models?.data?.error,
    reload:models.reload};
  // bağlantı gelince (ya da Stüdyo bağlantı sonrası yeniden kurulunca) bekleyen isteği başlat
@@ -1645,7 +1693,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   
   if(sd.prompt||sd.kind||sd.sketch||sd.files?.length){if(switchProject(blank)===false)return;setPrefs(p=>({...p,theme:"auto",sector:"auto"}));setTodo(null);setVersions([]);setPlan(null);setInput("");setAtts([])}
   if(sd.kind)setPrefs(p=>({...p,kind:sd.kind}));if(sd.theme)setPrefs(p=>({...p,theme:sd.theme,sector:sd.sector||p.sector}));if(sd.emoji)setSt(x=>({...x,emoji:sd.emoji}));
-  if(sd.prompt||sd.draft)setSt(x=>({...x,composerMode:"build"}));
+  if(sd.mode==="planli"){setPrefs(p=>({...p,mode:"planli",autoMode:false}));prefsRef.current={...prefsRef.current,mode:"planli",autoMode:false};setExecutionPolicy("approved");LS.set("gm:executionPolicy","approved");policyRef.current="approved"}
+  if(sd.prompt||sd.draft)setSt(x=>({...x,composerMode:sd.composerMode||(sd.mode==="planli"?"plan":"build")}));
   if(Array.isArray(sd.skills)&&sd.skills.length)setSt(x=>({...x,promptSkills:sd.skills.slice(0,6),composerMode:"build"}));
   if(sd.draft)setInput(sd.draft);
   if(sd.prompt&&!sd.auto&&!sd.sketch&&!sd.files?.length)typeInto(sd.prompt);
@@ -1665,7 +1714,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       setTimeout(start,500);return;
      }
      if(action.waiting||action.blocked){setPicker(true);toast("Model bağlantısı kurulamadı. İsteğin korundu. Bağlantıyı yenileyip gönder.");return}
-     action.gen(sd.prompt);
+     if(sd.composerMode==="chat"){setInput("");action.askStudio(sd.prompt)}
+     else action.gen(sd.prompt,sd.mode);
     };
     start();
    }else document.querySelector(".gta")?.focus();
@@ -1947,7 +1997,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const runEl=()=>runOpen&&html`<${RunSettings} v=${runSet} set=${setRunSet} close=${()=>setRunOpen(false)} onImprove=${st.html&&!busy?()=>setTimeout(()=>gen("Sayfayı geliştir ve eksikleri tamamla: çalışmayan düğme ve bağlantıları düzelt, boş kalan bölümleri örnek içerikle doldur, mobil uyumu ve tasarım tutarlılığını iyileştir; mevcut içerik ve özellikler korunsun."),80):null}/>`;
  const galEl=()=>gallery&&html`<${DesignGallery} kind=${prefs.kind} sel=${prefs.theme==="auto"?effTheme.id:prefs.theme} sector=${sector} onPick=${pickTheme} onStart=${startPanel} onTpl=${onTpl} go=${go} close=${()=>setGallery(false)}/>`;
  function openStudioModelPicker(anchor){setCcMenu(null);setPicker(open=>open?.anchor===anchor&&anchor?false:{anchor})}
- const pickerEl=()=>picker==="perf"?html`<${StudioPerformance} messages=${st.msgs} close=${()=>setPicker(false)}/>`:picker&&html`<${ModelPicker} anchor=${picker?.anchor||document.querySelector(".prompt-model button")} models=${models} sel=${routeChoice} setSel=${chooseRoute} close=${()=>setPicker(false)} onPerformance=${isAdmin?()=>setPicker("perf"):undefined} auth=${auth} go=${go} settings=${runSet} setSettings=${setRunSet} workMode=${prefs.mode} onWorkMode=${chooseWorkMode}/>`;
+ const pickerEl=()=>picker==="perf"?html`<${StudioPerformance} messages=${st.msgs} close=${()=>setPicker(false)}/>`:picker&&html`<${ModelPicker} anchor=${picker?.anchor||document.querySelector(".prompt-model button")} models=${models} sel=${routeChoice} setSel=${chooseRoute} close=${()=>setPicker(false)} onPerformance=${isAdmin?()=>setPicker("perf"):undefined} auth=${auth} go=${go} settings=${runSet} setSettings=${setRunSet} workMode=${st.composerMode==="chat"?"sohbet":prefs.mode} onComposerMode=${chooseRequestMode} onWorkMode=${id=>{if(id==="sohbet"){setSt(s=>({...s,composerMode:"chat"}));return true}if(id==="planli"){if(chooseWorkMode("planli")){setSt(s=>({...s,composerMode:"plan"}));setExecutionPolicy("approved");LS.set("gm:executionPolicy","approved");policyRef.current="approved";return true}return false}if(id==="hizli"){if(chooseWorkMode("hizli")){setSt(s=>({...s,composerMode:"build"}));if(policyRef.current==="approved"){setExecutionPolicy("auto");LS.set("gm:executionPolicy","auto");policyRef.current="auto"}return true}return false}return chooseWorkMode(id)}}/>`;
  const modeEff=prefs.autoMode?"oto":prefs.mode;
  const modeOptions={oto:["sparkles","Otomatik"],hizli:["zap","Hızlı"],planli:["compass","Planlı"],ajan:["gitmappAgent","Ajan"]};
  const [modeIcon,modeLabel]=modeOptions[modeEff]||modeOptions.hizli;
@@ -1956,7 +2006,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  ]);
  const cmpBar=()=>{
   const adv=(runSet.temperature!=null||runSet.instructions||runSet.detail&&runSet.detail!=="dengeli");
-  return html`<span class="cmp" role="group" aria-label="Gopilot ve çalışma modu">
+  return html`<span class="cmp" role="group" aria-label="Antigravity model ve çalışma modu">
    <${ModelChoiceButton} auth=${auth} choice=${routeChoice} catalog=${models.data} compact=${true} expanded=${!!picker} open=${event=>openStudioModelPicker(event.currentTarget)} disabled=${busy||!!todo?.running||sceneWorking}/>
    <${ComposerActions} label=${"Üretim modu · "+modeLabel} group="Üretim modu" icon=${modeIcon} actions=${[
     ...modeActions,
@@ -2023,7 +2073,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
          ["pen","Çizimden uygulama",()=>{roleRef.current="layout";fileRef.current.click()},atts.length>=3]
         ]],
         ["Çalışma",[
-         ...(phone?[["sparkles","Gopilot ayarları",openStudioModelPicker]]:[]),
+         ...(phone?[["sparkles","Antigravity ayarları",openStudioModelPicker]]:[]),
          ...(!st.html?[["layout","Proje türü",null,false,undefined,"Proje türü"]]:[]),
          ["sliders","Çalışma biçimi",null,false,undefined,"Çalışma biçimi"],
          ["shield","Denetmen kipi · "+(policyLabels[executionPolicy]||"Otomatik"),null,false,undefined,"Denetmen kipi"],
@@ -2921,10 +2971,11 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     <button type="button" role="tab" aria-selected=${mobileStudioPane==="preview"&&(outputTab==="code"||outputTab==="diff")} class=${mobileStudioPane==="preview"&&(outputTab==="code"||outputTab==="diff")?"is-active":""} onClick=${()=>{revealOutput("code");setMobileStudioPane("preview")}}>Kod</button>
    </div>`}
    <div class="ws-chat" onKeyDown=${e=>{if(focused&&focusChatOpen&&e.key==="Escape"){e.preventDefault();e.stopPropagation();setFocusChatOpen(false);document.getElementById("focus-history-toggle")?.focus()}}}>
-    ${(!focused||focusChatOpen)&&!busy&&!todo?.running&&(plan||autoHealedNote)&&(()=>{
+    ${(!focused||focusChatOpen)&&(busy||todo?.running||plan||autoHealedNote)&&(()=>{
      const todoItems=todo?.items?.filter(x=>!x.skipped&&x.state!=="skip")||[];
      const todoDone=todoItems.filter(x=>x.state==="done").length;
      const planDoc=latestWork?.log?.document||(plan?.docId?{id:plan.docId,name:"PLAN.md"}:null);
+     const activeAgLabel=typeof compactModelName==="function"?compactModelName(routeChoice.model||"antigravity/neon-orchestrator"):"Antigravity";
      const liveStatus=busy?(latestWork?.log?.running?studioProgress(latestWork.log):"İsteğin anlaşıldı · ekranlar planlanıyor…"):todo?.running?"Adımlar sırayla uygulanıyor…":plan?"Plan onayı bekleniyor":autoHealedNote?"Otomatik iyileştirildi":st.html?"Hazır · Önizleme güncel":"Stüdyo hazır";
      return html`<div class="gm-studio-live-dock" role="region" aria-label="Canlı stüdyo durum çubuğu">
       <div class="gm-dock-main">
@@ -2935,6 +2986,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
         ${autoHealedNote&&!busy&&html`<small title=${autoHealedNote}>${autoHealedNote.split(" · ")[0]}</small>`}
        </span>
        <span class="gm-dock-chips">
+        <button type="button" class="gm-dock-chip" onClick=${e=>openStudioModelPicker(e.currentTarget)} title="Etkin Antigravity modeli · değiştirmek için tıkla"><${Icon} n="sparkles" s=${13}/><span>${activeAgLabel}</span></button>
         ${projectSkills.length>0&&html`<button type="button" class="gm-dock-chip" onClick=${()=>setSkillDialog(true)} title="Etkin uzmanlık becerileri"><${Icon} n="layers" s=${13}/><span>${projectSkills.length} uzmanlık</span></button>`}
         ${planDoc&&html`<button type="button" class="gm-dock-chip is-accent" onClick=${()=>openDesk("doc",planDoc.id===plan?.docId?null:planDoc)} title="Uygulama planını aç"><${Icon} n="compass" s=${13}/><span>${planDoc.name||"PLAN.md"}</span></button>`}
         ${todoItems.length>0&&html`<button type="button" class="gm-dock-chip" onClick=${()=>chatRef.current?.querySelector(".todo-card,[class*=todo]")?.scrollIntoView({block:"center",behavior:"smooth"})} title="Görev listesine git"><${Icon} n="list" s=${13}/><span>${todoDone}/${todoItems.length} adım</span></button>`}

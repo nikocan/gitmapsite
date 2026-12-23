@@ -90,19 +90,19 @@ export function normalizeExecutionPolicy(value) {
 export const ANTIGRAVITY_PROFILES = Object.freeze([
   {
     id: "antigravity/neon-orchestrator",
-    name: "Gopilot",
-    shortName: "Gopilot",
-    engine: "Neon Orkestra",
-    badge: "Varsayılan · Neon Orkestra",
+    name: "Antigravity",
+    shortName: "Antigravity",
+    engine: "Antigravity",
+    badge: "Otomatik · Neon & Carbon",
     isDefault: true,
     orchestrated: true,
     family: "gemini",
     tier: "dengeli",
     defaultEffort: "high",
-    speedHint: "~115 tok/sn · Neon Plan + Hydrogen Yürütme",
+    speedHint: "Otomatik · Neon + Hydrogen",
     efforts: ["default", "low", "medium", "high", "xhigh", "max"],
     capabilities: ["Uygulama Geliştirici", "Web Sitesi Geliştirici", "Oyun Geliştirici"],
-    specialty: "Neon Orkestra destekli tam donanımlı Uygulama, Web Sitesi ve Oyun Geliştirici — mimari planlama, hızlı üretim ve 3'lü denetim",
+    specialty: "İşi anlar: uygulama, tasarım, mimari ve oyunları Gemini 4 Neon ile kurar; sohbet ve küçük yamaları Hydrogen ile hızla tamamlar",
     plannerProfile: "antigravity/gemini-4-neon",
     executorProfile: "antigravity/gemini-4-hydrogen",
     matchers: [
@@ -115,7 +115,7 @@ export const ANTIGRAVITY_PROFILES = Object.freeze([
       /gpt-5\.5|gpt-5\.4/i,
       /gpt-5|gpt-4\.1/i,
     ],
-    behavior: `ANTIGRAVITY NEON ORKESTRATÖR DİSİPLİNİ (PLANLA → UYGULA → DOĞRULA):
+    behavior: `ANTIGRAVITY OTONOM MÜHENDİSLİK DİSİPLİNİ (PLANLA → UYGULA → DOĞRULA):
 - Çerçevesiz Modern Arayüz & Tipografi: Ağır kutu-içinde-kutu çerçeveler ve kalın yan çizgiler yerine temiz tonal yüzey katmanları, ince 1px ayırıcılar, karakterli Google Fonts başlık/gövde eşleşmesi, akışkan clamp() tipografi ve sayılarda tabular-nums kullan.
 - Hızlı Uygulamaya Dönüşüm: Görsel açıdan tatmin edici, ilk açılışta gerçekçi Türkçe verilerle dolu, her düğmesi/filtresi/formu çalışan uçtan uca uygulama veya editoryal site teslim et.
 - Antigravity Akıl Yürütme: Kodu yazmadan önce veri modelini, ekran geçişlerini ve boş/hata uç durumlarını netleştir; yarım TODO, kırık görsel veya konsol hatası bırakma.`,
@@ -296,8 +296,12 @@ export function resolveAntigravityModel(requestedId, availableIds = [], envOverr
     for (const matcher of profile.matchers) {
       const candidates = ids.filter((id) => matcher.test(id));
       if (candidates.length) {
-        const direct = candidates.filter((id) => !id.includes("/"));
-        const pool = direct.length ? direct : candidates;
+        const nonLite = candidates.filter((id) => !/(?:^|[-_/])(lite|nano)(?:[-_/.]|$)/i.test(id));
+        const qualityPool = nonLite.length ? nonLite : candidates;
+        const stable = qualityPool.filter((id) => !/(?:preview|exp)/i.test(id));
+        const stablePool = stable.length ? stable : qualityPool;
+        const direct = stablePool.filter((id) => !id.includes("/"));
+        const pool = direct.length ? direct : stablePool;
         resolved = pool[pool.length - 1];
         break;
       }
@@ -390,7 +394,7 @@ export const UI_UX_ARCHETYPES = Object.freeze([
   {
     id: "ux-interactive-learning",
     name: "Etkileşimli Eğitim ve İlerleme Deneyimi",
-    terms: ["egitim", "kurs", "okul", "akademi", "ogrenci", "ders", "sinav", "lms", "dil", "oyrenme", "cocuk", "anaokulu", "spor kulubu"],
+    terms: ["egitim", "kurs", "okul", "akademi", "ogrenci", "ders", "sinav", "lms", "dil", "ogrenme", "cocuk", "anaokulu", "spor kulubu"],
     guidance: "Net ilerleme çubukları, modül/ders akışı, anında geri bildirimli etkileşimli kartlar ve motive edici ama göz yormayan dengeli renk vurguları kullan.",
   },
   {

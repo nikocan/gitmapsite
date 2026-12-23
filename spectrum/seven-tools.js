@@ -3270,7 +3270,7 @@ function MediaStudio({close,auth,health,toast,openAuth,context,onAdd,onResult,in
    close()}catch(e){if(valid())setErr(e.message)}finally{lock.current=false;if(valid())setBusy("")}}
  const seg=(items,val,set)=>html`<div class="seg">${items.map(([k,l])=>html`<button type="button" key=${k} class=${val===k?"on":""} aria-pressed=${val===k} onClick=${()=>set(k)}>${l}</button>`)}</div>`;
  const hf=html`${!u?html`<p class="ms-note">Görsel üretmek için giriş yap.</p><button class="btn" onClick=${()=>openAuth("")}>Giriş yap</button>`:html`<div class="ms-gen">
-  ${!!u?.admin&&html`<label>Ödeme hesabı<select class="in" aria-label="Görsel ödeme hesabı" value=${provider} disabled=${!!busy} onChange=${e=>{setProvider(e.target.value);setImageModel("auto")}}><option value="gitmapp">Gitmapp kredisi · Neon Orkestra</option><option value="openai">Kişisel API hesabım</option></select></label>
+  ${!!u?.admin&&html`<label>Ödeme hesabı<select class="in" aria-label="Görsel ödeme hesabı" value=${provider} disabled=${!!busy} onChange=${e=>{setProvider(e.target.value);setImageModel("auto")}}><option value="gitmapp">Gitmapp kredisi · Antigravity</option><option value="openai">Kişisel API hesabım</option></select></label>
   <${OpenAIImageChoice} catalog=${imageCatalog} model=${imageModel} setModel=${setImageModel} disabled=${!!busy}/>`}
   <label>Görseli tarif et<textarea class="in" rows="3" maxlength="2000" value=${prompt} onInput=${e=>setPrompt(e.target.value)} placeholder="Ör: açık fonda, gün ışığıyla aydınlanan bir ürün fotoğrafı"></textarea></label>
   <div class="ms-row">${seg([["image","Görsel"],["video","Video"]],type,setType)}${seg([["1:1","1:1"],["16:9","16:9"],["9:16","9:16"],["4:3","4:3"]],aspect,setAspect)}<span style=${{flex:1}}></span><button class="btn" disabled=${!!busy||!!pending||type==="video"||!imageCatalog.data?.available||prompt.trim().length<3} onClick=${()=>generate()}><${Icon} n="sparkles" s=${15}/> ${busy==="gen"?"Üretiliyor…":"Görsel üret"}</button></div>
@@ -3597,7 +3597,7 @@ function Kokpit({close,user,html:h,model,radar,health,reHealth,applyFix,buildFix
   <div class="kok-grid">
    ${window.__gmIsAdmin
     ? html`<section class="kok-card kok-wide"><h4><span class="kok-pulse"></span>Canlı · modeller ve harcama <small>anlık, 4 sn'de bir</small></h4><${AiLivePanel} compact=${true}/></section>`
-    : html`<section class="kok-card kok-wide"><h4><span class="kok-pulse"></span>Çalışma Motoru · Gopilot</h4><p style=${{fontSize:12.5,color:"var(--mut)",margin:"6px 0 0"}}>Tüm üretimler ve kalite kontrolleri arka planda otomatik motorla çalışır; kredi bakiyen yukarıdaki göstergede canlı izlenir.</p></section>`}
+    : html`<section class="kok-card kok-wide"><h4><span class="kok-pulse"></span>Çalışma Motoru · Antigravity</h4><p style=${{fontSize:12.5,color:"var(--mut)",margin:"6px 0 0"}}>Tüm üretimler ve kalite kontrolleri arka planda otomatik motorla çalışır; kredi bakiyen yukarıdaki göstergede canlı izlenir.</p></section>`}
    <section class="kok-card"><h4><${Icon} n="plug" s=${14}/>Bağlayıcılar<button type="button" class="kok-mini" onClick=${()=>reHealth(true)}><${Icon} n="refresh" s=${12}/>Tara</button></h4>
     <div class="kok-lamps">${lamps.map(l=>html`<button type="button" key=${l.id} class=${"kok-lamp "+l.st+(sel===l.id?" sel":"")} onClick=${()=>setSel(sel===l.id?null:l.id)} title=${l.msg}><i style=${{"--c":KOK_ST[l.st][0]}}></i><span>${l.n}</span></button>`)}
      ${!lamps.length&&html`<p class="kok-mute">${user?"Taranıyor…":"Giriş yapınca hesap bağlantıların görünür."}</p>`}</div>

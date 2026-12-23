@@ -10,7 +10,7 @@ import { BUILTIN_BACKEND_RULE, KIND_RULES, deviceRule } from "./prompts.mjs";
 
 const NOCTURNE_BAR_HTML = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nocturne Bar</title></head><body><h1>Olive Nocturne</h1><p>Amber Bloom kokteyl menüsü</p><button onclick="alert('ok')">Siparişe ekle</button></body></html>`;
 
-test("Nocturne Bar → Hamilelik Takip Uygulaması alan dönüşümü kilitlenmez ve plan-then-execute seçilir", () => {
+test("Nocturne Bar → Hamilelik Takip Uygulaması alan dönüşümü kilitlenmez ve flagship-build seçilir", () => {
   const prompt = "Bu uygulama ile ilgili hamilelik takip uygulaması yap: hafta hafta bebek gelişimi, tekme sayacı, doktor randevuları, gerçek backend veritabanı kaydı olsun";
   assert.equal(isCapturedWebHtml(NOCTURNE_BAR_HTML, { source: "visual-reference" }), true);
   assert.equal(isDomainPivotOrFullRewrite(prompt, NOCTURNE_BAR_HTML, { source: "visual-reference" }), true);
@@ -27,8 +27,9 @@ test("Nocturne Bar → Hamilelik Takip Uygulaması alan dönüşümü kilitlenme
     kind: "app",
     resolveProfile: resolveAntigravityModel,
   });
-  assert.equal(plan.strategy, "plan-then-execute");
-  assert.equal(plan.runPlanPhase, true);
+  assert.equal(plan.strategy, "flagship-build");
+  assert.equal(plan.activeRole, "planner");
+  assert.equal(plan.runPlanPhase, false);
 
   const appPlanMsgs = buildOrchestratorPlanMessages({ prompt, kind: "app" });
   assert.match(appPlanMsgs[0].content, /VERİ MODELİ VE GERÇEK BACKEND/);

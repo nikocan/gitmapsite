@@ -8,20 +8,20 @@
   const ANTIGRAVITY_PRESETS = Object.freeze([
     {
       id: "antigravity/neon-orchestrator",
-      name: "Neon Orkestratör",
-      shortName: "Neon Orkestratör",
-      badge: "Varsayılan · %90 İş",
+      name: "Antigravity",
+      shortName: "Antigravity",
+      badge: "Otomatik · Varsayılan",
       family: "gemini",
       tier: "dengeli",
       credits: 3,
       defaultEffort: "high",
-      speedHint: "~115 tok/sn · Neon Plan + Hydrogen Yürütme",
+      speedHint: "Otomatik · Neon + Hydrogen",
       efforts: ["default", "low", "medium", "high", "xhigh", "max"],
       isDefault: true,
       orchestrated: true,
       plannerModel: "antigravity/gemini-4-neon",
       executorModel: "antigravity/gemini-4-hydrogen",
-      specialty: "Neon ile mimari plan ve kritik kararlar, Hydrogen ile hızlı ve ekonomik üretim; günlük işlerin %90'ında en iyi hız/kalite/kredi dengesi"
+      specialty: "İşi anlar: uygulama, tasarım ve mimariyi Gemini 4 Neon ile kurar, sohbet ve hızlı yamaları Hydrogen ile uygular"
     },
     {
       id: "antigravity/gemini-4-carbon",
@@ -170,7 +170,7 @@
     const raw = String(id || "").trim().toLowerCase();
     const hit = ANTIGRAVITY_PRESETS.find((p) => p.id.toLowerCase() === raw);
     if (hit) return hit.name;
-    if (/neon-orchestrator/i.test(raw)) return "Neon Orkestratör (Plan: Neon → Yürütme: Hydrogen)";
+    if (/neon-orchestrator/i.test(raw)) return "Antigravity";
     if (/gemini-4-carbon/i.test(raw)) return "Gemini 4 Carbon";
     if (/gemini-4-neon/i.test(raw)) return "Gemini 4 Neon";
     if (/gemini-4-pro/i.test(raw)) return "Gemini 4 Pro";
@@ -974,12 +974,12 @@
   const ORCHESTRATOR_MODE_GUIDE = Object.freeze([
     {
       id: "antigravity/neon-orchestrator",
-      badge: "Varsayılan · %90 Kullanım",
-      title: "Neon Orkestratör",
-      flow: "Plan: Neon → Yürütme: Hydrogen",
-      creditNote: "Dengeli (3 Kredi) / Yama: 1 Kredi",
-      summary: "Antigravity akıl yürütme disipliniyle mimari planlama, kod inceleme ve kritik hata onarımını Neon yapar; kodu ve yamaları ~115 tok/s hızla Hydrogen yazar.",
-      whenToUse: "Yeni uygulama, modern web sitesi, oyun, tasarım yenileme ve günlük işlerin %90'ı için ideal varsayılan.",
+      badge: "Otomatik · Varsayılan",
+      title: "Antigravity",
+      flow: "Neon & Carbon + Hydrogen",
+      creditNote: "Dengeli (3 Kredi) / Hızlı iş: 1 Kredi",
+      summary: "İşi anlar: uygulama, tasarım, mimari ve oyunları Gemini 4 Neon ile üretir; sohbet ve küçük yamaları Hydrogen ile hızla tamamlar.",
+      whenToUse: "Yeni uygulama, modern web sitesi, oyun, tasarım yenileme ve günlük işler için ideal varsayılan.",
       isDefault: true,
     },
     {

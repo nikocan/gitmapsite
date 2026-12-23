@@ -7,8 +7,11 @@ test("model ve sağlayıcı adları kullanıcı metninden çıkar", () => {
   const out = publicText(raw);
   assert.equal(out, "Yanıt beklenenden kısa geldi; işi kesmeden yeniden deniyorum.");
   for (const s of ["Üretim gemini-3-flash ile kesintisiz sürdü.", "claude-sonnet-4.6 de yanıt vermedi", "OpenAI bağlantısı", "ChatGPT ile", "Neon Orkestratör → Neon planlayıcı · gpt-5.4"]) {
-    assert.doesNotMatch(publicText(s), /gpt|gemini|claude|openai|chatgpt|neon/i, s);
+    const cleaned = publicText(s);
+    assert.doesNotMatch(cleaned, /gpt|gemini|claude|openai|chatgpt|neon/i, s);
+    assert.match(cleaned, /Antigravity/, s);
   }
+  assert.equal(publicText("Antigravity hazır."), "Antigravity hazır.");
 });
 
 test("sıradan Türkçe metin bozulmaz", () => {
@@ -20,5 +23,6 @@ test("sıradan Türkçe metin bozulmaz", () => {
 test("yalnız model adı olan ayrıntı düşer", () => {
   assert.equal(publicDetail("Neon Orkestratör → Hydrogen yazıcı · gemini-3-flash"), undefined);
   assert.equal(publicDetail("gpt-5.4-mini"), undefined);
+  assert.equal(publicDetail("Antigravity"), undefined);
   assert.equal(publicDetail("3 dosya değişti"), "3 dosya değişti");
 });

@@ -22,8 +22,9 @@ function HomePage(props){
  useEffect(()=>{const h=e=>{if(e?.detail?.workMode)setWorkMode(e.detail.workMode)};addEventListener("gm:copilot-prefs",h);return()=>removeEventListener("gm:copilot-prefs",h)},[]);
  const choice=modelChoice(models,auth,modelPreference?.choice);
  const openModel=event=>{const button=event.currentTarget;setAnchor(previous=>previous?null:button)};
+ const isAgProfile=!!(choice?.model&&/^antigravity\/(?!neon-orchestrator$)/i.test(choice.model));
  const showAdminModel=!!(auth?.user?.admin&&models?.data?.showModels&&!choice.autoModel&&choice.model);
- const selectedModel=showAdminModel?compactModelName(choice.model):"Gopilot";
+ const selectedModel=(choice?.autoModel||!choice?.model||/^antigravity\/neon-orchestrator$|^gopilot$/i.test(choice.model))?"Antigravity":(isAgProfile||showAdminModel)?compactModelName(choice.model):"Antigravity";
  const draftSaveTimer=useRef(0),draftLatest=useRef({key:draftKey,val:draft});
  draftLatest.current.key=draftKey;
  const flushDraft=useCallback(text=>{
@@ -118,10 +119,11 @@ function HomePage(props){
    const base=targetDefault||"main";
    const branch=targetBranch&&targetBranch!==base?targetBranch:null;
    setDraft("");flushDraft("");setHomeFlowRefs([]);
-   startSession({kind:"depo",env:{type:"github",full_name:targetRepo,default_branch:base},branch,mode:workMode==="oto"?"hizli":workMode,text:prompt});
+   startSession({kind:"depo",env:{type:"github",full_name:targetRepo,default_branch:base},branch,mode:workMode==="oto"||workMode==="sohbet"?"hizli":workMode,text:prompt});
    return;
   }
-  if(startTemplate(files.length?{kind,draft:prompt,files,repo:targetRepo||undefined}:{kind,prompt,repo:targetRepo||undefined})!==false){setDraft("");flushDraft("");setFiles([]);setHomeFlowRefs([])}
+  const launchMode=workMode==="sohbet"?{composerMode:"chat"}:workMode==="planli"?{mode:"planli"}:{};
+  if(startTemplate(files.length?{kind,draft:prompt,files,repo:targetRepo||undefined,...launchMode}:{kind,prompt,repo:targetRepo||undefined,...launchMode})!==false){setDraft("");flushDraft("");setFiles([]);setHomeFlowRefs([])}
  }
  const listening=false;
  function mic(){
@@ -131,9 +133,9 @@ function HomePage(props){
  const tools=[
   ...[["app","layout","Uygulama"],["site","compass","Web Tasarım"],["game","sparkles","Oyun"]].map(([id,icon,label])=>[icon,label,()=>{setKind(id);focusInput()},false,kind===id]),
   ["bot","Asistan Oluştur",()=>focusDiscover("Asistan")],
-  ["chat","Sohbet",onAssistant],
+  ["chat","Oti Yan Sohbet",onAssistant],
   ...(phone?[
-   ["sparkles","Gopilot ayarları",trigger=>setAnchor(trigger)]
+   ["sparkles","Antigravity ayarları",trigger=>setAnchor(trigger)]
   ]:[]),
   ["wand","İsteği ayrıntılandır",()=>{updateDraft(enhancePrompt(draft,kind));focusInput()},draft.trim().length<6],
   ["image","Görsel ekle",()=>attachment.current?.click()],
@@ -173,7 +175,7 @@ function HomePage(props){
        <input type="file" multiple accept="image/*" ref=${attachment} hidden aria-label="Ana sayfaya görsel ekle" onChange=${event=>{
         addHomeImages(event.currentTarget.files);event.currentTarget.value="";
        }}/>
-       <button type="button" class="home-reference-model" aria-haspopup="dialog" aria-expanded=${!!anchor} aria-label=${showAdminModel?"Gopilot · "+selectedModel:"Gopilot · Hız ve çalışma şekli"} onClick=${openModel}><span class="ag-spark-ic" aria-hidden="true"><${Icon} n="sparkles" s=${13}/></span><span>${selectedModel}</span><${Icon} n="chevDown" s=${12}/></button>
+       <button type="button" class="home-reference-model" aria-haspopup="dialog" aria-expanded=${!!anchor} aria-label=${selectedModel+" · Model ve çalışma biçimi"} onClick=${openModel}><span class="ag-spark-ic" aria-hidden="true"><${Icon} n="sparkles" s=${13}/></span><span>${selectedModel}</span><${Icon} n="chevDown" s=${12}/></button>
       </div>
       <div class="home-reference-submit">
        <${PromptControls} mic=${mic} listening=${listening} disabled=${!draft.trim()&&!files.length&&!homeFlowRefs.length} sendLabel="Başlat" buttonClass="home-reference-send"/>
@@ -1480,7 +1482,7 @@ const KINDS=[["app","📱","Uygulama"],["site","🌐","Web sitesi"],["game","�
 const shortModel=id=>String(id||"").replace(/^[a-z-]+\//,"");
 // v5.95 — model adı okunur: claude-opus-5-5 → Opus 5.5, gemini-3.5-flash → Gemini 3.5 Flash, gpt-5.5 → GPT-5.5
 const prettyModel=id=>{
- if(/^antigravity\/neon-orchestrator$|^gopilot$/i.test(String(id||"")))return "Gopilot";
+ if(/^antigravity\/neon-orchestrator$|^gopilot$/i.test(String(id||"")))return "Antigravity";
  if(/^antigravity\//i.test(String(id||""))){const f=window.GitmappAntigravityWorkbench?.formatAntigravityModel?.(id);if(f)return f}
  const s=shortModel(id).replace(/:.*$/,"");if(!s)return "";const cap=w=>w?w[0].toUpperCase()+w.slice(1):w;
  let m=s.match(/^claude-(opus|sonnet|haiku|fable|mythos)-(\d+)(?:[-.](\d+))?/i);if(m)return cap(m[1].toLowerCase())+" "+m[2]+(m[3]?"."+m[3]:"");
@@ -1493,16 +1495,19 @@ const CREDIT_PACKS=[[100,149],[300,399],[1000,1190]];
 const AUTO_MODEL_CHOICE=window.GitmappOpenAIWorkspace.AUTO;
 const DEFAULT_MODEL_CHOICE=AUTO_MODEL_CHOICE;
 function modelAccountName(provider,catalog){
- return ({gemini:"Google Gemini API hesabım",openai:"OpenAI API hesabım",openrouter:"OpenRouter API hesabım",gitmapp:"Gopilot",choose:"Hesap seç",pending:"Hesap bilgisi bekleniyor"})[provider]||catalog?.byok?.find(account=>account.provider===provider)?.label||"Kendi API hesabım";
+ return ({gemini:"Google Gemini API hesabım",openai:"OpenAI API hesabım",openrouter:"OpenRouter API hesabım",gitmapp:"Antigravity",choose:"Hesap seç",pending:"Hesap bilgisi bekleniyor"})[provider]||catalog?.byok?.find(account=>account.provider===provider)?.label||"Kendi API hesabım";
+}
+function isAntigravityPick(id){
+ return /^antigravity\/(?!neon-orchestrator$)[a-z0-9-]+$/i.test(String(id||"").trim());
 }
 function modelChoice(models,auth,saved){
  const data=models?.data;
  if(TOK.get()&&(!auth.user||!data))return {provider:"pending",model:""};
- if(!auth?.user?.admin)return AUTO_MODEL_CHOICE;
  saved=window.GitmappOpenAIWorkspace.normalizeChoice(saved);
- const choose=reason=>({provider:"choose",model:"",reason});
+ if(saved.provider==="gitmapp"&&isAntigravityPick(saved.model))return {...saved,autoModel:false};
+ if(!auth?.user?.admin)return AUTO_MODEL_CHOICE;
  if(saved.provider==="gitmapp"){
-  if(!saved.model||saved.autoModel||/^antigravity\/|^gopilot$/i.test(saved.model))return AUTO_MODEL_CHOICE;
+  if(!saved.model||saved.autoModel||/^antigravity\/neon-orchestrator$|^gopilot$/i.test(saved.model))return AUTO_MODEL_CHOICE;
   if(!data||!data.platform?.length||data.platform.some(m=>m.id===saved.model))return {...saved,autoModel:false};
   return AUTO_MODEL_CHOICE;
  }
@@ -1539,13 +1544,20 @@ function useModels(apiOn,userId){
  return {data:entry?.userId===userId?entry?.data:null,reload:load};
 }
 function compactModelName(id){
- if(/^antigravity\/neon-orchestrator$|^gopilot$/i.test(String(id||"")))return "Gopilot";
- const name=shortModel(id);
+ const raw=String(id||"").trim();
+ if(!raw||/^antigravity\/neon-orchestrator$|^gopilot$/i.test(raw))return "Antigravity";
+ if(/^antigravity\/gemini-4-neon$/i.test(raw))return "Gemini 4 Neon";
+ if(/^antigravity\/gemini-4-carbon$/i.test(raw))return "Gemini 4 Carbon";
+ if(/^antigravity\/gemini-4-pro$/i.test(raw))return "Gemini 4 Pro";
+ if(/^antigravity\/gemini-4-flash$/i.test(raw))return "Gemini 4 Flash";
+ if(/^antigravity\/gemini-4-hydrogen$/i.test(raw))return "Gemini 4 Hydrogen";
+ if(/^antigravity\/claude-code-sonnet$/i.test(raw))return "Claude Code";
+ const name=shortModel(raw);
  const gpt=name.match(/^gpt[- ](\d+(?:\.\d+)?)(?:[- ](sol|astra|terra|luna|mini|nano|codex|pro|turbo))?(?:[-.]|$)/i);
  if(gpt)return "GPT-"+gpt[1]+(gpt[2]?" "+gpt[2][0].toUpperCase()+gpt[2].slice(1).toLowerCase():"");
  const claude=name.match(/^claude-(opus|sonnet|haiku)-(\d+)(?:[.-](\d+))?(?:[-.]|$)/i);
  if(claude)return claude[1][0].toUpperCase()+claude[1].slice(1)+" "+claude[2]+(claude[3]?"."+claude[3]:"");
- const gem=name.match(/^gemini-(\d+(?:\.\d+)?)(?:[- ](pro|flash|lite|ultra|neon|hydrogen))?(?:[- ]|$)/i);
+ const gem=name.match(/^gemini-(\d+(?:\.\d+)?)(?:[- ](pro|flash|lite|ultra|neon|hydrogen|carbon))?(?:[- ]|$)/i);
  if(gem)return "Gemini "+gem[1]+(gem[2]?" "+gem[2][0].toUpperCase()+gem[2].slice(1).toLowerCase():"");
  return name.replace(/-\d{4}-\d{2}-\d{2}$|-\d{8}$/,"");
 }
@@ -1553,29 +1565,47 @@ function readCopilotSpeed(){
  const rs=LS.get("runSet",{detail:"dengeli"})||{};
  return ["kisa","dengeli","ayrintili"].includes(rs.detail)?rs.detail:"dengeli";
 }
-function saveCopilotSpeed(next){
+function readCopilotEffort(){
+ const rs=LS.get("runSet",{detail:"dengeli",reasoningEffort:"medium"})||{};
+ if(["low","medium","high","xhigh"].includes(rs.reasoningEffort))return rs.reasoningEffort;
+ return rs.detail==="kisa"?"low":rs.detail==="ayrintili"?"high":"medium";
+}
+function saveCopilotSpeed(next,effort){
  const prev=LS.get("runSet",{temperature:null,detail:"dengeli",instructions:""})||{};
- const updated={...prev,detail:next};
+ const eff=["low","medium","high","xhigh"].includes(effort)?effort:(next==="kisa"?"low":next==="ayrintili"?"high":"medium");
+ const updated={...prev,detail:next,reasoningEffort:eff};
  LS.set("runSet",updated);
- dispatchEvent(new CustomEvent("gm:copilot-prefs",{detail:{speed:next}}));
+ dispatchEvent(new CustomEvent("gm:copilot-prefs",{detail:{speed:next,reasoningEffort:eff}}));
  return updated;
 }
 function readCopilotWorkMode(){
  const prefs=LS.get("studioPrefs",{})||{};
- return prefs.mode==="planli"?"planli":"hizli";
+ if(prefs.mode==="planli")return "planli";
+ if(prefs.mode==="sohbet")return "sohbet";
+ return "hizli";
 }
 function saveCopilotWorkMode(next){
- const mode=next==="planli"?"planli":"hizli";
+ const mode=next==="planli"?"planli":next==="sohbet"?"sohbet":"hizli";
  const prev=LS.get("studioPrefs",{})||{};
- const updated={...prev,mode,autoMode:false};
+ const updated={...prev,mode:mode==="sohbet"?(prev.mode==="planli"?"planli":"hizli"):mode,autoMode:false};
  LS.set("studioPrefs",updated);
  dispatchEvent(new CustomEvent("gm:copilot-prefs",{detail:{workMode:mode}}));
  return mode;
 }
+function antigravityLineup(catalog){
+ const raw=(catalog?.antigravityModels?.length?catalog.antigravityModels:window.GitmappAntigravityWorkbench?.ANTIGRAVITY_PRESETS)||[];
+ const seen=new Set();
+ return raw.filter(item=>{
+  if(!item?.id||seen.has(item.id))return false;
+  seen.add(item.id);
+  return true;
+ }).map(item=>item.id==="antigravity/neon-orchestrator"?{...item,name:"Antigravity",shortName:"Antigravity",badge:item.badge||"Otomatik · Varsayılan",credits:item.credits??3}:item);
+}
 function ModelChoiceButton({choice,catalog,open,disabled=false,compact=false,expanded,className="",effort,auth}){
- const showModel=!!(auth?.user?.admin&&catalog?.showModels&&choice&&!choice.autoModel&&choice.model);
- const label=showModel?compactModelName(choice.model):"Gopilot";
- const ariaLabel=showModel?("Gopilot · "+label):"Gopilot · Hız ve çalışma şekli";
+ const isAg=isAntigravityPick(choice?.model);
+ const showAdminModel=!!(auth?.user?.admin&&catalog?.showModels&&choice&&!choice.autoModel&&choice.model);
+ const label=(!choice||choice.autoModel||!choice.model||/^antigravity\/neon-orchestrator$|^gopilot$/i.test(choice.model))?"Antigravity":(isAg||showAdminModel)?compactModelName(choice.model):"Antigravity";
+ const ariaLabel=label+" · Model ve çalışma biçimi";
  return html`<button type="button" class=${"model-choice-button"+(compact?" compact-model-choice":"")+(className?" "+className:"")} title=${ariaLabel} aria-label=${ariaLabel} aria-haspopup="dialog" aria-expanded=${!!expanded} onClick=${open} disabled=${disabled}>
   <span class="ag-spark-ic" aria-hidden="true"><${Icon} n="sparkles" s=${13}/></span><span><strong>${label}</strong></span><${Icon} n="chevDown" s=${13}/>
  </button>`;
@@ -1606,7 +1636,7 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
  };
  return html`<div class="gpt-choices">
   ${accounts.length>0&&html`<label>Ödeme hesabı<select class="in" aria-label="Ödeme hesabı" value=${provider} onChange=${e=>setProvider(e.target.value)}>
-   <option value="gitmapp">Gopilot</option>
+   <option value="gitmapp">Antigravity</option>
    ${accounts.map(a=>html`<option key=${a.provider} value=${a.provider}>${modelAccountName(a.provider,data)}</option>`)}
   </select></label>`}
   ${choice.reason&&html`<p role="status">${choice.reason}</p>`}
@@ -1618,38 +1648,49 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
  </div>`;
 }
 
- function ModelPicker({models,sel,setSel,close,auth,go,platformOnly=false,onPerformance,anchor,settings,setSettings,workMode,onWorkMode}){
+ function ModelPicker({models,sel,setSel,close,auth,go,platformOnly=false,onPerformance,anchor,settings,setSettings,workMode,onWorkMode,onComposerMode}){
   const ref=useRef(null), restoreFocus=useRef(true), closeRef=useRef(close);
   closeRef.current=close;
-  const [speed,setSpeed]=useState(()=>settings?.detail||readCopilotSpeed());
-  const [mode,setMode]=useState(()=>workMode==="planli"?"planli":readCopilotWorkMode());
+  const [effort,setEffort]=useState(()=>settings?.reasoningEffort||readCopilotEffort());
+  const [mode,setMode]=useState(()=>["planli","sohbet","hizli"].includes(workMode)?workMode:readCopilotWorkMode());
   useEffect(()=>{
-   if(settings?.detail)setSpeed(settings.detail);
-  },[settings?.detail]);
+   if(["low","medium","high","xhigh"].includes(settings?.reasoningEffort))setEffort(settings.reasoningEffort);
+   else if(settings?.detail)setEffort(settings.detail==="kisa"?"low":settings.detail==="ayrintili"?"high":"medium");
+  },[settings?.reasoningEffort,settings?.detail]);
   useEffect(()=>{
-   if(workMode==="planli"||workMode==="hizli")setMode(workMode);
+   if(["planli","sohbet","hizli"].includes(workMode))setMode(workMode);
   },[workMode]);
-  const speeds=window.GitmappOpenAIWorkspace?.COPILOT_SPEEDS||[
-   {id:"kisa",label:"Hızlı",description:"Hızlı yanıt ve doğrudan küçük güncellemeler"},
-   {id:"dengeli",label:"Dengeli",description:"Hız ve kalite arasında otomatik denge"},
-   {id:"ayrintili",label:"Ayrıntılı",description:"Daha derin analiz ve kapsamlı üretim"},
+  const efforts=window.GitmappOpenAIWorkspace?.ANTIGRAVITY_EFFORTS||[
+   {id:"low",detail:"kisa",label:"Hızlı",description:"Düşük gecikmeli hızlı yanıt ve küçük yamalar"},
+   {id:"medium",detail:"dengeli",label:"Dengeli",description:"Günlük geliştirme için hız ve kalite dengesi"},
+   {id:"high",detail:"ayrintili",label:"Derin",description:"Tam yığın mimari, tasarım ve karmaşık mantık"},
+   {id:"xhigh",detail:"ayrintili",label:"En yüksek",description:"Zor hatalar, 3B/oyun ve kapsamlı yeniden kurulum"},
   ];
-  const workModes=window.GitmappOpenAIWorkspace?.COPILOT_WORK_MODES||[
-   {id:"planli",label:"Planlama",description:"Önce plan çıkarır, onaylayınca uygular"},
-   {id:"hizli",label:"Doğrudan uygula",description:"Değişiklikleri doğrudan uygular"},
+  const workModes=window.GitmappOpenAIWorkspace?.ANTIGRAVITY_WORK_MODES||[
+   {id:"hizli",composerMode:"build",policy:"auto",label:"Otomatik",description:"Sorunu yanıtlar, işi doğrudan üretir ve doğrular"},
+   {id:"planli",composerMode:"plan",policy:"approved",label:"Planla",description:"Önce planı gösterir, onaylayınca uygular"},
+   {id:"sohbet",composerMode:"chat",policy:"auto",label:"Sohbet",description:"Kod yazmadan fikir geliştirir ve analiz eder"},
   ];
+  const lineup=antigravityLineup(models?.data);
+  const isAdminUser=!!(auth?.user?.admin||auth?.user?.unlimitedCredits);
   const canShowModels=!!(auth?.user?.admin&&models?.data?.showModels);
-  function pickSpeed(id){
-   setSpeed(id);
-   if(setSettings)setSettings(v=>({...v,detail:id}));
-   saveCopilotSpeed(id);
-   if(sel&&!sel.autoModel&&!canShowModels&&setSel)setSel(AUTO_MODEL_CHOICE);
+  function pickModel(item){
+   const next=item.id==="antigravity/neon-orchestrator"?AUTO_MODEL_CHOICE:{provider:"gitmapp",model:item.id,autoModel:false};
+   if(setSel)setSel(next);
+   close();
   }
-  function pickWorkMode(id){
-   setMode(id);
-   saveCopilotWorkMode(id);
-   if(onWorkMode)onWorkMode(id);
+  function pickEffort(item){
+   setEffort(item.id);
+   if(setSettings)setSettings(v=>({...v,detail:item.detail,reasoningEffort:item.id}));
+   saveCopilotSpeed(item.detail,item.id);
   }
+  function pickWorkMode(item){
+   setMode(item.id);
+   saveCopilotWorkMode(item.id);
+   if(onWorkMode)onWorkMode(item.id);
+   if(onComposerMode&&item.composerMode)onComposerMode(item.composerMode);
+  }
+  const activeId=(!sel||sel.autoModel||!sel.model||/^antigravity\/neon-orchestrator$|^gopilot$/i.test(sel.model))?"antigravity/neon-orchestrator":sel.model;
   React.useLayoutEffect(()=>{
    const panel=ref.current, trigger=anchor||document.activeElement;
    panel.showPopover();
@@ -1663,7 +1704,7 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
    }else if(!unwatch){
     Object.assign(panel.style,{left:"50%",top:"16px",transform:"translateX(-50%)"});
    }
-   panel.querySelector('button[aria-pressed="true"],.copilot-option,.gpt-choices button')?.focus({preventScroll:true});
+   panel.querySelector('button[aria-pressed="true"],.ag-model-card,.copilot-option')?.focus({preventScroll:true});
    const outside=event=>{if(panel.contains(event.target)||trigger?.contains(event.target))return;restoreFocus.current=false;closeRef.current()};
    const escape=event=>{if(event.key==="Escape"&&!event.defaultPrevented){event.preventDefault();event.stopPropagation();closeRef.current()}};
    document.addEventListener("pointerdown",outside);
@@ -1674,27 +1715,41 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
     if(restoreFocus.current&&trigger?.isConnected)trigger.focus({preventScroll:true});
    };
   },[anchor]);
-  return ReactDOM.createPortal(html`<div class="model-popover copilot-popover" popover="manual" ref=${ref} role="dialog" aria-label="Gopilot ayarları" aria-modal="false"><div class="model-dialog-inner">
-   <header><h2>Gopilot</h2><button type="button" class="ib" aria-label="Gopilot menüsünü kapat" onClick=${close}><${Icon} n="x" s=${17}/></button></header>
+  return ReactDOM.createPortal(html`<div class="model-popover copilot-popover ag-model-popover" popover="manual" ref=${ref} role="dialog" aria-labelledby="ag-model-picker-title" aria-modal="false"><div class="model-dialog-inner">
+   <header><div><h2 id="ag-model-picker-title">Antigravity</h2><small class="ag-picker-sub">Model, düşünme düzeyi ve çalışma biçimi</small></div><button type="button" class="ib" aria-label="Antigravity menüsünü kapat" onClick=${close}><${Icon} n="x" s=${17}/></button></header>
    <div class="copilot-sections">
-    <section class="copilot-section" aria-label="Hız">
-     <div class="copilot-section-title">Hız</div>
-     <div class="gpt-choices">
-      ${speeds.map(item=>html`<button key=${item.id} type="button" class="copilot-option" aria-pressed=${speed===item.id} onClick=${()=>pickSpeed(item.id)}>
-       <span><strong>${item.label}</strong><small>${item.description}</small></span>${speed===item.id&&html`<${Icon} n="check" s=${18}/>`}
-      </button>`)}
+    <section class="copilot-section" aria-label="Antigravity modelleri">
+     <div class="copilot-section-title">Antigravity Modelleri</div>
+     <div class="ag-model-grid">
+      ${lineup.map(item=>{
+       const active=activeId===item.id;
+       return html`<button key=${item.id} type="button" class=${"ag-model-card"+(active?" is-active":"")} aria-pressed=${active} onClick=${()=>pickModel(item)}>
+        <span class="ag-model-main">
+         <span class="ag-model-head"><strong>${item.shortName||item.name}</strong>${item.badge&&html`<span class="ag-model-badge">${item.badge}</span>`}</span>
+         <small>${item.specialty||item.speedHint||""}</small>
+        </span>
+        <span class="ag-model-meta">
+         <span class="ag-model-credit">${isAdminUser?"Sınırsız":(item.credits??3)+" kredi"}</span>
+         ${active&&html`<${Icon} n="check" s=${16}/>`}
+        </span>
+       </button>`;
+      })}
      </div>
     </section>
-    <section class="copilot-section" aria-label="Çalışma şekli">
-     <div class="copilot-section-title">Çalışma şekli</div>
-     <div class="gpt-choices">
-      ${workModes.map(item=>html`<button key=${item.id} type="button" class="copilot-option" aria-pressed=${mode===item.id} onClick=${()=>pickWorkMode(item.id)}>
-       <span><strong>${item.label}</strong><small>${item.description}</small></span>${mode===item.id&&html`<${Icon} n="check" s=${18}/>`}
-      </button>`)}
+    <section class="copilot-section" aria-label="Düşünme düzeyi">
+     <div class="copilot-section-title">Düşünme düzeyi</div>
+     <div class="ag-seg-row" role="group" aria-label="Düşünme düzeyi seçimi">
+      ${efforts.map(item=>html`<button key=${item.id} type="button" class=${"ag-seg-pill"+(effort===item.id?" is-active":"")} aria-pressed=${effort===item.id} title=${item.description} onClick=${()=>pickEffort(item)}>${item.label}</button>`)}
+     </div>
+    </section>
+    <section class="copilot-section" aria-label="Çalışma biçimi">
+     <div class="copilot-section-title">Çalışma biçimi</div>
+     <div class="ag-seg-row" role="group" aria-label="Çalışma biçimi seçimi">
+      ${workModes.map(item=>html`<button key=${item.id} type="button" class=${"ag-seg-pill"+(mode===item.id?" is-active":"")} aria-pressed=${mode===item.id} title=${item.description} onClick=${()=>pickWorkMode(item)}>${item.label}</button>`)}
      </div>
     </section>
     ${canShowModels&&html`<section class="copilot-section copilot-admin-models" aria-label="Yönetim model listesi">
-     <div class="copilot-section-title">Dil modelleri (Yönetim)</div>
+     <div class="copilot-section-title">Ham sağlayıcı modelleri (Yönetim)</div>
      <${ModelBrowser} models=${models} auth=${auth} choice=${sel} onChoose=${choice=>{if(setSel(choice)!==false)close()}} go=${go&&((dest)=>{restoreFocus.current=false;close();go(dest)})} platformOnly=${platformOnly} setSettings=${setSettings}/>
     </section>`}
    </div>
@@ -1719,35 +1774,43 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
 
  function ModelsPage({models,auth,preference,go}){
   const data=models.data, choice=modelChoice(models,auth,preference.choice);
-  if(!auth?.user?.admin){
-   return html`<section class="model-catalog">
-    <${VisualPageHero}
-     eyebrow="Yapay Zekâ Motoru · Otomatik Orkestra"
-     title="Gopilot"
-     description="Gitmapp çalışma alanında tüm uygulamalar, web siteleri, oyunlar ve Oti akışları Gopilot ile otomatik yönetilir; hiçbir ayar seçmen gerekmez."
-     scene="studio-create"
-     actions=${html`<button type="button" class="btn" onClick=${()=>go("studio")}>Stüdyo’ya dön</button>`}
-     steps=${[
-      {title:"Fikrini yaz",desc:"Hız, kod kalitesi ve görsel doğrulama her görev için arka planda otomatik dengelenir."},
-      {title:"Canlı önizlemeyi gör",desc:"Üretilen uygulama, site veya oyun Stüdyo sahnesinde anında açılır."},
-      {title:"Onayla ve yayınla",desc:"Yedekli orkestra sayesinde kesintisiz üretim yapıp onayınla yayına al."}
-     ]}
-    />
-   </section>`;
-  }
+  const lineup=antigravityLineup(data);
+  const activeId=(!choice||choice.autoModel||!choice.model||/^antigravity\/neon-orchestrator$|^gopilot$/i.test(choice.model))?"antigravity/neon-orchestrator":choice.model;
+  const isAdminUser=!!(auth?.user?.admin||auth?.user?.unlimitedCredits);
+  const pick=item=>{
+   const next=item.id==="antigravity/neon-orchestrator"?AUTO_MODEL_CHOICE:{provider:"gitmapp",model:item.id,autoModel:false};
+   preference.set(next);
+   window.__gmToast?.("Antigravity modeli: "+(item.shortName||item.name));
+  };
   return html`<section class="model-catalog">
    <${VisualPageHero}
-    eyebrow="Yapay Zekâ Motoru · Yönetici"
-    title="Gopilot ve Dil Modelleri"
-    description="Varsayılan motor Gopilot (Neon Orkestra); uygulama, web sitesi ve oyun üretimi için Gemini öncelikli, OpenAI ve OpenRouter yedekli çalışır. İstersen kendi API anahtarını da bağlayabilirsin."
+    eyebrow="Antigravity Model Ailesi"
+    title="Antigravity Modelleri"
+    description="İşi anlayan otomatik yönlendirme veya doğrudan Gemini 4 Neon, Carbon, Pro, Flash, Hydrogen ve Claude Code Sonnet seçimiyle uygulama, web sitesi ve oyun üret."
     scene="studio-create"
+    actions=${html`<button type="button" class="btn" onClick=${()=>go("studio")}>Stüdyo’ya dön</button>`}
     steps=${[
-     {title:"Gopilot ile otomatik başla",desc:"Ek ayar gerekmeden en uygun model otomatik seçilir ve kesintide yedeklenir."},
-     {title:"İstersen özel model seç",desc:"Aşağıdaki kartlardan hız veya derin analiz odaklı belirli bir modeli işaretleyebilirsin."},
-     {title:"Kendi API anahtarını bağla",desc:"Gemini, OpenAI veya OpenRouter hesabını bağlayarak doğrudan kendi kotandan çalıştır."}
+     {title:"Modelini seç",desc:"Otomatikte Gemini 4 Neon mimari ve kodu kurar; istersen tek tıkla istediğin modeli sabitle."},
+     {title:"Canlı önizlemeyi gör",desc:"Üretilen uygulama, web sitesi veya oyun Stüdyo sahnesinde anında açılır."},
+     {title:"Onayla ve yayınla",desc:"Değişiklikler dalda doğrulanır; yayın her zaman senin onayındadır."}
     ]}
    />
-   <${ModelBrowser} models=${models} auth=${auth} choice=${choice} onChoose=${next=>{preference.set(next);window.__gmToast?.("Model seçildi")}}/>
+   <div class="ag-model-grid ag-models-page-grid" role="group" aria-label="Antigravity modelleri">
+    ${lineup.map(item=>{
+     const active=activeId===item.id;
+     return html`<button key=${item.id} type="button" class=${"ag-model-card"+(active?" is-active":"")} aria-pressed=${active} onClick=${()=>pick(item)}>
+      <span class="ag-model-main">
+       <span class="ag-model-head"><strong>${item.shortName||item.name}</strong>${item.badge&&html`<span class="ag-model-badge">${item.badge}</span>`}</span>
+       <small>${item.specialty||item.speedHint||""}</small>
+      </span>
+      <span class="ag-model-meta">
+       <span class="ag-model-credit">${isAdminUser?"Sınırsız":(item.credits??3)+" kredi"}</span>
+       ${active&&html`<${Icon} n="check" s=${16}/>`}
+      </span>
+     </button>`;
+    })}
+   </div>
+   ${auth?.user?.admin&&html`<div style=${{marginTop:24}}><h2>Yönetim Sağlayıcıları ve Kendi API Anahtarın</h2><${ModelBrowser} models=${models} auth=${auth} choice=${choice} onChoose=${next=>{preference.set(next);window.__gmToast?.("Model seçildi")}}/></div>`}
   </section>`;
  }
 
@@ -1776,7 +1839,7 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
      <tr><td><${Icon} n="code" s=${16}/> GitHub</td><td>${auth.user.github?html`<span style=${{color:"var(--ok)"}}>@${auth.user.github}</span>`:html`<button type="button" class="btn g s" onClick=${()=>go("baglantilar")}>Bağla</button>`}</td></tr>
      <tr><td><${Icon} n="palette" s=${16}/> Canva (tasarım & MCP)</td><td>${auth.user.canva?html`<span style=${{color:"var(--ok)"}}>Bağlı</span>`:html`<button type="button" class="btn g s" onClick=${()=>go("baglantilar")}>Bağla</button>`}</td></tr>
      </tbody></table></div></div>
-  <p class="sub">${isAdminUser ? "Varsayılan motor Gopilot. İstersen Gemini, OpenAI veya OpenRouter API anahtarını bağlayarak doğrudan kendi hesabından da çalıştırabilirsin; kişisel hesaplar birbirinden bağımsızdır." : "Çalışma alanın Gopilot ile otomatik çalışır."}</p>
+  <p class="sub">${isAdminUser ? "Varsayılan motor Antigravity. İstersen Gemini, OpenAI veya OpenRouter API anahtarını bağlayarak doğrudan kendi hesabından da çalıştırabilirsin; kişisel hesaplar birbirinden bağımsızdır." : "Çalışma alanın Antigravity (Gemini 4 Neon, Carbon ve Hydrogen) ile otomatik çalışır; istediğin modeli Stüdyo veya Modeller sayfasından seçebilirsin."}</p>
   <div class="box gm-account-legal-bar" style=${{display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:10,margin:"10px 0 12px"}}>
    <div style=${{fontSize:13}}><b>Uygulama, Veri &amp; Yasal Haklar</b><div style=${{color:"var(--mut)",fontSize:12}}>GDPR · 6698 KVKK · EU AI Act · Mağaza uyumu</div></div>
    <div style=${{display:"flex",gap:8,flexWrap:"wrap"}}>
@@ -1794,7 +1857,7 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
     <a href=${b.keyUrl} target="_blank" rel="noopener noreferrer" style=${{fontSize:12,display:"inline-flex",alignItems:"center",minHeight:36}}>Anahtarı nereden alırım? ↗</a>`}</div>`)}</div>`}
   <h2><${Icon} n="chart" s=${16}/> Kullanım geçmişi</h2>
   ${isAdminUser&&u&&u.summary?.truth?.picked>0&&html`<p class="use-truth" role="status"><${Icon} n=${u.summary.truth.same===u.summary.truth.picked?"check":"alert"} s=${15}/> Son 30 günde model seçtiğin ${u.summary.truth.picked} isteğin ${u.summary.truth.same} tanesini seçtiğin model yanıtladı.${u.summary.truth.same<u.summary.truth.picked?" Eski kayıtlarda farklı modeller bulunabilir. Yeni isteklerde açıkça seçtiğin model kullanılamıyorsa modelini değiştirmen istenir.":""}</p>`}
-  ${!u?html`<div class="empty">Yükleniyor…</div>`:!Array.isArray(u.usage)||!u.usage.length?html`<div class="empty">Henüz kullanım yok.</div>`:html`<table><thead><tr><th>Tarih</th><th>İşlem</th><th>${isAdminUser?"Model":"Motor"}</th><th>Kaynak</th><th>Kredi</th></tr></thead><tbody>${u.usage.map(x=>html`<tr><td>${new Date(x.created.replace(" ","T")+"Z").toLocaleString("tr-TR")}</td><td>${KL[x.kind]||x.kind}</td><td style=${{fontSize:12}}>${isAdminUser?html`${shortModel(x.model)}${x.requested&&modelKey(x.requested)!==modelKey(x.model)&&html`<small class="use-off">Seçtiğin ${shortModel(x.requested)} yanıt vermedi, yerine bu model çalıştı</small>`}`:"Antigravity · Neon Orkestra"}</td><td>${iconLabel(x.provider==="gitmapp"?"💎 Gitmapp"+(isAdminUser&&x.served&&x.served!=="ana"?" · "+(PROVIDER_NAMES[x.served]||x.served):""):(isAdminUser?"🔑 "+(PROVIDER_NAMES[x.provider]||x.provider):"💎 Gitmapp"))}</td><td>${x.credits?"−"+x.credits:"0"}</td></tr>`)}</tbody></table>`}
+  ${!u?html`<div class="empty">Yükleniyor…</div>`:!Array.isArray(u.usage)||!u.usage.length?html`<div class="empty">Henüz kullanım yok.</div>`:html`<table><thead><tr><th>Tarih</th><th>İşlem</th><th>${isAdminUser?"Model":"Motor"}</th><th>Kaynak</th><th>Kredi</th></tr></thead><tbody>${u.usage.map(x=>html`<tr><td>${new Date(x.created.replace(" ","T")+"Z").toLocaleString("tr-TR")}</td><td>${KL[x.kind]||x.kind}</td><td style=${{fontSize:12}}>${isAdminUser?html`${shortModel(x.model)}${x.requested&&modelKey(x.requested)!==modelKey(x.model)&&html`<small class="use-off">Seçtiğin ${shortModel(x.requested)} yanıt vermedi, yerine bu model çalıştı</small>`}`:"Antigravity"}</td><td>${iconLabel(x.provider==="gitmapp"?"💎 Gitmapp"+(isAdminUser&&x.served&&x.served!=="ana"?" · "+(PROVIDER_NAMES[x.served]||x.served):""):(isAdminUser?"🔑 "+(PROVIDER_NAMES[x.provider]||x.provider):"💎 Gitmapp"))}</td><td>${x.credits?"−"+x.credits:"0"}</td></tr>`)}</tbody></table>`}
  </div>`;
 }
 
@@ -2499,7 +2562,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
     }else if(phase==="activity"){activities=upsertActivity(activities,event);setLiveActivities(activities)}
     else if(phase==="processing")setRun0(r=>r&&{...r,processing:true});
    });
-   if(!active())return;if(request.signal.aborted)throw new DOMException("Yanıt durduruldu","AbortError");const raw=(j&&j.reply)||acc;const p=cpParse(raw);if(selected)p.acts=[];const msgRepoCtx=j?.repoContext||(detectedRouting?.detectedRepo?{activeRepo:detectedRouting.detectedRepo,branch:detectedRouting.branch||"main",engine:detectedRouting.engine||"Gemini · Neon Orkestra",reason:detectedRouting.reason||""}:null);const msg={role:"assistant",content:p.body||(p.acts.length?"Önerilen adımlar hazır.":"Yanıt boş geldi. Yeniden deneyebilirsin."),err:!p.body&&!p.acts.length,raw,activities:Array.isArray(j?.activities)?j.activities.reduce(upsertActivity,activities):activities,verification:activityVerification(j?.verification),run:t0,acts:p.acts.length?p.acts:undefined,st:p.acts.length?p.acts.map(()=>"wait"):undefined,think:first?thk():null,model:j?.execution?.reportedModel||j?.execution?.actual?.model||replyModel||j?.model,tools:j?.capTools||[],repoContext:msgRepoCtx||undefined,ttl};
+   if(!active())return;if(request.signal.aborted)throw new DOMException("Yanıt durduruldu","AbortError");const raw=(j&&j.reply)||acc;const p=cpParse(raw);if(selected)p.acts=[];const msgRepoCtx=j?.repoContext||(detectedRouting?.detectedRepo?{activeRepo:detectedRouting.detectedRepo,branch:detectedRouting.branch||"main",engine:detectedRouting.engine||"Antigravity",reason:detectedRouting.reason||""}:null);const msg={role:"assistant",content:p.body||(p.acts.length?"Önerilen adımlar hazır.":"Yanıt boş geldi. Yeniden deneyebilirsin."),err:!p.body&&!p.acts.length,raw,activities:Array.isArray(j?.activities)?j.activities.reduce(upsertActivity,activities):activities,verification:activityVerification(j?.verification),run:t0,acts:p.acts.length?p.acts:undefined,st:p.acts.length?p.acts.map(()=>"wait"):undefined,think:first?thk():null,model:j?.execution?.reportedModel||j?.execution?.actual?.model||replyModel||j?.model,tools:j?.capTools||[],repoContext:msgRepoCtx||undefined,ttl};
    if(j?.webResearch){msg.research=j.webResearch;presentWebResearch(j.webResearch)}
    if(!selected&&!dotTurn)window.GitmappOtiFlow?.onReply?.({text:raw,scope});
    msg.secs=Math.floor((Date.now()-t0)/1000);
@@ -2631,7 +2694,7 @@ ${cpQueue.length>0&&html`<${QueuedMessagesDock} items=${cpQueue} busy=${busy} pa
      groups:[
       ["Ekler",[["camera","Kamera",()=>cpCamera.current.click(),cpAtt.length>=4],["image","Fotoğraflar",()=>cpPhoto.current.click(),cpAtt.length>=4],["file","Dosya ekle",()=>cpFile.current.click(),cpAtt.length>=4]]],
       ["Çalışma",[
-       ["sparkles","Gopilot ayarları",anchor=>setModelPicker({anchor}),busy||!!studio.calisiyor],
+       ["sparkles","Antigravity ayarları",anchor=>setModelPicker({anchor}),busy||!!studio.calisiyor],
        ["shield","Denetmen kipi",null,busy,undefined,"Denetmen"],
        ["search","Web araştırması",()=>{setT(text=>"/araştır "+(researchQuery(text)??text.trim()));requestAnimationFrame(()=>taRef.current?.focus())},busy],
        ["plug","Bağdaştırıcılar ve MCP",null,false,undefined,"Bağdaştırıcılar"],["layers","Beceriler",()=>openTools("$beceri")],["wrench","Gitmapp araçları",()=>openTools("araclar")]
@@ -3032,7 +3095,7 @@ function CreditPanel({auth,close,go,flash}){const [d,setD]=useState(null);const 
   <div class="crp-grid">${[["Bu oturum",sess.s,sess.n],["Bugün",S&&S.today.s,S&&S.today.n],["7 gün",S&&S.week.s,S&&S.week.n],["30 gün",S&&S.month.s,S&&S.month.n]].map(([l,s,n])=>html`<div key=${l}><small>${l}</small><b>${s==null?"…":s}</b><span>${n==null?"":n+" işlem"}</span></div>`)}</div>
   ${S&&S.byKind.length>0&&html`<div class="crp-sec">Nereye harcandı (30 gün)</div>${S.byKind.map(k=>html`<div class="crp-bar" key=${k.kind}><span>${KIND_TR[k.kind]||k.kind}</span><i><em style=${{width:(k.s/max*100)+"%"}}></em></i><b>${k.s}</b></div>`)}`}
   <div class="crp-sec">Son işlemler</div>
-  <div class="crp-list">${d?d.usage.slice(0,8).map((u,i)=>html`<div key=${i}><span>${KIND_TR[u.kind]||u.kind}<small>${adminUser?shortModel(u.model||""):"Gopilot"} · ${agoTR(u.created)}</small></span><b>${u.credits?"−"+u.credits:adminUser&&u.provider&&u.provider!=="gitmapp"?"kendi anahtar":"0"}</b></div>`):html`<div><span class="shimmer">Yükleniyor…</span></div>`}${d&&!d.usage.length&&html`<div><span>${adminUser?"Henüz kullanım kaydı yok":"Henüz kredi harcanmadı"}</span></div>`}</div>
+  <div class="crp-list">${d?d.usage.slice(0,8).map((u,i)=>html`<div key=${i}><span>${KIND_TR[u.kind]||u.kind}<small>${adminUser?shortModel(u.model||""):"Antigravity"} · ${agoTR(u.created)}</small></span><b>${u.credits?"−"+u.credits:adminUser&&u.provider&&u.provider!=="gitmapp"?"kendi anahtar":"0"}</b></div>`):html`<div><span class="shimmer">Yükleniyor…</span></div>`}${d&&!d.usage.length&&html`<div><span>${adminUser?"Henüz kullanım kaydı yok":"Henüz kredi harcanmadı"}</span></div>`}</div>
   <div class="crp-f">${!adminUser&&html`<button class="btn s" onClick=${()=>{close();dispatchEvent(new Event("gm:buy"))}}><${Icon} n="plus" s=${14}/> Kredi yükle</button>`}${!adminUser&&html`<button class="btn g s" onClick=${()=>{close();dispatchEvent(new Event("gm:invite"))}}><${Icon} n="gift" s=${14}/> Davet et</button>`}<button class="btn g s" onClick=${()=>{close();go("hesabim")}}><${Icon} n="card" s=${14}/> Geçmiş</button>${adminUser&&html`<button class="btn g s" onClick=${()=>{close();go("modeller")}}><${Icon} n="cpu" s=${14}/> Model fiyatları</button>`}</div>
   <small class="crp-n">${adminUser?"Yönetici hesabında kredi, ses ve geliştirme limitleri uygulanmaz; kullanım kayıtları yalnız gözlem amaçlı tutulur.":"Asistan, önizleme ve GitHub içe aktarma ücretsizdir. Geliştirme, kontrol, plan, tasarım önerisi ve yapay zekâ dönüşümü kredi kullanır."}</small>
  </div></div>`}

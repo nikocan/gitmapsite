@@ -299,9 +299,11 @@ test("v9.50.5 Headless Chrome E2E: Stüdyo sohbet merkezleme, şeffaf .cp-m, Oti
       assert.ok(start.viewInScrollDiff <= 1, `Studio Start ${vp.w}px hayalet dikey kaydırma olmamalı (${start.viewInScrollDiff}px)`);
     }
 
-    // 4) Active Stüdyo › Geliştir without preview output: hidden resizer takes 0px, ws-chat fills grid
+    // 4) Active Stüdyo › Geliştir without preview output (approved plan mode): hidden resizer takes 0px, ws-chat fills grid
     await send("Emulation.setDeviceMetricsOverride", { width: 1180, height: 820, mobile: false, deviceScaleFactor: 1 });
     await js(`(() => {
+      localStorage.setItem('gm:executionPolicy', JSON.stringify('approved'));
+      dispatchEvent(new CustomEvent('gm:execution-policy', { detail: 'approved' }));
       const ta = document.querySelector('.studio-room-start textarea.gta');
       if (ta) {
         Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(ta, 'Basit görev listesi uygulaması yap');
